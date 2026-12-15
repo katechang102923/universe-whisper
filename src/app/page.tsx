@@ -83,7 +83,7 @@ export default function Home() {
           <div className="text-center lg:text-left">
             {/* 小標籤列 */}
             <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-              {["每日免費一次", "可存到 LINE", "免費也能看完整版"].map((tag) => (
+              {["每日免費一次", "可存到 LINE", "完整解讀 NT$49"].map((tag) => (
                 <span
                   key={tag}
                   className="rounded-full border border-[#d8bd70]/30 bg-[#d8bd70]/10 px-3 py-1 text-xs font-medium text-aurora/90"
@@ -139,7 +139,7 @@ export default function Home() {
               >
                 LINE
               </a>
-              ；每日免費也能看完整訊息，想再問更多問題可選擇加抽。也可以免費查看你的太陽、月亮、上升與金星四核心星座輪廓。
+              ；免費看牌面與一句提示，完整解讀 NT$49 解鎖。也可以免費查看你的太陽、月亮、上升與金星四核心星座輪廓。
             </p>
           </div>
 
@@ -243,7 +243,7 @@ export default function Home() {
               </p>
               <div className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-midnight/40 px-4 py-2.5">
                 <span className="text-base">💚</span>
-                <p className="text-xs text-moon/60">可收藏到 LINE，免費也能看完整訊息</p>
+                <p className="text-xs text-moon/60">免費看牌面與一句提示，完整解讀 NT$49 解鎖</p>
               </div>
             </div>
 
