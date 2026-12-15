@@ -35,9 +35,9 @@ export default async function TarotPage({
 
   return (
     <AppShell>
-      <section className="mx-auto w-full max-w-4xl py-5 sm:py-8">
+      <section className="mx-auto w-full max-w-6xl py-5 sm:py-8">
         {/* SEO 標題區：穩定的 H1 與說明，給搜尋引擎理解頁面用途 */}
-        <header className="mb-5">
+        <header className="mb-4">
           <p className="text-sm font-semibold tracking-[0.18em] text-[#dcc08d]">星夜牌陣</p>
           <h1 className="font-display mt-2 text-3xl font-bold leading-tight text-moon sm:text-4xl">
             免費塔羅抽牌，<span className="gold-text">聽宇宙偷偷說</span>

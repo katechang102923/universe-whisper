@@ -1,23 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { PageNavActions } from "@/components/PageNavActions";
 import { TarotDrawClient } from "./TarotDrawClient";
 
-const SPREAD_OPTIONS = [
-  {
-    key: "single" as const,
-    label: "單張牌",
-    desc: "快速獲得一個提醒與方向",
-  },
-  {
-    key: "three" as const,
-    label: "三張牌",
-    desc: "從過去、現在、接下來看清脈絡",
-  },
-] as const;
-
+/**
+ * 抽牌頁外層：牌陣／主題／問題／抽牌都集中在 TarotDrawClient 的操作欄，
+ * 這裡只負責把牌陣切換同步到 URL（不重新載入、不捲動、不重置狀態）。
+ * 不再放重複的返回／首頁導覽與步驟標籤。
+ */
 export function TarotModeClient({
   initialSpread,
   initialTopic,
@@ -26,11 +16,8 @@ export function TarotModeClient({
   initialTopic?: "愛情" | "工作" | "生活" | "財運";
 }) {
   const router = useRouter();
-  const [spread, setSpread] = useState<"single" | "three">(initialSpread);
 
-  function switchSpread(next: "single" | "three") {
-    setSpread(next);
-    // 更新 URL 但不重新載入頁面、不捲動；保留主題參數
+  function syncSpreadToUrl(next: "single" | "three") {
     const topicParam = new URLSearchParams(window.location.search).get("topic");
     const query = topicParam
       ? `?spread=${next}&topic=${encodeURIComponent(topicParam)}`
@@ -41,47 +28,11 @@ export function TarotModeClient({
   return (
     /* id 供導覽列「立即抽牌」平滑捲動到此區塊 */
     <div id="tarot-mode-select" className="min-w-0">
-      <PageNavActions className="mb-4" />
-
-      {/* 第一步：選單張或三張（精簡操作區，不佔整屏） */}
-      <fieldset>
-        <legend className="text-base font-semibold text-moon">
-          第一步・選單張或三張
-        </legend>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          {SPREAD_OPTIONS.map((option) => {
-            const isActive = spread === option.key;
-            return (
-              <button
-                key={option.key}
-                type="button"
-                onClick={() => switchSpread(option.key)}
-                aria-pressed={isActive}
-                className={[
-                  "min-h-[64px] rounded-[6px] border px-4 py-3 text-left transition active:scale-[0.98]",
-                  isActive
-                    ? "border-[#c9a86a] bg-[#c9a86a] text-[#241d33]"
-                    : "border-[#c9a86a]/45 bg-[#121830] text-moon hover:border-[#c9a86a]/80",
-                ].join(" ")}
-              >
-                <span className="font-display block text-lg font-bold leading-snug">
-                  {option.label}
-                </span>
-                <span
-                  className={`mt-1 block text-base leading-6 ${
-                    isActive ? "text-[#241d33]/85" : "text-moon/75"
-                  }`}
-                >
-                  {option.desc}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      {/* TarotDrawClient — key 確保切換模式時重置狀態 */}
-      <TarotDrawClient key={spread} initialSpread={spread} initialTopic={initialTopic} />
+      <TarotDrawClient
+        initialSpread={initialSpread}
+        initialTopic={initialTopic}
+        onSpreadChange={syncSpreadToUrl}
+      />
     </div>
   );
 }
