@@ -22,31 +22,20 @@ const statements = [
 export default function DisclaimerPage() {
   return (
     <AppShell>
-      <section className="disclaimer-page mx-auto w-full max-w-5xl py-8 sm:py-12">
+      <section className="reading-container py-8 sm:py-12">
         <PageNavActions className="mb-6" />
-        <div className="disclaimer-card overflow-hidden rounded-[2rem] border border-white/12 bg-white/[0.07] px-5 py-7 shadow-[0_24px_80px_rgba(9,10,35,0.34)] backdrop-blur-2xl sm:px-8 sm:py-10 lg:px-12">
-          <div className="max-w-3xl">
-            <p className="text-xs uppercase tracking-[0.36em] text-aurora/80">DISCLAIMER</p>
-            <h1 className="mt-4 text-4xl font-semibold leading-tight text-moon sm:text-5xl">
-              娛樂聲明
-            </h1>
-          </div>
-
-          <p className="mt-7 max-w-3xl text-base leading-8 text-moon/78 sm:text-lg sm:leading-9">
+        <article className="paper-sheet legal-prose">
+          <p className="legal-eyebrow">閱讀前請先知道</p>
+          <h1 className="mt-3">娛樂聲明</h1>
+          <p>
             Universe Whisper 宇宙偷偷話希望提供溫柔、有趣的文字陪伴。請將網站內容視為自我探索與娛樂參考，而不是替代專業判斷。
           </p>
-
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+          <ul>
             {statements.map((item) => (
-              <li
-                key={item}
-                className="disclaimer-chip rounded-[1.25rem] border border-lavender/18 bg-white/[0.08] px-5 py-4 text-sm leading-7 text-moon/82 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:text-base"
-              >
-                {item}
-              </li>
+              <li key={item} className="legal-note">・{item}</li>
             ))}
           </ul>
-        </div>
+        </article>
       </section>
     </AppShell>
   );
