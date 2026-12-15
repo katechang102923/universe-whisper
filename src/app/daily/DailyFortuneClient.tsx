@@ -425,7 +425,7 @@ export function DailyFortuneClient() {
   // We use the browser's native Image object with the same raw webp paths that
   // the <img> card below will display — cache hits are guaranteed.
   useEffect(() => {
-    ZODIAC_ORDER.forEach((slug) => {
+    const loadOne = (slug: ZodiacSlug) => {
       const img = new window.Image();
       img.onload = () =>
         setLoadedSlugs((prev) => {
@@ -435,7 +435,14 @@ export function DailyFortuneClient() {
           return next as ReadonlySet<ZodiacSlug>;
         });
       img.src = ZODIAC_IMAGES[slug];
-    });
+    };
+    // 先載入上次選擇的星座，其餘延後到閒置時，避免 12 張同時搶頻寬讓首圖更慢
+    const saved = window.localStorage.getItem(LS_KEY) as ZodiacSlug | null;
+    if (saved && ZODIAC_ORDER.includes(saved)) loadOne(saved);
+    const idle = window.setTimeout(() => {
+      ZODIAC_ORDER.filter((slug) => slug !== saved).forEach(loadOne);
+    }, 1200);
+    return () => window.clearTimeout(idle);
   }, []); // run once on mount
 
   // Mobile: scroll to detail when sign selected
@@ -525,7 +532,8 @@ export function DailyFortuneClient() {
             alt=""
             width={480}
             height={480}
-            className="h-20 w-20 rounded-sm object-cover sm:h-28 sm:w-28 lg:h-36 lg:w-36"
+            priority
+            className="h-20 w-20 rounded-sm bg-[#151b36] object-cover sm:h-28 sm:w-28 lg:h-36 lg:w-36"
           />
         </div>
       </header>
@@ -608,7 +616,10 @@ export function DailyFortuneClient() {
               <div className="plate-frame mx-auto w-full max-w-[300px] rounded-lg p-2">
                 <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-[#0d1226]">
                   {!loadedSlugs.has(selectedSlug) && (
-                    <div className="absolute inset-0 animate-pulse bg-[#151b36]" aria-hidden="true" />
+                    <div className="absolute inset-0 flex animate-pulse flex-col items-center justify-center gap-2 bg-[#151b36]" aria-hidden="true">
+                      <span className="text-6xl text-[#dcc08d]/70">{ZODIAC_SYMBOLS[selectedSlug]}</span>
+                      <span className="text-sm text-[#f2ead8]/72">插圖載入中…</span>
+                    </div>
                   )}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img

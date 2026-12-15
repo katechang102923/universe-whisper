@@ -287,6 +287,22 @@ function buildSymbolism(input: CardInput): string {
   return `${input.nameZh}屬於${suitLabel}牌組。${suitSymbolism}${rankFocus[key]?.symbolism ?? "牌面象徵這股元素能量在日常生活中的具體呈現，提醒你看見事件背後的節奏與位置。"}`;
 }
 
+/** 金錢面向：依牌義關鍵字與花色獨立撰寫，避免與工作面向重複同一段文字 */
+function buildMoneyMeaning(input: CardInput): string {
+  const [k1, k2] = input.uprightKeywords;
+  const suitAngle =
+    input.suit === "pentacles"
+      ? "這張錢幣牌直接談資源與收入，重點在實際進帳、支出結構與長期累積"
+      : input.suit === "wands"
+        ? "火元素在財務上代表開拓收入的動力與花錢的衝動，熱度要用在對的地方"
+        : input.suit === "cups"
+          ? "水元素在財務上代表情緒消費與人情支出，先分清想要和需要"
+          : input.suit === "swords"
+            ? "風元素在財務上代表合約、數字與決策品質，簽名前把條款看清楚"
+            : "大阿爾克那在財務上談的是人生階段的資源轉折，不只是一筆錢的進出";
+  return `${input.nameZh}的金錢訊息圍繞「${k1}」與「${k2 ?? k1}」：${suitAngle}。把預算、現金流與風險先攤開看，再決定要投入、保留還是收手。`;
+}
+
 function card(input: CardInput): TarotCard {
   return {
     ...input,
@@ -301,10 +317,7 @@ function card(input: CardInput): TarotCard {
     universeMessage: input.meanings.life.upright,
     love: input.meanings.love.upright,
     career: input.meanings.work.upright,
-    money:
-      input.suit === "pentacles"
-        ? input.meanings.work.upright
-        : `${input.meanings.work.upright} 財務與資源層面，適合用務實節奏慢慢整理。`,
+    money: buildMoneyMeaning(input),
     advice: input.meanings.life.upright,
   };
 }

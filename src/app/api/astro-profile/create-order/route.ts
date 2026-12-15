@@ -22,7 +22,7 @@ import {
 export const runtime = "nodejs";
 
 const ASTRO_PROFILE_AMOUNT = 149;
-const ASTRO_PROFILE_DISPLAY_NAME = "三重星座完整解析";
+const ASTRO_PROFILE_DISPLAY_NAME = "宇宙偷偷話 四核心星座完整解析";
 
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
