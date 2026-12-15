@@ -961,10 +961,10 @@ function ThreeCardReadingDisplay({
       {/* 健康提醒 */}
       {s.safetyNote ? (
         <article
-          className="reading-fade-in rounded-2xl border border-amber-400/25 bg-amber-400/5 p-4"
+          className="reading-fade-in rounded-2xl border border-[#c9a86a]/30 bg-[#c9a86a]/6 p-4"
           style={{ animationDelay: "1.5s" }}
         >
-          <p className="text-xs tracking-wide text-amber-400/70 uppercase mb-2">健康提醒</p>
+          <p className="text-xs tracking-wide text-[#c9a86a]/80 uppercase mb-2">健康提醒</p>
           <p className="text-sm leading-7 text-moon/70">{s.safetyNote}</p>
         </article>
       ) : null}
