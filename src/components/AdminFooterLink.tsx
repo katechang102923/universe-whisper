@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function AdminFooterLink() {
-  const { user, isAdmin, loading, signIn, signOut } = useAuth();
+  const { user, isAdmin, loading, signOut } = useAuth();
 
   if (loading) return null;
 
@@ -49,15 +49,6 @@ export function AdminFooterLink() {
     );
   }
 
-  // Not signed in — show the subtle "管理員登入" link
-  return (
-    <button
-      type="button"
-      onClick={() => void signIn()}
-      className="mt-1 text-xs text-moon/20 transition hover:text-moon/40"
-      title="管理員登入"
-    >
-      管理員登入
-    </button>
-  );
+  // Not signed in — no public admin link (admin signs in via /admin/usage directly)
+  return null;
 }
