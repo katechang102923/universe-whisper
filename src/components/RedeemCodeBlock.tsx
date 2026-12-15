@@ -90,7 +90,7 @@ export default function RedeemCodeBlock({ resultId, onUnlocked }: Props) {
           disabled={loading || !code.trim()}
           className="w-full rounded-xl bg-lavender px-5 py-3 text-sm font-medium text-midnight transition hover:bg-lavender/90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:whitespace-nowrap"
         >
-          {loading ? "驗證中…" : "使用通行碼解鎖完整版"}
+          {loading ? "正在為你撰寫專屬解讀…" : "使用通行碼解鎖完整版"}
         </button>
       </div>
 
