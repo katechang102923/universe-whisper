@@ -89,7 +89,7 @@ function RedeemCheckForm() {
   return (
     <>
       {/* Input */}
-      <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row">
         <input
           type="text"
           value={code}
@@ -124,7 +124,7 @@ function RedeemCheckForm() {
 
       {/* Result card */}
       {result && (
-        <div className="glass-panel mt-6 rounded-md p-5 sm:p-6">
+        <div className="mt-6 border-t border-[#c9a86a]/35 pt-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="break-all font-mono text-xl font-bold tracking-[0.16em] text-[#dcc08d]">{result.code}</p>
@@ -136,15 +136,15 @@ function RedeemCheckForm() {
           </div>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-md border border-[#c9a86a]/30 bg-[#10162e] p-4 text-center">
-              <p className="text-sm text-[#f2ead8]/75">剩餘次數</p>
+            <div className="border-t border-[#c9a86a]/30 py-3 text-center">
+              <p className="text-sm text-[#f2ead8]/78">剩餘次數</p>
               <p className="mt-1 text-4xl font-bold text-[#f2ead8]">
                 {result.remainingUses}
                 <span className="ml-1 text-lg font-normal text-[#f2ead8]/75">/ {result.totalUses}</span>
               </p>
             </div>
-            <div className="rounded-md border border-[#c9a86a]/30 bg-[#10162e] p-4 text-center">
-              <p className="text-sm text-[#f2ead8]/75">到期日</p>
+            <div className="border-t border-[#c9a86a]/30 py-3 text-center">
+              <p className="text-sm text-[#f2ead8]/78">到期日</p>
               <p className="mt-1 text-base font-semibold leading-7 text-[#f2ead8]">{expiryStr}</p>
             </div>
           </div>
@@ -176,22 +176,28 @@ function RedeemCheckForm() {
 export default function RedeemCheckPage() {
   return (
     <AppShell>
-      <section className="reading-container py-10 sm:py-14">
-        <PageNavActions className="mb-6" />
-        <p className="eyebrow">宇宙通行碼</p>
-        <h1 className="font-display mt-3 text-3xl font-semibold text-[#f2ead8] sm:text-4xl">查詢剩餘次數</h1>
-        <p className="mt-3 text-base leading-8 text-[#f2ead8]/80">
-          輸入你的宇宙通行碼，查看剩餘可用次數、有效期限與使用狀態。每日免費抽牌不使用通行碼次數；通行碼是用來解鎖完整／深度解讀的付費次數。
-        </p>
+      <section className="mx-auto w-full max-w-[1120px] py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_560px] lg:gap-14">
+          <div className="min-w-0">
+            <p className="eyebrow">宇宙通行碼</p>
+            <h1 className="font-display mt-2 text-3xl font-semibold text-[#f2ead8] sm:text-[2.75rem]">查詢剩餘次數</h1>
+            <p className="mt-3 max-w-xl text-base leading-8 text-[#f2ead8]/84">
+              輸入你的宇宙通行碼，查看剩餘可用次數、有效期限與使用狀態。每日免費抽牌不使用通行碼次數；通行碼是用來解鎖完整／深度解讀的付費次數。
+            </p>
+          </div>
+          <div className="min-w-0 border-t-2 border-[#c9a86a]/60 bg-[#121830] p-5 sm:p-6">
 
-        <Suspense fallback={<div className="state-loading mt-7" role="status"><span className="spinner" /> 正在準備查詢…</div>}>
+        <Suspense fallback={<div className="state-loading" role="status"><span className="spinner" /> 正在準備查詢…</div>}>
           <RedeemCheckForm />
         </Suspense>
+          </div>
+        </div>
 
         {/* 使用說明 */}
-        <div className="glass-panel mt-8 rounded-md p-5 text-base leading-8 text-[#f2ead8]/80">
-          <p className="font-display mb-2 font-semibold text-[#f2ead8]">宇宙通行碼使用說明</p>
-          <ul className="space-y-1.5">
+        <div className="book-section mt-10 text-base leading-8 text-[#f2ead8]/84">
+          <h2 className="font-display mb-3 text-xl font-semibold text-[#f2ead8]">宇宙通行碼使用說明</h2>
+          <ul className="grid gap-x-10 gap-y-2 md:grid-cols-2">
             <li>· 免費版看牌面與基礎／摘要解讀；想看完整／深度解讀時，在結果頁輸入通行碼解鎖</li>
             <li>· 當今日免費次數用完，也可在塔羅頁輸入通行碼繼續抽牌並解鎖完整版</li>
             <li>· 每成功解鎖一次完整解讀，扣除 1 次；方案為 NT$49／1 次、NT$220／5 次、NT$350／10 次</li>
@@ -201,7 +207,7 @@ export default function RedeemCheckPage() {
           </ul>
         </div>
 
-        <div className="mt-6 text-center">
+        <div className="mt-8">
           <Link href="/tarot" className="btn-secondary btn-sm">
             回到塔羅抽牌
           </Link>
