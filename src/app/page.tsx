@@ -33,14 +33,6 @@ export const metadata: Metadata = {
   },
 };
 
-const quickQuestions = [
-  { q: "他現在怎麼想我？", href: "/tarot/love" },
-  { q: "這段感情該繼續嗎？", href: "/tarot/love" },
-  { q: "我該不該換工作？", href: "/tarot/work" },
-  { q: "最近財運要注意什麼？", href: "/tarot/money" },
-  { q: "今天宇宙想提醒我什麼？", href: "/tarot" },
-];
-
 const cosmicMessages = [
   "你已經在等一個答案很久了，今晚先讓心靜下來。",
   "有些感受不需要被解釋，只需要被好好接住。",
@@ -60,101 +52,79 @@ const websiteJsonLd = {
   inLanguage: "zh-Hant",
 };
 
-/* 心裡惦記的事——以書頁目錄的方式呈現，不做功能卡 */
-const worries = [
+/* 感情／工作／財運：復古塔羅牌式的插畫入口 */
+const topics = [
   {
     href: "/tarot/love",
-    no: "一",
     title: "感情",
-    line: "他怎麼想我？這段關係，下一步會往哪裡走？",
+    line: "他怎麼想我？下一步往哪走？",
+    img: "/images/brand/topic-love.webp",
+    alt: "手繪插畫：雙鳥、玫瑰與月亮",
+    rotate: "-rotate-1",
   },
   {
     href: "/tarot/work",
-    no: "二",
     title: "工作",
-    line: "該留下，還是該離開？現在卡住的，究竟是什麼？",
+    line: "該留下，還是該離開？",
+    img: "/images/brand/topic-work.webp",
+    alt: "手繪插畫：羅盤、書籍與星辰",
+    rotate: "rotate-1",
   },
   {
     href: "/tarot/money",
-    no: "三",
     title: "財運",
-    line: "最近的錢運如何？這筆支出，適合現在做嗎？",
+    line: "最近的錢運，要注意什麼？",
+    img: "/images/brand/topic-wealth.webp",
+    alt: "手繪插畫：古金錢幣、植物與星幣",
+    rotate: "-rotate-1",
   },
 ];
 
-/*
- * 深度占卜商品：以消費者心裡的問題命名。
- * 感情與工作走現有流程（免費抽牌後 NT$49 深度解讀）；
- * 其餘尚在規劃中，不標價、不可購買，待確認後才上架。
- */
-const readingThemes = [
+/* 每日功能入口：小型原創手繪插畫 */
+const dailyEntries = [
   {
-    title: "我們之間，還有可能嗎？",
-    line: "把兩個人的心意、距離與下一步，慢慢看清楚。",
-    status: "免費抽牌後，NT$49 看深度解讀",
-    href: "/tarot/love",
+    href: "/daily",
+    title: "今日星座運勢",
+    line: "今天宇宙想提醒你什麼",
+    img: "/images/brand/daily-fortune.webp",
+    alt: "手繪插畫：太陽、月亮與星座",
+    external: false,
   },
   {
-    title: "人生的下一站，我該往哪走？",
-    line: "在留下與離開之間，先看清自己真正想要的。",
-    status: "免費抽牌後，NT$49 看深度解讀",
-    href: "/tarot/work",
+    href: "/astro-profile",
+    title: "四核心星座",
+    line: "免費看太陽、月亮、上升、金星",
+    img: "/images/brand/astro-core.webp",
+    alt: "手繪插畫：星盤與四核心星座",
+    external: false,
   },
   {
-    title: "宇宙今天想對你說什麼？",
-    line: "每天一封信，陪你把今天的心情安放好。",
-    status: "每日免費抽牌",
-    href: "/tarot",
+    href: lineAddFriendUrl,
+    title: "LINE 收藏",
+    line: "把今晚的牌收起來",
+    img: "/images/brand/line-save.webp",
+    alt: "手繪插畫：封緘的信件與火漆印章",
+    external: true,
   },
   {
-    title: "下一段愛情，正在靠近嗎？",
-    line: "陪你走過接下來三個月，感情裡的重要時刻。",
-    status: "規劃中",
-    href: null,
-  },
-  {
-    title: "你的靈魂使用說明書",
-    line: "從你的出生星盤，讀懂自己的性格與感情模式。",
-    status: "規劃中",
-    href: null,
+    href: "/tarot-cards",
+    title: "塔羅牌庫",
+    line: "慢慢翻閱 78 張牌義",
+    img: "/images/brand/card-library.webp",
+    alt: "手繪插畫：塔羅牌與舊書",
+    external: false,
   },
 ];
 
-/** 手繪感的彎月與星星：線條略帶不規則，像插畫裡的筆觸 */
-function HandDrawnSky({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 220 120"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <path
-        d="M168 14c-13 7-20 19-19.4 32.6C149.2 60.4 158.6 71 172 76c-16.6 6.8-35.4.6-44-14.6C119.6 46.6 124 27.6 138.4 17 147.6 10.2 158.8 9.4 168 14Z"
-        stroke="#c9a86a"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M52 26l2.2 6.4L60.8 34l-6.4 2.4L52 43l-2.4-6.6L43 34l6.6-1.6L52 26Z"
-        stroke="#dcc08d"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M96 66l1.6 4.6 4.8 1.2-4.6 1.8-1.8 4.8-1.8-4.8-4.6-1.8 4.8-1.2L96 66Z"
-        stroke="#9a8bb8"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      <circle cx="28" cy="78" r="1.6" fill="#dcc08d" opacity="0.8" />
-      <circle cx="120" cy="30" r="1.4" fill="#f2ead8" opacity="0.65" />
-      <circle cx="196" cy="98" r="1.5" fill="#9a8bb8" opacity="0.8" />
-      <circle cx="70" cy="102" r="1.3" fill="#f2ead8" opacity="0.5" />
-    </svg>
-  );
-}
+/* SEO 索引連結：整合為頁尾前的一行導覽，不再佔獨立區塊 */
+const indexLinks = [
+  { href: "/tarot", label: "免費塔羅抽牌" },
+  { href: "/tarot/love", label: "感情塔羅" },
+  { href: "/tarot/work", label: "工作塔羅" },
+  { href: "/tarot/money", label: "財運塔羅" },
+  { href: "/tarot/three-card", label: "三張牌占卜" },
+  { href: "/astro-profile", label: "四核心星座查詢" },
+];
 
 export default function Home() {
   const todayMessage =
@@ -167,345 +137,235 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
       />
 
-      {/* ── 今晚，先坐下來 ─────────────────────────────────────────── */}
-      {/* 手機：全幅沉浸式主視覺，標題與按鈕疊在下半部，首屏完整可見。
-          桌機：維持橫式主視覺＋左側留白。 */}
+      {/* ── 主視覺：保留插畫與標題，高度縮減，遮罩只集中在文字區 ── */}
       <section className="relative -mx-5 overflow-hidden bg-[#0d1226] sm:-mx-6 lg:mx-0">
-        {/* 手機主視覺背景 */}
         <Image
           src="/images/brand/hero-mobile.webp"
           alt="手繪插畫：深夜魔法小店的櫥窗，星月、花卉與一封封緘的信"
           width={900}
           height={1350}
           priority
-          className="hero-blend pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_28%] lg:hidden"
+          className="hero-blend pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_24%] lg:hidden"
         />
-        {/* 手機底部深夜藍漸層遮罩，確保文字對比 */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1226] via-[#0d1226]/72 via-45% to-[#0d1226]/10 lg:hidden" />
-        {/* 桌機主視覺：魔法小店櫥窗，左側深夜留白放標題，不遮擋文字 */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1226] via-[#0d1226]/62 via-42% to-transparent lg:hidden" />
         <Image
           src="/images/brand/hero-desktop.webp"
           alt="手繪插畫：深夜魔法小店的櫥窗，星月、花卉與一封封緘的信"
           width={1600}
           height={900}
           priority
-          className="hero-blend pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-[72%_center] lg:block"
+          className="hero-blend pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-[74%_center] lg:block"
         />
-        <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#0d1226]/95 via-[#0d1226]/72 via-45% to-transparent to-78% lg:block" />
-        <div className="relative flex min-h-[82svh] flex-col justify-end px-5 pb-10 pt-28 sm:px-6 lg:block lg:min-h-0 lg:px-0 lg:pb-24 lg:pt-20">
+        <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#0d1226]/92 via-[#0d1226]/58 via-38% to-transparent to-62% lg:block" />
+        <div className="relative flex min-h-[72svh] flex-col justify-end px-5 pb-8 pt-24 sm:px-6 lg:block lg:min-h-0 lg:px-0 lg:pb-16 lg:pt-16">
           <div className="relative min-w-0 lg:max-w-[46%]">
             <h1 className="font-display max-w-[11em] text-[2.45rem] font-semibold leading-[1.32] text-[#f2ead8] [text-shadow:0_2px_18px_rgba(6,8,24,0.65)] sm:text-6xl sm:leading-[1.3] lg:[text-shadow:none]">
               有些心事，
               <br />
               說不出口。
             </h1>
-            <p className="font-display mt-4 text-xl leading-relaxed text-[#e3c98f] [text-shadow:0_1px_12px_rgba(6,8,24,0.7)] sm:text-2xl lg:mt-6 lg:text-[#dcc08d] lg:[text-shadow:none]">
+            <p className="font-display mt-3 text-xl leading-relaxed text-[#e3c98f] [text-shadow:0_1px_12px_rgba(6,8,24,0.7)] sm:text-2xl lg:mt-5 lg:text-[#dcc08d] lg:[text-shadow:none]">
               那就交給今晚的星星吧。
             </p>
-            <p className="mt-5 max-w-[30em] text-[0.95rem] leading-8 text-[#f2ead8]/82 [text-shadow:0_1px_10px_rgba(6,8,24,0.65)] lg:mt-6 lg:text-base lg:text-[#f2ead8]/78 lg:[text-shadow:none]">
+            <p className="mt-4 max-w-[30em] text-[0.95rem] leading-8 text-[#f2ead8]/88 [text-shadow:0_1px_10px_rgba(6,8,24,0.65)] lg:mt-5 lg:text-base lg:text-[#f2ead8]/85 lg:[text-shadow:none]">
               關於愛情、工作，或最近讓你睡不著的那件事。在這裡，留一點時間給自己。
             </p>
-
-            <div className="mt-7 lg:mt-10">
+            <div className="mt-6 lg:mt-8">
               <Link
                 href="/tarot"
                 className="btn-primary min-h-[56px] w-full text-lg sm:w-auto sm:min-w-[320px]"
               >
                 抽一張屬於你的塔羅牌
               </Link>
-              <p className="mt-4 text-sm leading-7 text-[#f2ead8]/78 lg:mt-5 lg:text-[#f2ead8]/60">
+              <p className="mt-3 text-sm leading-7 text-[#f2ead8]/85 lg:text-[#f2ead8]/72">
                 每日免費一抽，不需註冊
               </p>
             </div>
-
-            {/* 今日的一句話，像夾在書裡的紙條（桌機在 Hero 內；手機移到 Hero 下方） */}
-            <div className="mt-12 hidden max-w-[30em] border-t border-[#c9a86a]/25 pt-6 lg:block">
-              <p className="text-xs tracking-[0.28em] text-[#9a8bb8]">
+            <p className="mt-6 hidden max-w-[30em] border-t border-[#c9a86a]/25 pt-4 text-sm leading-7 text-[#f2ead8]/78 lg:block">
+              <span className="mr-3 text-xs tracking-[0.28em] text-[#b7a8d4]">
                 今日宇宙訊息
-              </p>
-              <p className="font-display mt-3 text-lg leading-9 text-[#f2ead8]/88">
-                {todayMessage}
-              </p>
-            </div>
+              </span>
+              <span className="font-display">{todayMessage}</span>
+            </p>
           </div>
         </div>
       </section>
 
-      {/* 今日宇宙訊息（手機版，Hero 下方） */}
-      <div className="border-b border-[#c9a86a]/22 py-7 lg:hidden">
-        <p className="text-xs tracking-[0.28em] text-[#9a8bb8]">今日宇宙訊息</p>
-        <p className="font-display mt-2.5 text-lg leading-9 text-[#f2ead8]/88">
-          {todayMessage}
-        </p>
-      </div>
+      {/* 今日宇宙訊息（手機，緊湊一行） */}
+      <p className="py-5 text-sm leading-7 text-[#f2ead8]/82 lg:hidden">
+        <span className="mr-3 text-xs tracking-[0.28em] text-[#b7a8d4]">
+          今日宇宙訊息
+        </span>
+        <span className="font-display">{todayMessage}</span>
+      </p>
 
-      {/* ── 你想問哪一件事 ─────────────────────────────────────────── */}
-      <section className="book-section pb-16 sm:pb-20">
-        <h2 className="font-display text-center text-2xl font-semibold leading-relaxed text-[#f2ead8] sm:text-left sm:text-[1.7rem]">
-          你想問哪一件事？
-        </h2>
-        <p className="mt-3 text-center text-sm leading-7 text-[#f2ead8]/55 sm:text-left">
-          從最困住你的那件開始就好，不用一次想清楚全部。
-        </p>
-
-        <div className="mt-9 border-t border-[#c9a86a]/22">
-          {worries.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="group flex items-baseline gap-5 border-b border-[#c9a86a]/22 py-6 transition sm:gap-8 sm:py-7"
-            >
-              <span className="font-display shrink-0 text-sm text-[#9a8bb8]">
-                {item.no}
-              </span>
-              <span className="min-w-0 flex-1 text-left">
-                <span className="font-display block text-xl font-semibold text-[#f2ead8] transition group-hover:text-[#dcc08d] sm:text-2xl">
-                  {item.title}
-                </span>
-                <span className="mt-1.5 block text-sm leading-7 text-[#f2ead8]/58">
-                  {item.line}
-                </span>
-              </span>
-              <span
-                aria-hidden="true"
-                className="shrink-0 text-[#c9a86a] transition-transform group-hover:translate-x-1"
+      {/* ── 感情／工作／財運插畫入口 ─────────────────────────────── */}
+      <section className="py-8 sm:py-12">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="font-display text-2xl font-semibold text-[#f2ead8] sm:text-[1.7rem]">
+            你想問哪一件事？
+          </h2>
+          <p className="hidden text-sm text-[#f2ead8]/72 sm:block">
+            從最困住你的那件開始就好
+          </p>
+        </div>
+        <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-6">
+          {topics.map((topic) => (
+            <Link key={topic.href} href={topic.href} className="group block">
+              <div
+                className={`plate-frame ${topic.rotate} p-1.5 transition-transform duration-300 group-hover:rotate-0 sm:p-2.5`}
               >
-                →
-              </span>
+                <Image
+                  src={topic.img}
+                  alt={topic.alt}
+                  width={640}
+                  height={1088}
+                  className="block aspect-[3/4] w-full object-cover object-center sm:aspect-[5/6]"
+                />
+              </div>
+              <p className="font-display mt-3 text-center text-lg font-semibold text-[#f2ead8] transition group-hover:text-[#dcc08d] sm:mt-4 sm:text-xl">
+                {topic.title}
+              </p>
+              <p className="mt-1 hidden text-center text-sm leading-6 text-[#f2ead8]/72 sm:block">
+                {topic.line}
+              </p>
             </Link>
           ))}
         </div>
-
-        <p className="mt-8 text-center text-sm leading-9 text-[#f2ead8]/55 sm:text-left">
-          {quickQuestions.map((item, i) => (
-            <span key={item.q}>
-              {i > 0 ? <span className="mx-2 text-[#c9a86a]/45">·</span> : null}
-              <Link
-                href={item.href}
-                className="underline decoration-[#c9a86a]/35 underline-offset-4 transition hover:text-[#f2ead8] hover:decoration-[#c9a86a]"
-              >
-                {item.q}
-              </Link>
-            </span>
-          ))}
-        </p>
       </section>
 
-      {/* ── 占卜主題 ───────────────────────────────────────────────── */}
-      <section className="book-section pb-16 sm:pb-20">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
-          <div className="text-center lg:text-left">
-            <h2 className="font-display text-2xl font-semibold leading-relaxed text-[#f2ead8] sm:text-[1.7rem]">
-              想把這段心事，
-              <br />
-              看得更清楚嗎？
-            </h2>
-            <p className="mx-auto mt-5 max-w-[26em] text-sm leading-8 text-[#f2ead8]/62 lg:mx-0">
-              免費抽牌會先給你一封基礎解讀的信。若想把整段心事讀完，深度占卜會依你的問題，用多張牌陣把結論、你沒看見的盲點、是否適合立刻行動，以及接下來 3～7 天的提醒，一次寫清楚。
-            </p>
-            <p className="mx-auto mt-5 max-w-[26em] text-xs leading-6 text-[#f2ead8]/45 lg:mx-0">
-              深度占卜 NT$49，付款後自動解鎖。系統異常或重複扣款，24 小時內聯繫客服可補發或退款。
-            </p>
-          </div>
+      {/* ── 精選深度占卜商品與範例（合併為單一展示區） ───────────── */}
+      <section className="py-8 sm:py-12">
+        <div className="paper-panel px-5 py-7 sm:px-9 sm:py-9">
+          <div className="grid items-start gap-7 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-9">
+            <figure className="mx-auto w-[150px] sm:w-[180px]">
+              <div className="plate-frame rotate-1 p-2">
+                <Image
+                  src="/images/brand/love-reading.webp"
+                  alt="手繪插畫：月光下，兩隻小鳥在花枝上相望"
+                  width={900}
+                  height={1800}
+                  className="block aspect-[3/4] w-full object-cover object-center"
+                />
+              </div>
+              <figcaption className="mt-3 text-center text-xs tracking-[0.2em] text-[#5c5340]">
+                感情深度占卜
+              </figcaption>
+            </figure>
 
-          <div className="border-t border-[#c9a86a]/22">
-            {readingThemes.map((theme) => {
-              const inner = (
-                <>
-                  <span className="min-w-0 flex-1 text-left">
-                    <span
-                      className={`font-display block text-lg font-semibold sm:text-xl ${
-                        theme.href
-                          ? "text-[#f2ead8] transition group-hover:text-[#dcc08d]"
-                          : "text-[#f2ead8]/72"
-                      }`}
-                    >
-                      {theme.title}
-                    </span>
-                    <span className="mt-1 block text-sm leading-7 text-[#f2ead8]/55">
-                      {theme.line}
-                    </span>
-                  </span>
-                  <span
-                    className={`shrink-0 text-right text-xs leading-6 ${
-                      theme.href ? "text-[#dcc08d]" : "tracking-[0.2em] text-[#9a8bb8]"
-                    }`}
-                  >
-                    {theme.status}
-                  </span>
-                </>
-              );
-              const rowClass =
-                "flex items-baseline justify-between gap-6 border-b border-[#c9a86a]/22 py-6";
-              return theme.href ? (
-                <Link key={theme.title} href={theme.href} className={`group ${rowClass}`}>
-                  {inner}
-                </Link>
-              ) : (
-                <div key={theme.title} className={rowClass} aria-disabled="true">
-                  {inner}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 感情深度占卜預覽 ───────────────────────────────────────── */}
-      <section className="book-section pb-16 sm:pb-20">
-        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-16">
-          <figure className="mx-auto w-full max-w-[300px] lg:mx-0">
-            <div className="plate-frame rotate-1 p-2.5">
-              <Image
-                src="/images/brand/love-reading.webp"
-                alt="手繪插畫：月光下，兩隻小鳥在花枝上相望"
-                width={900}
-                height={1800}
-                className="block h-auto w-full"
-              />
-            </div>
-            <figcaption className="mt-4 text-center text-xs tracking-[0.22em] text-[#f2ead8]/48 lg:text-left">
-              我們之間，還有可能嗎？
-            </figcaption>
-          </figure>
-
-          <div>
-            <h2 className="font-display text-center text-2xl font-semibold leading-relaxed text-[#f2ead8] sm:text-left sm:text-[1.7rem]">
-              我們之間，還有可能嗎？
-            </h2>
-            <p className="mt-4 text-sm leading-8 text-[#f2ead8]/62">
-              這是為感情問題寫的深度占卜。三張牌分別看過去的牽絆、現在的距離與接下來的走向，再依你寫下的問題，把結論、盲點與下一步慢慢說清楚。先免費抽牌讀基礎解讀，覺得對了，再決定要不要把整封信讀完。
-            </p>
-            <div className="mt-7 border border-[#c9a86a]/30 bg-[#10162e]/70 px-5 py-5 sm:px-7">
-              <p className="text-xs tracking-[0.26em] text-[#c9a86a]/90">
-                深度解讀範例（示範文字，非真實客戶內容）
+            <div className="min-w-0">
+              <p className="text-xs tracking-[0.26em] text-[#8a6d3c]">
+                想把這段心事，看得更清楚嗎？
               </p>
-              <div className="font-display mt-4 space-y-4 text-[0.98rem] leading-9 text-[#f2ead8]/84">
-                <p>
+              <h2 className="font-display mt-2 text-2xl font-semibold leading-relaxed text-[#2b2440] sm:text-[1.7rem]">
+                我們之間，還有可能嗎？
+              </h2>
+              <p className="mt-3 text-sm leading-8 text-[#4a4258]">
+                三張牌看過去的牽絆、現在的距離與接下來的走向，再依你寫下的問題，把結論、你沒看見的盲點、是否適合立刻行動，以及接下來 3～7 天的提醒，一次寫清楚。先免費抽牌讀基礎解讀，覺得對了，再把整封信讀完。
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <p className="font-display text-xl font-semibold text-[#2b2440]">
+                  深度解讀 NT$49
+                  <span className="ml-2 text-sm font-normal text-[#6b5f45]">
+                    付款後自動解鎖
+                  </span>
+                </p>
+                <Link href="/tarot/love" className="btn-primary min-h-[52px] w-full sm:w-auto sm:min-w-[260px]">
+                  先免費抽一張感情牌
+                </Link>
+              </div>
+
+              <div className="mt-6 border-t border-[#c9a86a]/45 pt-5">
+                <p className="text-xs tracking-[0.24em] text-[#8a6d3c]">
+                  深度解讀範例（示範文字，非真實客戶內容）
+                </p>
+                <p className="font-display mt-3 text-[0.98rem] leading-9 text-[#3a3350]">
                   你們之間不是沒有感覺，而是兩個人都在等對方先證明。過去的牽絆還在，只是現在的距離，讓每一次靠近都變得小心翼翼。
                 </p>
-                <p>
-                  這組牌不建議你立刻攤牌或逼問答案。接下來三到七天，先用一件小事確認對方的回應——如果他願意接住你的善意，這段關係就還有往前走的路；如果依然冷淡，你也該把力氣收回來，留給自己。
-                </p>
-                <p className="text-[#dcc08d]">
-                  你不是放不下，你只是還沒等到一個讓自己死心、或安心下來的理由。
+                <details className="group mt-2">
+                  <summary className="cursor-pointer list-none text-sm font-medium text-[#8a6d3c] underline decoration-[#c9a86a]/60 underline-offset-4 transition hover:text-[#6b5327] [&::-webkit-details-marker]:hidden">
+                    展開完整範例
+                  </summary>
+                  <div className="font-display mt-3 space-y-3 text-[0.98rem] leading-9 text-[#3a3350]">
+                    <p>
+                      這組牌不建議你立刻攤牌或逼問答案。接下來三到七天，先用一件小事確認對方的回應——如果他願意接住你的善意，這段關係就還有往前走的路；如果依然冷淡，你也該把力氣收回來，留給自己。
+                    </p>
+                    <p className="text-[#8a6d3c]">
+                      你不是放不下，你只是還沒等到一個讓自己死心、或安心下來的理由。
+                    </p>
+                  </div>
+                </details>
+                <p className="mt-4 text-xs leading-6 text-[#6b5f45]">
+                  範例僅示範解讀的寫法與深度，不代表任何人的占卜結果。系統異常或重複扣款，24 小時內聯繫客服可補發或退款。
                 </p>
               </div>
             </div>
-            <div className="mt-7 text-center sm:text-left">
-              <Link href="/tarot/love" className="btn-primary w-full sm:w-auto sm:min-w-[300px]">
-                先免費抽一張感情牌
-              </Link>
-              <p className="mt-4 text-xs leading-6 text-[#f2ead8]/45">
-                深度解讀 NT$49，付款後自動解鎖本次結果。範例僅示範解讀的寫法與深度，不代表任何人的占卜結果。
-              </p>
-            </div>
           </div>
         </div>
       </section>
 
-      {/* ── 每天回來看看 ───────────────────────────────────────────── */}
-      <section className="book-section pb-16 sm:pb-20">
-        <h2 className="font-display text-center text-2xl font-semibold leading-relaxed text-[#f2ead8] sm:text-left sm:text-[1.7rem]">
+      {/* ── 每日功能入口 ─────────────────────────────────────────── */}
+      <section className="py-8 sm:py-12">
+        <h2 className="font-display text-2xl font-semibold text-[#f2ead8] sm:text-[1.7rem]">
           每天回來看看
         </h2>
-
-        <div className="mt-9 grid gap-x-12 gap-y-10 sm:grid-cols-2">
-          <div className="border-t border-[#c9a86a]/22 pt-6">
-            <h3 className="font-display text-lg font-semibold text-[#f2ead8]">
-              今日星座運勢
-            </h3>
-            <p className="mt-2 text-sm leading-7 text-[#f2ead8]/58">
-              看看你的星座今天在感情、工作與心情上，宇宙想提醒你什麼。
-            </p>
-            <Link
-              href="/daily"
-              className="mt-3 inline-block text-sm text-[#dcc08d] underline decoration-[#c9a86a]/45 underline-offset-4 transition hover:text-[#f2ead8]"
-            >
-              看今日運勢
-            </Link>
-          </div>
-
-          <div className="border-t border-[#c9a86a]/22 pt-6">
-            <h3 className="font-display text-lg font-semibold text-[#f2ead8]">
-              我的四核心星座
-            </h3>
-            <p className="mt-2 text-sm leading-7 text-[#f2ead8]/58">
-              太陽、月亮、上升與金星——免費看看你的個性、情感與感情吸引力。
-            </p>
-            <Link
-              href="/astro-profile"
-              className="mt-3 inline-block text-sm text-[#dcc08d] underline decoration-[#c9a86a]/45 underline-offset-4 transition hover:text-[#f2ead8]"
-            >
-              免費算四核心星座
-            </Link>
-          </div>
-
-          <div className="border-t border-[#c9a86a]/22 pt-6">
-            <h3 className="font-display text-lg font-semibold text-[#f2ead8]">
-              把今晚的牌，收進 LINE
-            </h3>
-            <p className="mt-2 text-sm leading-7 text-[#f2ead8]/58">
-              抽完的牌與解讀可以收藏起來，哪天想回來看，它都還在。
-            </p>
-            <a
-              href={lineAddFriendUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-block text-sm text-[#dcc08d] underline decoration-[#c9a86a]/45 underline-offset-4 transition hover:text-[#f2ead8]"
-            >
-              加入 LINE 收藏
-            </a>
-          </div>
-
-          <div className="border-t border-[#c9a86a]/22 pt-6">
-            <h3 className="font-display text-lg font-semibold text-[#f2ead8]">
-              塔羅牌庫
-            </h3>
-            <p className="mt-2 text-sm leading-7 text-[#f2ead8]/58">
-              慢慢翻閱 78 張牌的牌義與關鍵字，像讀一本小小的書。
-            </p>
-            <Link
-              href="/tarot-cards"
-              className="mt-3 inline-block text-sm text-[#dcc08d] underline decoration-[#c9a86a]/45 underline-offset-4 transition hover:text-[#f2ead8]"
-            >
-              翻開牌庫
-            </Link>
-          </div>
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+          {dailyEntries.map((entry) => {
+            const inner = (
+              <>
+                <div className="plate-frame p-1.5 sm:p-2">
+                  <Image
+                    src={entry.img}
+                    alt={entry.alt}
+                    width={480}
+                    height={480}
+                    className="block aspect-[4/3] w-full object-cover object-center sm:aspect-[4/3]"
+                  />
+                </div>
+                <p className="font-display mt-3 text-base font-semibold text-[#f2ead8] transition group-hover:text-[#dcc08d] sm:text-lg">
+                  {entry.title}
+                </p>
+                <p className="mt-1 text-[0.82rem] leading-6 text-[#f2ead8]/72">
+                  {entry.line}
+                </p>
+              </>
+            );
+            return entry.external ? (
+              <a
+                key={entry.title}
+                href={entry.href}
+                target="_blank"
+                rel="noreferrer"
+                className="group block"
+              >
+                {inner}
+              </a>
+            ) : (
+              <Link key={entry.title} href={entry.href} className="group block">
+                {inner}
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      {/* ── 索引 ───────────────────────────────────────────────────── */}
-      <section className="book-section pb-14">
-        <h2 className="font-display text-center text-lg font-semibold text-[#f2ead8]/85 sm:text-left">
-          你可以從這裡開始
-        </h2>
-        <ul className="mt-6 grid grid-cols-1 gap-x-12 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            { href: "/tarot", label: "免費塔羅抽牌", desc: "每日免費抽牌看方向" },
-            { href: "/tarot/love", label: "感情塔羅抽牌", desc: "為一段感情整理心情" },
-            { href: "/tarot/work", label: "工作塔羅抽牌", desc: "面對職場選擇與卡關" },
-            { href: "/tarot/money", label: "財運塔羅抽牌", desc: "覺察自己與金錢的關係" },
-            { href: "/tarot/three-card", label: "三張牌占卜", desc: "用三張牌看整體脈絡" },
-            { href: "/astro-profile", label: "四核心星座查詢", desc: "免費算太陽、月亮、上升與金星" },
-          ].map((item) => (
-            <li key={item.href}>
-              <Link href={item.href} className="group block py-1">
-                <span className="font-medium text-[#f2ead8]/85 underline decoration-[#c9a86a]/30 underline-offset-4 transition group-hover:text-[#f2ead8] group-hover:decoration-[#c9a86a]">
-                  {item.label}
-                </span>
-                <span className="mt-0.5 block text-xs leading-6 text-[#f2ead8]/45">
-                  {item.desc}
-                </span>
-              </Link>
-            </li>
+      {/* ── SEO 文字與索引連結（精簡，整合至頁尾導覽） ───────────── */}
+      <section className="pb-10 pt-2 sm:pb-12">
+        <nav aria-label="站內導覽" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {indexLinks.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="text-[#f2ead8]/78 underline decoration-[#c9a86a]/35 underline-offset-4 transition hover:text-[#f2ead8] hover:decoration-[#c9a86a]"
+            >
+              {item.label}
+            </Link>
           ))}
-        </ul>
-
-        <p className="mx-auto mt-14 max-w-2xl text-center text-xs leading-7 text-[#f2ead8]/42">
+        </nav>
+        <p className="mt-5 max-w-3xl text-xs leading-7 text-[#f2ead8]/62">
           宇宙偷偷話是一個免費塔羅抽牌與星座解析網站。你可以每天免費抽牌，查看感情、工作、財運、生活方向，也可以查看今日星座運勢與四核心星座解析。內容僅供娛樂與自我探索參考。
         </p>
-        <p className="font-display mt-8 text-center text-base text-[#dcc08d]/85">
+        <p className="font-display mt-5 text-base text-[#dcc08d]/90">
           今晚，願你睡個好覺。
         </p>
       </section>
