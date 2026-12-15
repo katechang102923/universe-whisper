@@ -34,12 +34,13 @@ export const metadata: Metadata = {
   },
 };
 
+
 const quickQuestions = [
-  "他還會回我嗎？",
-  "這段感情該繼續嗎？",
-  "最近工作會順嗎？",
-  "最近財運要注意什麼？",
-  "今天我該注意什麼？",
+  { q: "他現在怎麼想我？", href: "/tarot/love" },
+  { q: "這段感情該繼續嗎？", href: "/tarot/love" },
+  { q: "我該不該換工作？", href: "/tarot/work" },
+  { q: "最近財運要注意什麼？", href: "/tarot/money" },
+  { q: "今天宇宙想提醒我什麼？", href: "/tarot" },
 ];
 
 const cosmicMessages = [
@@ -61,6 +62,33 @@ const websiteJsonLd = {
   inLanguage: "zh-Hant",
 };
 
+const topics = [
+  {
+    href: "/tarot/love",
+    icon: "💗",
+    title: "感情塔羅",
+    desc: "他怎麼想我？這段關係下一步會如何？",
+    glow: "from-rose-400/25 via-fuchsia-400/10 to-transparent",
+    ring: "hover:border-rose-300/50",
+  },
+  {
+    href: "/tarot/work",
+    icon: "🌙",
+    title: "工作塔羅",
+    desc: "該不該換工作？現在卡住的原因是什麼？",
+    glow: "from-lavender/25 via-nebula/10 to-transparent",
+    ring: "hover:border-lavender/50",
+  },
+  {
+    href: "/tarot/money",
+    icon: "✦",
+    title: "財運塔羅",
+    desc: "近期財運走向？這筆支出適合嗎？",
+    glow: "from-gold/25 via-amber-300/10 to-transparent",
+    ring: "hover:border-gold/60",
+  },
+];
+
 export default function Home() {
   const todayMessage = cosmicMessages[new Date().getDate() % cosmicMessages.length];
 
@@ -70,343 +98,249 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
       />
-      {/* ── Hero ───────────────────────────────────────────────────── */}
-      <section className="relative flex items-center py-5 sm:py-8 lg:py-10">
-        {/* Floating star decorations */}
-        <span className="floating-star left-[10%] top-[12%]" />
-        <span className="floating-star right-[18%] top-[18%] [animation-delay:1.2s]" />
-        <span className="floating-star bottom-[18%] left-[28%] [animation-delay:2.4s]" />
-        <span className="floating-star right-[8%] bottom-[28%] [animation-delay:3.6s]" />
 
-        <div className="grid w-full items-center gap-6 lg:grid-cols-2 lg:gap-10">
-          {/* ── Left: headline + CTAs ─────────────────────────── */}
+      {/* ── Hero ─────────────────────────────────────────────────────── */}
+      <section className="relative overflow-visible pb-10 pt-6 sm:pb-14 sm:pt-10 lg:pt-14">
+        <span className="floating-star left-[6%] top-[10%]" />
+        <span className="floating-star right-[12%] top-[16%] [animation-delay:1.2s]" />
+        <span className="floating-star bottom-[22%] left-[24%] [animation-delay:2.4s]" />
+        <span className="floating-star right-[4%] bottom-[30%] [animation-delay:3.6s]" />
+
+        <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6">
+          {/* 左：主標 + CTA（手機單欄置中，桌機靠左） */}
           <div className="text-center lg:text-left">
-            {/* 小標籤列 */}
             <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-              {["每日免費一次", "可存到 LINE", "完整解讀 NT$49"].map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-[#d8bd70]/30 bg-[#d8bd70]/10 px-3 py-1 text-xs font-medium text-aurora/90"
-                >
-                  {tag}
-                </span>
-              ))}
+              <span className="chip">✦ 每日免費一次</span>
+              <span className="chip">不用登入</span>
+              <span className="chip">完整解讀 NT$49</span>
             </div>
 
-            <h1 className="mx-auto mt-4 max-w-[14em] text-[2.2rem] font-semibold leading-[1.16] text-moon drop-shadow-[0_0_22px_rgba(203,184,255,0.16)] sm:text-[2.7rem] lg:mx-0 lg:text-[3.2rem]">
-              現在最困住你的問題，
-              <br className="hidden sm:block" />
-              抽一張牌先看方向
+            <h1 className="font-display mx-auto mt-5 max-w-[13em] text-[2.45rem] font-bold leading-[1.18] text-moon sm:text-6xl lg:mx-0 lg:text-[4.1rem]">
+              他到底怎麼想？
+              <br />
+              <span className="gold-text">抽三張牌，</span>
+              <br className="sm:hidden" />
+              看清這段關係
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-base leading-8 text-moon/78 sm:text-lg lg:mx-0">
-              感情、工作、財運、生活都可以問。每天免費一次，不用登入、不用付款，30 秒看見今天的提醒。
+              感情卡關、工作猶豫、財運不安——把問題寫下來，過去、現在、未來三張牌陪你看清脈絡。免費看牌面與一句提示，30 秒開始。
             </p>
 
-            {/* ── CTA：主要按鈕（最醒目）+ 次要按鈕 ── */}
-            <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap lg:items-start">
-              <Link
-                href="/tarot?spread=single"
-                className="inline-flex min-h-[60px] w-full max-w-[360px] items-center justify-center rounded-full px-8 text-lg font-bold text-midnight shadow-[0_18px_50px_rgba(216,189,112,0.34),0_0_30px_rgba(203,184,255,0.2)] transition hover:brightness-110 active:scale-[0.98] sm:w-auto"
-                style={{
-                  background: "linear-gradient(135deg, #f7d987 0%, #d8bd70 42%, #cbb8ff 100%)",
-                }}
-              >
-                免費抽一張
+            <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start">
+              <Link href="/tarot?spread=three" className="btn-primary cosmic-cta-primary w-full sm:w-auto">
+                ✦ 免費抽三張牌
               </Link>
-              <Link
-                href="/tarot?spread=three"
-                className="inline-flex min-h-[52px] w-full max-w-[360px] items-center justify-center rounded-full border border-lavender/45 bg-lavender/10 px-6 text-sm font-semibold text-lavender transition hover:bg-lavender/20 active:scale-[0.98] sm:w-auto"
-              >
-                抽三張看完整脈絡
-              </Link>
-              {/* 四核心星座入口（金邊外框，與抽牌按鈕區分；導向 /astro-profile，不開新視窗） */}
-              <Link
-                href="/astro-profile"
-                className="inline-flex min-h-[52px] w-full max-w-[360px] items-center justify-center rounded-full border border-[#d8bd70]/45 bg-[#d8bd70]/10 px-6 text-sm font-semibold text-[#d8bd70] transition hover:-translate-y-0.5 hover:bg-[#d8bd70]/20 hover:shadow-[0_0_22px_rgba(216,189,112,0.28)] active:scale-[0.98] sm:w-auto"
-              >
-                免費算四核心星座 ✨
+              <Link href="/astro-profile" className="btn-ghost w-full sm:w-auto">
+                免費算四核心星座
               </Link>
             </div>
-
-            {/* LINE 輔助文字 */}
-            <p className="mt-4 text-xs text-moon/45">
-              抽完牌可同步收藏至{" "}
-              <a
-                href={lineAddFriendUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-2 transition hover:text-moon/70"
-              >
+            <p className="mt-4 text-xs leading-6 text-moon/48">
+              每天免費一次 · 抽完可存到{" "}
+              <a href={lineAddFriendUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 transition hover:text-moon/75">
                 LINE
               </a>
-              ；免費看牌面與一句提示，完整解讀 NT$49 解鎖。也可以免費查看你的太陽、月亮、上升與金星四核心星座輪廓。
+              {" "}· 想看完整結論，NT$49 解鎖約 300–500 字專屬解讀
             </p>
+
+            {/* 今日宇宙訊息 */}
+            <div className="glass-panel mx-auto mt-7 max-w-xl rounded-3xl px-5 py-4 text-left lg:mx-0">
+              <p className="eyebrow">今日宇宙訊息</p>
+              <p className="font-display mt-2 text-lg leading-8 text-moon">{todayMessage}</p>
+            </div>
           </div>
 
-          {/* ── Right: cat illustration + today's cosmic message ─── */}
-          <div className="flex flex-col items-center gap-3 sm:gap-4">
-            {/* Hero cat photo — 手機版固定高度容器 + 放大貓咪本體，桌機維持原尺寸 */}
-            <div className="cat-float relative mx-auto flex h-[240px] w-[clamp(220px,62vw,260px)] items-center justify-center overflow-hidden sm:block sm:h-auto sm:w-[360px] sm:overflow-visible lg:w-[430px] xl:w-[460px]">
-              <div className="pointer-events-none absolute inset-[-8%] rounded-full bg-[radial-gradient(circle,rgba(216,189,112,0.22),rgba(109,77,242,0.18)_38%,transparent_68%)] blur-2xl" />
+          {/* 右：塔羅牌扇形視覺 */}
+          <div className="relative mx-auto w-full max-w-[520px]">
+            <div className="hero-fan" aria-hidden="true">
+              <div className="hero-glow-ring" />
+              <div className="hero-fan-card hero-fan-left">
+                <Image src="/tarot-images/major-moon-cat.webp" alt="" width={228} height={342} />
+              </div>
+              <div className="hero-fan-card hero-fan-right">
+                <Image src="/tarot-images/major-star-cat.webp" alt="" width={228} height={342} />
+              </div>
+              <div className="hero-fan-card hero-fan-mid">
+                <Image src="/tarot-images/major-lovers-cat.webp" alt="戀人牌" width={228} height={342} priority />
+              </div>
+            </div>
+            <div className="relative z-10 -mt-6 flex items-end justify-center gap-3">
               <Image
                 src="/images/hero/main-cosmic-cat.webp"
                 alt="宇宙占卜貓"
-                width={460}
-                height={307}
-                priority
-                style={{ width: "100%", height: "auto" }}
-                className="relative h-auto w-full origin-center scale-[1.3] object-contain drop-shadow-[0_10px_52px_rgba(109,77,242,0.54)] [filter:drop-shadow(0_0_22px_rgba(216,189,112,0.24))] sm:scale-100"
+                width={150}
+                height={100}
+                className="cat-float w-[118px] drop-shadow-[0_10px_36px_rgba(109,77,242,0.55)] sm:w-[150px]"
               />
-            </div>
-
-            {/* Today's cosmic message — 桌機版完整卡片（手機版隱藏） */}
-            <div className="hidden w-full max-w-[340px] rounded-2xl border border-white/10 bg-midnight/48 p-4 backdrop-blur-sm sm:block">
-              <p className="text-xs text-lavender/70">
-                <span className="mr-1 text-[#d8bd70]/70">✦</span>
-                今日宇宙訊息
-              </p>
-              <p className="mt-2 text-base font-medium leading-7 text-moon">
-                {todayMessage}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 快捷問題 + 範例結果卡 ───────────────────────────────────── */}
-      <section className="pt-2 pb-10 sm:pb-14">
-        <div className="grid gap-6 lg:grid-cols-2 lg:gap-10">
-          {/* 不知道問什麼 — 手機版隱藏（抽牌頁已有推薦問題），桌機版保留 */}
-          <div className="hidden sm:block">
-            <h2 className="text-lg font-semibold text-moon">
-              不知道問什麼？可以從這些開始
-            </h2>
-            <div className="mt-4 flex flex-col gap-2.5 sm:gap-3">
-              {/* 前 3 個：手機與桌機皆顯示 */}
-              {quickQuestions.slice(0, 3).map((q) => (
-                <Link
-                  key={q}
-                  href="/tarot?spread=single"
-                  className="group flex items-center justify-between rounded-2xl border border-[#d8bd70]/24 bg-midnight/40 px-5 py-3 text-left transition hover:-translate-y-0.5 hover:border-[#d8bd70]/50 hover:bg-white/5 active:scale-[0.98] sm:py-3.5"
-                >
-                  <span className="text-sm font-medium text-moon/88">{q}</span>
-                  <span className="ml-3 shrink-0 text-xs text-aurora/70 transition-transform group-hover:translate-x-1">
-                    抽一張 →
-                  </span>
-                </Link>
-              ))}
-
-              {/* 其餘問題：桌機直接顯示 */}
-              {quickQuestions.slice(3).map((q) => (
-                <Link
-                  key={q}
-                  href="/tarot?spread=single"
-                  className="group hidden items-center justify-between rounded-2xl border border-[#d8bd70]/24 bg-midnight/40 px-5 py-3.5 text-left transition hover:-translate-y-0.5 hover:border-[#d8bd70]/50 hover:bg-white/5 active:scale-[0.98] sm:flex"
-                >
-                  <span className="text-sm font-medium text-moon/88">{q}</span>
-                  <span className="ml-3 shrink-0 text-xs text-aurora/70 transition-transform group-hover:translate-x-1">
-                    抽一張 →
-                  </span>
-                </Link>
-              ))}
-
-              {/* 手機版：其餘問題收合在「查看更多問題」內 */}
-              <details className="group sm:hidden">
-                <summary className="flex cursor-pointer list-none items-center justify-center rounded-2xl border border-white/10 bg-midnight/30 px-5 py-2.5 text-xs font-medium text-moon/60 transition hover:bg-white/5">
-                  查看更多問題
-                  <span className="ml-1 transition-transform group-open:rotate-180">▾</span>
-                </summary>
-                <div className="mt-2.5 flex flex-col gap-2.5">
-                  {quickQuestions.slice(3).map((q) => (
-                    <Link
-                      key={q}
-                      href="/tarot?spread=single"
-                      className="group/item flex items-center justify-between rounded-2xl border border-[#d8bd70]/24 bg-midnight/40 px-5 py-3 text-left transition hover:border-[#d8bd70]/50 hover:bg-white/5 active:scale-[0.98]"
-                    >
-                      <span className="text-sm font-medium text-moon/88">{q}</span>
-                      <span className="ml-3 shrink-0 text-xs text-aurora/70">抽一張 →</span>
-                    </Link>
-                  ))}
-                </div>
-              </details>
-            </div>
-          </div>
-
-          {/* 範例結果卡（靜態展示，不呼叫 AI）— 手機版隱藏，桌機版保留 */}
-          <div className="hidden sm:block">
-            <h2 className="text-lg font-semibold text-moon">抽完你會看到</h2>
-
-            {/* 手機版：精簡短卡 */}
-            <div className="mt-4 rounded-[1.5rem] border border-lavender/26 bg-gradient-to-br from-white/[0.08] via-midnight/62 to-lavender/[0.06] p-5 shadow-[0_18px_54px_rgba(4,7,26,0.28)] backdrop-blur-sm sm:hidden">
-              <p className="text-sm leading-7 text-moon/85">
-                一句話結論、牌面重點、針對你的問題、3～7 天建議
-              </p>
-              <div className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-midnight/40 px-4 py-2.5">
-                <span className="text-base">💚</span>
-                <p className="text-xs text-moon/60">免費看牌面與一句提示，完整解讀 NT$49 解鎖</p>
-              </div>
-            </div>
-
-            {/* 桌機版：完整卡片 */}
-            <div className="mt-4 hidden rounded-[2rem] border border-lavender/26 bg-gradient-to-br from-white/[0.08] via-midnight/62 to-lavender/[0.06] p-6 shadow-[0_18px_54px_rgba(4,7,26,0.28)] backdrop-blur-sm sm:block">
-              <p className="text-xs uppercase tracking-[0.24em] text-aurora/70">
-                範例 · 僅供參考
-              </p>
-              <div className="mt-4 space-y-4">
-                <div>
-                  <p className="text-xs font-semibold text-[#d8bd70]/80">一句話結論</p>
-                  <p className="mt-1 text-sm leading-7 text-moon/85">
-                    先別急著要答案，這幾天適合慢慢觀察，方向會自己浮現。
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-[#d8bd70]/80">牌面重點</p>
-                  <p className="mt-1 text-sm leading-7 text-moon/75">
-                    抽到的牌提醒你：現在的猶豫，是因為你還在等一個更確定的訊號。
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-[#d8bd70]/80">針對你的問題</p>
-                  <p className="mt-1 text-sm leading-7 text-moon/75">
-                    對方不是不在乎，而是也在觀望，與其追問，不如先穩住自己的節奏。
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-[#d8bd70]/80">3～7 天建議</p>
-                  <p className="mt-1 text-sm leading-7 text-moon/75">
-                    這週試著主動釋出一次善意，但不施壓，把空間留給彼此。
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-midnight/40 px-4 py-3">
-                  <span className="text-base">💚</span>
-                  <p className="text-xs text-moon/60">可收藏到 LINE，隨時回來看這次的提醒</p>
-                </div>
+              <div className="glass-panel mb-2 rounded-2xl px-4 py-3 text-left">
+                <p className="text-xs text-moon/55">過去 · 現在 · 未來</p>
+                <p className="mt-0.5 text-sm font-semibold text-moon">三張牌，看完整脈絡</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── Feature entry cards（下半部，次要入口）──────────────────────────── */}
-      <section className="pb-8 sm:pb-12">
-        <p className="mb-5 text-center text-xs uppercase tracking-[0.28em] text-moon/38">
-          今日星座 · 每日運勢
-        </p>
-
-        {/* 手機版：2 欄精簡入口（不刪除任何功能） */}
-        <div className="grid grid-cols-2 gap-3 sm:hidden">
-          {[
-            { href: "/daily", label: "今日運勢", icon: "🌙" },
-            { href: "/astro-profile", label: "我的四核心星座", icon: "✦" },
-            { href: "/tarot-cards", label: "塔羅牌庫", icon: "🃏" },
-          ].map((item) => (
+      {/* ── 主題入口 ─────────────────────────────────────────────────── */}
+      <section className="pb-10 sm:pb-14">
+        <p className="eyebrow text-center sm:text-left">你想問哪一件事？</p>
+        <h2 className="font-display mt-2 text-center text-2xl font-bold text-moon sm:text-left sm:text-3xl">
+          從最困住你的問題開始
+        </h2>
+        <div className="mt-6 grid gap-3 sm:grid-cols-3 sm:gap-4">
+          {topics.map((t) => (
             <Link
-              key={item.href}
-              href={item.href}
-              className="flex items-center gap-2 rounded-2xl border border-white/10 bg-midnight/54 px-4 py-3.5 transition active:scale-[0.98]"
+              key={t.href}
+              href={t.href}
+              className={`glass-panel group relative overflow-hidden rounded-[1.75rem] p-5 transition duration-300 hover:-translate-y-1.5 active:scale-[0.98] sm:p-6 ${t.ring}`}
             >
-              <span className="text-base">{item.icon}</span>
-              <span className="text-sm font-medium text-moon/85">{item.label}</span>
+              <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${t.glow}`} />
+              <div className="relative">
+                <span className="text-2xl" aria-hidden="true">{t.icon}</span>
+                <h3 className="font-display mt-3 text-xl font-bold text-moon">{t.title}</h3>
+                <p className="mt-1.5 text-sm leading-6 text-moon/65">{t.desc}</p>
+                <p className="mt-4 text-sm font-semibold text-gold">
+                  免費抽牌 <span className="inline-block transition-transform group-hover:translate-x-1">→</span>
+                </p>
+              </div>
             </Link>
           ))}
         </div>
 
-        {/* 桌機版：完整功能卡片 */}
-        <div className="hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
-          {/* 今日運勢 */}
+        {/* 快捷問題 chips */}
+        <div className="mt-5 flex flex-wrap justify-center gap-2 sm:justify-start">
+          {quickQuestions.map((item) => (
+            <Link
+              key={item.q}
+              href={item.href}
+              className="rounded-full border border-white/12 bg-white/[0.05] px-4 py-2.5 text-sm text-moon/80 backdrop-blur-sm transition hover:border-gold/50 hover:bg-gold/10 hover:text-moon active:scale-[0.97]"
+            >
+              {item.q}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 免費 vs 完整解讀（價值對照） ─────────────────────────────── */}
+      <section className="pb-10 sm:pb-14">
+        <p className="eyebrow text-center">免費先看 · 想要答案再解鎖</p>
+        <h2 className="font-display mt-2 text-center text-2xl font-bold text-moon sm:text-3xl">
+          NT$49，買的是<span className="gold-text">明確的結論</span>
+        </h2>
+
+        <div className="mx-auto mt-7 grid max-w-4xl gap-4 md:grid-cols-2">
+          {/* 免費 */}
+          <div className="glass-panel rounded-[1.75rem] p-6 sm:p-7">
+            <p className="text-sm font-bold tracking-widest text-lavender">免費版</p>
+            <p className="font-display mt-2 text-3xl font-bold text-moon">NT$0</p>
+            <ul className="mt-5 space-y-3 text-sm leading-6 text-moon/75">
+              {["每日免費抽牌一次（單張或三張）", "看見牌面、正逆位與關鍵字", "宇宙給你的一句提示", "限動分享圖，存到 LINE 收藏"].map((x) => (
+                <li key={x} className="flex gap-2.5">
+                  <span className="mt-0.5 text-aurora">✓</span>
+                  <span>{x}</span>
+                </li>
+              ))}
+            </ul>
+            <Link href="/tarot?spread=three" className="btn-ghost mt-7 w-full">
+              先免費抽三張
+            </Link>
+          </div>
+
+          {/* 付費 */}
+          <div className="gold-panel paywall-card relative overflow-hidden rounded-[1.75rem] p-6 sm:p-7">
+            <span className="absolute right-5 top-5 rounded-full bg-gradient-to-r from-[#f7d987] to-gold px-3 py-1 text-xs font-extrabold text-midnight">
+              完整解讀
+            </span>
+            <p className="text-sm font-bold tracking-widest text-gold">完整版</p>
+            <p className="font-display mt-2 text-3xl font-bold text-moon">
+              NT$49 <span className="text-sm font-normal text-moon/55">/ 次，約 300–500 字</span>
+            </p>
+            <ul className="mt-5 space-y-3 text-sm leading-6 text-moon/85">
+              {[
+                "三牌綜合結論：明確答案，不模稜兩可",
+                "核心原因與你最需要看清的盲點",
+                "是否適合立刻行動的具體建議",
+                "接下來 3～7 天的逐日提醒",
+              ].map((x) => (
+                <li key={x} className="flex gap-2.5">
+                  <span className="mt-0.5 text-gold">✦</span>
+                  <span>{x}</span>
+                </li>
+              ))}
+            </ul>
+            {/* 範例預覽：前段清晰、後段模糊 */}
+            <div className="relative mt-5 overflow-hidden rounded-2xl border border-gold/25 bg-midnight/55 px-4 py-3">
+              <p className="text-xs tracking-[0.18em] text-gold/80">完整解讀預覽 · 範例</p>
+              <p className="mt-2 text-sm leading-7 text-moon/85">
+                戀人牌出現在這個位置，代表你其實已經握有一個可行的起點，只是還沒決定先往哪裡用力……
+              </p>
+              <p aria-hidden="true" className="mt-1 select-none text-sm leading-7 text-moon/70 blur-[5px]">
+                真正卡住你的不是機會不夠，而是你同時接了太多事。接下來三天，先放下其中一件，答案會自己浮現。
+              </p>
+            </div>
+            <Link href="/tarot?spread=three" className="btn-primary mt-6 w-full">
+              抽牌後解鎖完整解讀
+            </Link>
+            <p className="mt-3 text-center text-xs leading-5 text-moon/48">
+              付款後立即查看 · 系統異常或重複扣款，24 小時內聯繫客服可補發或退款
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 每日運勢 / 四核心 / 牌庫 ─────────────────────────────────── */}
+      <section className="pb-10 sm:pb-14">
+        <p className="eyebrow text-center sm:text-left">每天回來看看</p>
+        <h2 className="font-display mt-2 text-center text-2xl font-bold text-moon sm:text-left sm:text-3xl">
+          今日運勢與你的四核心星座
+        </h2>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <FeatureCard
-            gradient="from-lavender/40 to-nebula/24"
+            gradient="from-lavender/50 to-nebula/30"
             title="今日星座運勢"
             description="查看你的星座今日愛情、工作、生活與心情提醒，讓宇宙幫你整理今天。"
             href="/daily"
             icon={
-              <svg
-                viewBox="0 0 22 22"
-                className="h-5 w-5"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <path
-                  d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
-                  stroke="#cbb8ff"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+              <svg viewBox="0 0 22 22" className="h-5 w-5" fill="none" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="#cbb8ff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             }
           />
-
-          {/* 我的四核心星座 */}
           <FeatureCard
-            gradient="from-[#d8bd70]/38 to-lavender/30"
+            gradient="from-gold/50 to-lavender/30"
             title="我的四核心星座"
             description="輸入出生資訊，看看你的核心個性、內在情感、外在氣質與感情吸引力。"
             href="/astro-profile"
             badge="太陽 × 月亮 × 上升 × 金星"
             icon={
-              <svg
-                viewBox="0 0 22 22"
-                className="h-5 w-5"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
+              <svg viewBox="0 0 22 22" className="h-5 w-5" fill="none" aria-hidden="true">
                 <circle cx="11" cy="11" r="4" stroke="#d8bd70" strokeWidth="1.6" />
-                <path
-                  d="M11 2v2M11 18v2M2 11h2M18 11h2M4.93 4.93l1.41 1.41M15.66 15.66l1.41 1.41M4.93 17.07l1.41-1.41M15.66 6.34l1.41-1.41"
-                  stroke="#d8bd70"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
+                <path d="M11 2v2M11 18v2M2 11h2M18 11h2M4.93 4.93l1.41 1.41M15.66 15.66l1.41 1.41M4.93 17.07l1.41-1.41M15.66 6.34l1.41-1.41" stroke="#d8bd70" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
             }
           />
-
-          {/* 塔羅牌庫 */}
           <FeatureCard
-            gradient="from-aurora/36 to-nebula/22"
+            gradient="from-aurora/40 to-nebula/25"
             title="塔羅牌庫"
             description="瀏覽 78 張塔羅牌的牌義、關鍵字與宇宙解讀，作為學習與參考。"
             href="/tarot-cards"
             icon={
-              <svg
-                viewBox="0 0 22 22"
-                className="h-5 w-5"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <rect
-                  x="4"
-                  y="2"
-                  width="14"
-                  height="18"
-                  rx="2.5"
-                  stroke="#d8bd70"
-                  strokeWidth="1.6"
-                />
-                <path
-                  d="M8 7h6M8 11h6M8 15h3"
-                  stroke="#d8bd70"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                />
+              <svg viewBox="0 0 22 22" className="h-5 w-5" fill="none" aria-hidden="true">
+                <rect x="4" y="2" width="14" height="18" rx="2.5" stroke="#d8bd70" strokeWidth="1.6" />
+                <path d="M8 7h6M8 11h6M8 15h3" stroke="#d8bd70" strokeWidth="1.4" strokeLinecap="round" />
               </svg>
             }
           />
         </div>
       </section>
 
-      {/* ── 內部連結區塊：你可以從這裡開始 ─────────────────────────────── */}
-      <section className="pb-10 sm:pb-14">
-        <h2 className="mb-5 text-center text-lg font-semibold text-moon sm:text-left">
+      {/* ── 內部連結 ─────────────────────────────────────────────────── */}
+      <section className="pb-10 sm:pb-12">
+        <h2 className="font-display mb-5 text-center text-xl font-bold text-moon sm:text-left">
           你可以從這裡開始
         </h2>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            { href: "/tarot", label: "免費塔羅抽牌", desc: "每日免費抽一張牌看方向" },
+            { href: "/tarot", label: "免費塔羅抽牌", desc: "每日免費抽牌看方向" },
             { href: "/tarot/love", label: "感情塔羅抽牌", desc: "為一段感情整理心情" },
             { href: "/tarot/work", label: "工作塔羅抽牌", desc: "面對職場選擇與卡關" },
             { href: "/tarot/money", label: "財運塔羅抽牌", desc: "覺察自己與金錢的關係" },
@@ -416,24 +350,21 @@ export default function Home() {
             <Link
               key={item.href}
               href={item.href}
-              className="group flex items-center justify-between rounded-2xl border border-[#d8bd70]/24 bg-midnight/40 px-5 py-3.5 text-left transition hover:-translate-y-0.5 hover:border-[#d8bd70]/50 hover:bg-white/5 active:scale-[0.98]"
+              className="glass-panel group flex items-center justify-between rounded-2xl px-5 py-4 text-left transition hover:-translate-y-0.5 hover:border-gold/45 active:scale-[0.98]"
             >
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-moon/88">{item.label}</span>
-                <span className="mt-0.5 block text-xs text-moon/50">{item.desc}</span>
+                <span className="block text-sm font-semibold text-moon/92">{item.label}</span>
+                <span className="mt-0.5 block text-xs text-moon/52">{item.desc}</span>
               </span>
-              <span className="ml-3 shrink-0 text-xs text-aurora/70 transition-transform group-hover:translate-x-1">
-                前往 →
-              </span>
+              <span className="ml-3 shrink-0 text-gold/80 transition-transform group-hover:translate-x-1">→</span>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* ── SEO 說明文字（給搜尋引擎理解網站用途，樣式低調）─────────────── */}
       <section className="pb-12">
         <p className="mx-auto max-w-3xl text-center text-xs leading-7 text-moon/45">
-          宇宙偷偷話是一個免費塔羅抽牌與星座解析網站。你可以每天免費抽一張塔羅牌，查看感情、工作、財運、生活方向，也可以查看今日星座運勢與四核心星座解析。
+          宇宙偷偷話是一個免費塔羅抽牌與星座解析網站。你可以每天免費抽牌，查看感情、工作、財運、生活方向，也可以查看今日星座運勢與四核心星座解析。內容僅供娛樂與自我探索參考。
         </p>
       </section>
     </AppShell>
