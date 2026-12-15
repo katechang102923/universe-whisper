@@ -31,6 +31,7 @@ import {
 import { PAID_CONSENT_VERSION } from "@/lib/paidConsents";
 import { readJsonResponse } from "@/lib/readJsonResponse";
 import { trackTripleZodiac } from "@/lib/trackTripleZodiac";
+import { trackEvent } from "@/lib/trackEvent";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -279,10 +280,13 @@ export function AstroProfileClient() {
         const res = await fetch(`/api/astro-profile/order-status?merchantTradeNo=${encodeURIComponent(order)}`);
         const data = await readJsonResponse<{ ok: boolean; paid?: boolean; status?: string }>(res, { ok: false });
         if (data.paid) {
+          trackEvent("payment_success", "astro_profile");
+          trackEvent("reading_delivered", "astro_profile");
           setUnlockState("unlocked");
           return;
         }
         if (data.status === "failed") {
+          trackEvent("payment_failed", "astro_profile");
           setUnlockState("locked");
           return;
         }
@@ -374,6 +378,7 @@ export function AstroProfileClient() {
           setUnlockState("checking");
         }}
         onDirectUnlock={(sid) => {
+          trackEvent("reading_delivered", "astro_profile");
           setSessionId(sid);
           setUnlockState("unlocked");
         }}
@@ -1814,7 +1819,11 @@ function UnlockGate({
   // 綠界取消／返回（bfcache 還原）時重置，避免卡在「確認付款中…」且欄位 disabled
   useEffect(() => {
     const reset = () => { setLoading(false); setEcpayData(null); };
-    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) reset(); };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      if (loading || ecpayData) trackEvent("payment_cancelled", "astro_profile");
+      reset();
+    };
     const onVisible = () => { if (document.visibilityState === "visible") reset(); };
     window.addEventListener("pageshow", onPageShow);
     document.addEventListener("visibilitychange", onVisible);
@@ -1822,11 +1831,12 @@ function UnlockGate({
       window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+  }, [loading, ecpayData]);
 
   // Auto-submit ECPay form when params arrive
   useEffect(() => {
     if (ecpayData && ecpayFormRef.current) {
+      trackEvent("ecpay_redirect", "astro_profile");
       ecpayFormRef.current.submit();
     }
   }, [ecpayData]);
@@ -1932,7 +1942,7 @@ function UnlockGate({
   ];
 
   return (
-    <section id="astro-unlock" aria-label="解鎖完整解析" className="scroll-mt-24 border-t-2 border-[#c9a86a]/60 pt-8">
+    <section id="astro-unlock" aria-label="解鎖完整解析" data-analytics="paywall" className="scroll-mt-24 border-t-2 border-[#c9a86a]/60 pt-8">
       <p className="text-sm font-semibold tracking-[0.14em] text-[#dcc08d]">NT$149 解鎖完整版</p>
       <h2 className="font-display mt-2 text-2xl font-semibold text-[#f2ead8] sm:text-3xl">你的靈魂使用說明書</h2>
       <p className="mt-3 max-w-2xl text-base leading-8 text-[#f2ead8]/84">
