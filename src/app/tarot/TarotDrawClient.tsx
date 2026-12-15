@@ -297,6 +297,8 @@ function getTodayKey() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date());
 }
 
+let fallbackAnonId: string | null = null;
+
 function getOrCreateAnonId(): string {
   try {
     const existing = window.localStorage.getItem(ANON_ID_STORAGE_KEY);
@@ -305,7 +307,18 @@ function getOrCreateAnonId(): string {
     window.localStorage.setItem(ANON_ID_STORAGE_KEY, newId);
     return newId;
   } catch {
-    return "anonymous";
+    // localStorage 不可用（無痕／App 內建瀏覽器）時用本次工作階段的隨機 ID，
+    // 不可用固定字串，否則所有這類訪客共用同一額度、第一人用掉其餘全被擋。
+    try {
+      const existing = window.sessionStorage.getItem(ANON_ID_STORAGE_KEY);
+      if (existing) return existing;
+      const newId = crypto.randomUUID();
+      window.sessionStorage.setItem(ANON_ID_STORAGE_KEY, newId);
+      return newId;
+    } catch {
+      fallbackAnonId ??= crypto.randomUUID();
+      return fallbackAnonId;
+    }
   }
 }
 
@@ -2066,6 +2079,19 @@ export function TarotDrawClient({
     }, 120);
     return () => window.clearTimeout(timer);
   }, [status, cards.length]);
+
+  // 綠界取消／返回（bfcache 還原）時重置付款狀態，避免卡在「導向付款頁…」且欄位 disabled
+  useEffect(() => {
+    const reset = () => setPaymentStatus((prev) => (prev === "processing" ? "idle" : prev));
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) reset(); };
+    const onVisible = () => { if (document.visibilityState === "visible") reset(); };
+    window.addEventListener("pageshow", onPageShow);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
 
   // Cleanup timers
   useEffect(() => {
