@@ -3,6 +3,12 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { sendGaEvent } from "@/lib/ga";
+import {
+  captureUtmParams,
+  currentAnalyticsUrl,
+  readStoredUtmParams,
+  sanitizedAnalyticsUrl,
+} from "@/lib/utm";
 
 const ANON_ID_KEY = "cosmic_anon_id";
 const SESSION_KEY = "uw_traffic_session";
@@ -73,18 +79,7 @@ function isFrontendPath(path: string) {
   );
 }
 
-/** 分析用 URL：去掉 query/hash（網址可能帶 ?code= 通行碼等私人參數），只保留 utm_source。 */
-function sanitizedUrl(raw: string) {
-  try {
-    const url = new URL(raw);
-    const utm = url.searchParams.get("utm_source");
-    url.search = utm ? `?utm_source=${encodeURIComponent(utm.slice(0, 64))}` : "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return "";
-  }
-}
+/** 分析用 URL 見 @/lib/utm：只保留四個 UTM 參數，其餘 query/hash 移除。 */
 
 function throttleWindowMs(eventType: string) {
   if (eventType === "session_heartbeat") return 55000;
@@ -119,17 +114,30 @@ function shouldSendAnalytics(payload: Record<string, unknown>) {
 
 function sendAnalytics(payload: Record<string, unknown>, beacon = false) {
   if (!shouldSendAnalytics(payload)) return;
+  // 所有事件統一附帶含 UTM 的分析 URL：漏斗事件（free_draw、paywall_click、
+  // checkout_start 等）原本不帶 url，後台無法依社群來源/貼文編號歸因。
+  // URL 僅保留四個 UTM 參數，通行碼等私人參數不會被記錄。
+  const rawUrl = typeof payload.url === "string" ? payload.url : "";
+  const enrichedPayload = {
+    ...payload,
+    url: rawUrl ? sanitizedAnalyticsUrl(rawUrl) : currentAnalyticsUrl(),
+  };
   // 轉換事件同步送 GA4（未設定 NEXT_PUBLIC_GA_MEASUREMENT_ID 時為 no-op；
   // 非轉換事件如 heartbeat 會被 sendGaEvent 的白名單擋下）。
   // 只在通過本站節流、確定要送出時才同步，兩邊計數口徑一致。
   const eventType = typeof payload.eventType === "string" ? payload.eventType : "";
   const path = typeof payload.path === "string" ? payload.path : "";
   const source = typeof payload.source === "string" ? payload.source : "";
+  const utm = readStoredUtmParams();
   sendGaEvent(eventType, {
     page_path: path,
     ...(source ? { funnel_source: source } : {}),
+    ...(utm.utm_source ? { utm_source: utm.utm_source } : {}),
+    ...(utm.utm_medium ? { utm_medium: utm.utm_medium } : {}),
+    ...(utm.utm_campaign ? { utm_campaign: utm.utm_campaign } : {}),
+    ...(utm.utm_content ? { utm_content: utm.utm_content } : {}),
   });
-  const body = JSON.stringify(payload);
+  const body = JSON.stringify(enrichedPayload);
   if (beacon && typeof navigator !== "undefined" && "sendBeacon" in navigator) {
     const blob = new Blob([body], { type: "application/json" });
     if (navigator.sendBeacon("/api/analytics/events", blob)) return;
@@ -247,12 +255,16 @@ export function TrafficAnalyticsTracker() {
     pageActiveSecondsRef.current = 0;
     lastTickRef.current = now;
 
+    // 進站帶 UTM 時保存到 session，之後換頁的漏斗事件仍可歸因到該貼文
+    captureUtmParams();
+
     const basePayload = {
       sessionId: session.sessionId,
       anonymousId,
       path: pathname,
-      referrer: sanitizedUrl(document.referrer || ""),
-      url: sanitizedUrl(window.location.href),
+      // referrer 是外部來源 URL，不併入本站 UTM，避免誤植
+      referrer: sanitizedAnalyticsUrl(document.referrer || "", false),
+      url: sanitizedAnalyticsUrl(window.location.href),
     };
 
     if (isNew) {
