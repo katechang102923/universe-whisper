@@ -40,6 +40,7 @@ type DayMetrics = {
   sourceStats: RawDayMetrics["sourceStats"];
   popularFeatureStats: RawDayMetrics["popularFeatureStats"];
   paymentSourceStats: RawDayMetrics["paymentSourceStats"];
+  utmContentStats: RawDayMetrics["utmContentStats"];
 };
 
 type DayResult = {
@@ -116,6 +117,7 @@ function metricsFromRaw(raw: RawDayMetrics, date: string): DayMetrics {
     sourceStats: raw.sourceStats,
     popularFeatureStats: raw.popularFeatureStats,
     paymentSourceStats: raw.paymentSourceStats,
+    utmContentStats: raw.utmContentStats,
   };
 }
 
