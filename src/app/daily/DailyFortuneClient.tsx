@@ -164,7 +164,7 @@ function Stars({ count, size = "base" }: { count: number; size?: "sm" | "base" |
   const cls = size === "sm" ? "text-sm" : size === "lg" ? "text-xl" : "text-base";
   return (
     <span className={`whitespace-nowrap tracking-widest ${cls}`} aria-label={`${safe} 顆星`}>
-      <span className="text-amber-300">{"★".repeat(safe)}</span>
+      <span className="text-[#dcc08d]">{"★".repeat(safe)}</span>
       <span className="text-moon/22">{"☆".repeat(5 - safe)}</span>
     </span>
   );
