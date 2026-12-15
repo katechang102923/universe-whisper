@@ -32,7 +32,9 @@ export async function POST(request: Request) {
 
   const resultId = typeof body?.resultId === "string" ? body.resultId.trim() : "";
   const visitorId = typeof body?.visitorId === "string" ? body.visitorId.trim() : "";
-  const purpose: ClaimPurpose = body?.purpose === "line_unlock" ? "line_unlock" : "send_result";
+  // LINE 免費解鎖已停用（2026-12-15 改版）：不再建立 line_unlock 驗證碼，
+  // 一律視為 send_result（傳送已解鎖結果到 LINE）。
+  const purpose: ClaimPurpose = "send_result";
 
   if (!resultId) {
     return NextResponse.json({ ok: false, error: "缺少 resultId。" }, { status: 400 });
