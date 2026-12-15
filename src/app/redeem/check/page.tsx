@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { PageNavActions } from "@/components/PageNavActions";
 import { readJsonResponse } from "@/lib/readJsonResponse";
 
 type CheckResult = {
@@ -20,10 +21,10 @@ type CheckResult = {
 };
 
 const STATUS_STYLE: Record<string, string> = {
-  active:   "bg-aurora/14 text-aurora",
-  used_up:  "bg-red-500/14 text-red-300",
-  expired:  "bg-white/8 text-moon/45",
-  disabled: "bg-white/8 text-moon/45",
+  active:   "status-badge",
+  used_up:  "status-badge status-badge--error",
+  expired:  "status-badge status-badge--muted",
+  disabled: "status-badge status-badge--muted",
 };
 
 function RedeemCheckForm() {
@@ -88,7 +89,7 @@ function RedeemCheckForm() {
   return (
     <>
       {/* Input */}
-      <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row">
         <input
           type="text"
           value={code}
@@ -96,66 +97,74 @@ function RedeemCheckForm() {
           onKeyDown={(e) => e.key === "Enter" && !loading && handleCheck()}
           placeholder="UW-XXXX-XXXX"
           maxLength={12}
-          className="flex-1 rounded-2xl border border-white/14 bg-white/6 px-4 py-3 font-mono text-base tracking-[0.14em] text-moon placeholder-moon/30 outline-none transition focus:border-lavender/50 focus:bg-white/8"
+          className="field-input flex-1 font-mono tracking-[0.14em]"
           disabled={loading}
           aria-label="宇宙通行碼"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          aria-invalid={Boolean(error)}
         />
         <button
           onClick={handleCheck}
           disabled={loading || !code.trim()}
-          className="rounded-2xl bg-[#d8bd70] px-6 py-3 text-sm font-semibold text-midnight transition hover:bg-moon disabled:cursor-not-allowed disabled:opacity-50 sm:whitespace-nowrap"
+          className="btn-primary sm:whitespace-nowrap"
         >
           {loading ? "查詢中…" : "查詢通行碼"}
         </button>
       </div>
 
       {error && (
-        <p className="mt-3 text-sm text-red-300/90" role="alert">✕ {error}</p>
+        <p className="state-error mt-3" role="alert">{error}。請確認通行碼格式（UW-XXXX-XXXX）後再試一次。</p>
+      )}
+
+      {!result && !error && !loading && (
+        <p className="state-empty mt-6">尚未查詢。輸入通行碼後，這裡會顯示剩餘次數、到期日與使用狀態。</p>
       )}
 
       {/* Result card */}
       {result && (
-        <div className="mt-6 rounded-2xl border border-[#d8bd70]/25 bg-midnight/50 p-5 sm:p-6">
+        <div className="mt-6 border-t border-[#c9a86a]/35 pt-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="font-mono text-xl font-bold tracking-[0.16em] text-[#d8bd70]">{result.code}</p>
-              <p className="mt-0.5 text-sm text-moon/60">{result.displayName}</p>
+              <p className="break-all font-mono text-xl font-bold tracking-[0.16em] text-[#dcc08d]">{result.code}</p>
+              <p className="mt-0.5 text-sm leading-7 text-[#f2ead8]/80">{result.displayName}</p>
             </div>
-            <span className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLE[result.status] ?? "bg-white/8 text-moon/40"}`}>
+            <span className={STATUS_STYLE[result.status] ?? "status-badge status-badge--muted"}>
               {result.statusLabel}
             </span>
           </div>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-white/10 bg-white/4 p-4 text-center">
-              <p className="text-xs text-moon/45">剩餘次數</p>
-              <p className="mt-1 text-4xl font-bold text-moon">
+            <div className="border-t border-[#c9a86a]/30 py-3 text-center">
+              <p className="text-sm text-[#f2ead8]/78">剩餘次數</p>
+              <p className="mt-1 text-4xl font-bold text-[#f2ead8]">
                 {result.remainingUses}
-                <span className="ml-1 text-lg font-normal text-moon/40">/ {result.totalUses}</span>
+                <span className="ml-1 text-lg font-normal text-[#f2ead8]/75">/ {result.totalUses}</span>
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/4 p-4 text-center">
-              <p className="text-xs text-moon/45">到期日</p>
-              <p className="mt-1 text-base font-semibold text-moon leading-7">{expiryStr}</p>
+            <div className="border-t border-[#c9a86a]/30 py-3 text-center">
+              <p className="text-sm text-[#f2ead8]/78">到期日</p>
+              <p className="mt-1 text-base font-semibold leading-7 text-[#f2ead8]">{expiryStr}</p>
             </div>
           </div>
 
-          <div className="mt-4 space-y-2 text-sm text-moon/60">
+          <div className="mt-4 space-y-2 text-sm leading-7 text-[#f2ead8]/80">
             <div className="flex justify-between">
               <span>已使用次數</span>
-              <span className="text-moon/80">{result.usedCount} 次</span>
+              <span className="text-[#f2ead8]">{result.usedCount} 次</span>
             </div>
             {lastUsedStr && (
               <div className="flex justify-between">
                 <span>最近使用</span>
-                <span className="text-moon/80">{lastUsedStr}</span>
+                <span className="text-[#f2ead8]">{lastUsedStr}</span>
               </div>
             )}
           </div>
 
           {result.status === "active" && result.remainingUses > 0 && (
-            <p className="mt-4 rounded-xl bg-aurora/8 px-3 py-2 text-xs leading-6 text-aurora/80">
-              ✓ 此通行碼有效，可在塔羅頁或結果頁輸入通行碼使用。
+            <p className="state-success mt-4">
+              ✓ 此通行碼有效，可在塔羅頁或結果頁輸入通行碼，解鎖完整／深度解讀。
             </p>
           )}
         </div>
@@ -167,31 +176,39 @@ function RedeemCheckForm() {
 export default function RedeemCheckPage() {
   return (
     <AppShell>
-      <section className="mx-auto w-full max-w-lg py-10 sm:py-14">
-        <p className="text-xs uppercase tracking-[0.32em] text-aurora/80">宇宙通行碼</p>
-        <h1 className="mt-3 text-3xl font-semibold text-moon sm:text-4xl">查詢剩餘次數</h1>
-        <p className="mt-3 text-base leading-7 text-moon/65">
-          輸入你的宇宙通行碼，查看剩餘可用次數、有效期限與使用狀態。
-        </p>
+      <section className="mx-auto w-full max-w-[1120px] py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_560px] lg:gap-14">
+          <div className="min-w-0">
+            <p className="eyebrow">宇宙通行碼</p>
+            <h1 className="font-display mt-2 text-3xl font-semibold text-[#f2ead8] sm:text-[2.75rem]">查詢剩餘次數</h1>
+            <p className="mt-3 max-w-xl text-base leading-8 text-[#f2ead8]/84">
+              輸入你的宇宙通行碼，查看剩餘可用次數、有效期限與使用狀態。每日免費抽牌不使用通行碼次數；通行碼是用來解鎖完整／深度解讀的付費次數。
+            </p>
+          </div>
+          <div className="min-w-0 border-t-2 border-[#c9a86a]/60 bg-[#121830] p-5 sm:p-6">
 
-        <Suspense fallback={<div className="mt-7 h-14 rounded-2xl bg-white/4 animate-pulse" />}>
+        <Suspense fallback={<div className="state-loading" role="status"><span className="spinner" /> 正在準備查詢…</div>}>
           <RedeemCheckForm />
         </Suspense>
+          </div>
+        </div>
 
         {/* 使用說明 */}
-        <div className="mt-8 rounded-2xl border border-white/8 bg-white/4 p-5 text-sm leading-7 text-moon/55">
-          <p className="font-semibold text-moon/75 mb-2">宇宙通行碼使用說明</p>
-          <ul className="space-y-1.5">
-            <li>· 當今日免費次數用完，在塔羅頁輸入通行碼可繼續抽牌並解鎖完整版</li>
-            <li>· 每成功抽牌並產生完整解讀一次，扣除 1 次</li>
+        <div className="book-section mt-10 text-base leading-8 text-[#f2ead8]/84">
+          <h2 className="font-display mb-3 text-xl font-semibold text-[#f2ead8]">宇宙通行碼使用說明</h2>
+          <ul className="grid gap-x-10 gap-y-2 md:grid-cols-2">
+            <li>· 免費版看牌面與基礎／摘要解讀；想看完整／深度解讀時，在結果頁輸入通行碼解鎖</li>
+            <li>· 當今日免費次數用完，也可在塔羅頁輸入通行碼繼續抽牌並解鎖完整版</li>
+            <li>· 每成功解鎖一次完整解讀，扣除 1 次；方案為 NT$49／1 次、NT$220／5 次、NT$350／10 次</li>
             <li>· 購買後 60 天內使用完畢</li>
             <li>· 不綁帳號，可分享給朋友共同使用</li>
             <li>· 次數用完或逾期後即失效</li>
           </ul>
         </div>
 
-        <div className="mt-6 text-center">
-          <Link href="/tarot" className="text-sm text-moon/45 underline underline-offset-2 transition hover:text-moon/70">
+        <div className="mt-8">
+          <Link href="/tarot" className="btn-secondary btn-sm">
             回到塔羅抽牌
           </Link>
         </div>

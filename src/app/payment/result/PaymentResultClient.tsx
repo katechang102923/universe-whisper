@@ -342,7 +342,6 @@ export default function PaymentResultClient() {
       if (merchantTradeNo) body.merchantTradeNo = merchantTradeNo;
       if (trimmed)         body.email = trimmed;
 
-      console.log("[Email] send body", body);   // debug：確認 payload 有帶 redeemCode
 
       const res  = await fetch("/api/redeem-codes/send-email", {
         method:  "POST",
@@ -359,7 +358,6 @@ export default function PaymentResultClient() {
         setEmailMsg(data.message ?? "已寄出通行碼，請到信箱確認。");
         await fetchOrder();
       } else {
-        console.log("[Email] send failed", { errorCode: data.errorCode, message: data.message });
         setEmailStatus("error");
         setEmailMsg(emailErrorMessage(data.errorCode as EmailErrorCode));
       }
@@ -389,9 +387,9 @@ export default function PaymentResultClient() {
     return (
       <AppShell>
         <section className="mx-auto w-full max-w-md py-20 text-center">
-          <div className="mx-auto mb-6 h-10 w-10 animate-spin rounded-full border-2 border-lavender/30 border-t-lavender" />
-          <h1 className="text-xl font-semibold text-moon">付款確認中</h1>
-          <p className="mt-3 text-sm leading-7 text-moon/55">
+          <div className="spinner mx-auto mb-6 !h-10 !w-10" role="status" aria-label="付款確認中" />
+          <h1 className="font-display text-2xl font-semibold text-[#f2ead8]">付款確認中</h1>
+          <p className="mt-3 text-base leading-8 text-[#f2ead8]/80">
             {pollCount >= PHASE_2_POLLS ? "正在向綠界確認付款結果，請稍候…" : "付款結果確認中，請稍候。"}
           </p>
         </section>
@@ -407,49 +405,49 @@ export default function PaymentResultClient() {
       <AppShell>
         <section className="mx-auto w-full max-w-md py-12">
           <div className="text-center">
-            <p className="text-4xl">{isPaid ? "✅" : "⏳"}</p>
-            <h1 className="mt-4 text-xl font-semibold text-moon">
+            <p className="font-display text-4xl text-[#dcc08d]" aria-hidden="true">☾</p>
+            <h1 className="mt-4 font-display text-2xl font-semibold text-[#f2ead8]">
               {isPaid ? "付款已確認，通行碼產生中" : "確認付款狀態中"}
             </h1>
-            <p className="mt-3 text-sm leading-7 text-moon/60">
+            <p className="mt-3 text-base leading-8 text-[#f2ead8]/80">
               {isPaid
                 ? <>系統已收到付款，正在產生通行碼。<br/>請點下方按鈕立即同步。</>
                 : <>付款確認同步中，綠界通知可能需要 1～3 分鐘。<br/>請點下方按鈕重新同步付款狀態。</>}
             </p>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-white/10 bg-midnight/50 p-5 text-sm">
+          <div className="mt-6 glass-panel rounded-md p-5 text-sm">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="text-xs text-moon/40">訂單編號</p>
-                <p className="mt-0.5 font-mono text-moon/80 break-all">{merchantTradeNo || "—"}</p>
+                <p className="text-xs text-[#f2ead8]/75">訂單編號</p>
+                <p className="mt-0.5 font-mono text-[#f2ead8]/90 break-all">{merchantTradeNo || "—"}</p>
               </div>
-              {order.planName && <div><p className="text-xs text-moon/40">方案</p><p className="mt-0.5 text-moon">{order.planName}</p></div>}
-              {order.amount != null && <div><p className="text-xs text-moon/40">金額</p><p className="mt-0.5 text-moon">NT${order.amount}</p></div>}
+              {order.planName && <div><p className="text-xs text-[#f2ead8]/75">方案</p><p className="mt-0.5 break-words text-[#f2ead8]">{order.planName}</p></div>}
+              {order.amount != null && <div><p className="text-xs text-[#f2ead8]/75">金額</p><p className="mt-0.5 break-words text-[#f2ead8]">NT${order.amount}</p></div>}
             </div>
           </div>
 
           {syncMsg && (
-            <div className={`mt-4 rounded-xl px-4 py-3 text-sm ${syncStatus === "error" || syncStatus === "still_pending" ? "border border-red-300/20 bg-red-300/6 text-red-300/80" : "border border-aurora/20 bg-aurora/6 text-aurora"}`}>
+            <div className={syncStatus === "error" || syncStatus === "still_pending" ? "state-error mt-4" : "state-success mt-4"} role="alert">
               {syncMsg}
             </div>
           )}
 
           <div className="mt-6 space-y-3">
             <button onClick={() => void handleSync()} disabled={syncStatus === "syncing"}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-lavender/20 px-5 py-3.5 font-semibold text-lavender transition hover:bg-lavender/30 disabled:opacity-60">
-              {syncStatus === "syncing" ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-lavender/40 border-t-lavender"/>同步中…</> : "🔄 重新同步付款狀態"}
+              className="btn-primary w-full">
+              {syncStatus === "syncing" ? <><span className="spinner" />同步中…</> : "重新同步付款狀態"}
             </button>
             <button onClick={() => void fetchOrder()}
-              className="flex w-full items-center justify-center rounded-full border border-white/15 px-5 py-3.5 text-sm text-moon/70 transition hover:bg-white/8">
+              className="btn-secondary w-full">
               重新查詢
             </button>
             <button onClick={handleCopyTradeNo}
-              className="flex w-full items-center justify-center rounded-full border border-white/10 px-5 py-3 text-sm text-moon/50 transition hover:bg-white/6">
+              className="btn-secondary btn-sm w-full">
               {tradeNoCopied ? "✓ 已複製訂單編號" : "複製訂單編號"}
             </button>
-            <a href={`mailto:support@universewhisper.com?subject=付款成功但未收到通行碼&body=訂單編號：${merchantTradeNo}`}
-              className="flex w-full items-center justify-center rounded-full border border-white/10 px-5 py-3 text-sm text-moon/50 transition hover:bg-white/6">
+            <a href={`mailto:ciut0000@gmail.com?subject=付款成功但未收到通行碼&body=訂單編號：${merchantTradeNo}`}
+              className="btn-secondary btn-sm w-full">
               聯繫客服
             </a>
           </div>
@@ -464,11 +462,11 @@ export default function PaymentResultClient() {
     return (
       <AppShell>
         <section className="mx-auto w-full max-w-md py-20 text-center">
-          <p className="text-5xl">✕</p>
-          <h1 className="mt-4 text-xl font-semibold text-moon">付款未成功</h1>
-          <p className="mt-3 text-sm leading-7 text-moon/60">此次付款未能完成，你的帳戶不會被收費。</p>
+          <p className="font-display text-5xl text-[#f0b4a8]" aria-hidden="true">✕</p>
+          <h1 className="mt-4 font-display text-2xl font-semibold text-[#f2ead8]">付款未成功</h1>
+          <p className="mt-3 text-base leading-8 text-[#f2ead8]/80">此次付款未能完成，你的帳戶不會被收費。可以回到塔羅頁重新選擇方案再試一次；若已收到扣款通知，請保留訂單資訊並聯繫客服，不要重複付款。</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <Link href="/tarot" className="rounded-full bg-moon px-6 py-3 font-medium text-midnight transition hover:bg-white">回到塔羅頁</Link>
+            <Link href="/tarot" className="btn-primary">回到塔羅頁</Link>
           </div>
         </section>
       </AppShell>
@@ -482,39 +480,39 @@ export default function PaymentResultClient() {
     return (
       <AppShell>
         <section className="mx-auto w-full max-w-md py-16 text-center">
-          <p className="text-4xl">{isError ? "⚠️" : "🔍"}</p>
-          <h1 className="mt-4 text-xl font-semibold text-moon">
+          <p className="font-display text-4xl text-[#dcc08d]" aria-hidden="true">☾</p>
+          <h1 className="mt-4 font-display text-2xl font-semibold text-[#f2ead8]">
             {isError ? "查詢時發生錯誤" : "查不到此訂單"}
           </h1>
-          <p className="mt-3 text-sm leading-7 text-moon/60">
+          <p className="mt-3 text-base leading-8 text-[#f2ead8]/80">
             {isError
               ? <>查詢付款狀態時發生暫時性錯誤。<br/>請稍後再試或重新整理頁面。</>
               : <>查不到此訂單，請確認訂單編號或聯繫客服。<br/>若你剛完成付款，綠界通知可能需要 1～3 分鐘，請稍候再查詢。</>}
           </p>
 
           {merchantTradeNo && (
-            <div className="mt-6 rounded-2xl border border-white/10 bg-midnight/50 p-5 text-sm">
-              <p className="text-xs text-moon/40">查詢的訂單編號</p>
-              <p className="mt-0.5 font-mono text-moon/80 break-all">{merchantTradeNo}</p>
+            <div className="mt-6 glass-panel rounded-md p-5 text-sm">
+              <p className="text-xs text-[#f2ead8]/75">查詢的訂單編號</p>
+              <p className="mt-0.5 font-mono text-[#f2ead8]/90 break-all">{merchantTradeNo}</p>
             </div>
           )}
 
           <div className="mt-6 space-y-3">
             <button onClick={() => void fetchOrder()}
-              className="flex w-full items-center justify-center rounded-full border border-white/15 px-5 py-3.5 text-sm text-moon/70 transition hover:bg-white/8">
+              className="btn-secondary w-full">
               重新查詢
             </button>
             {merchantTradeNo && (
               <button onClick={handleCopyTradeNo}
-                className="flex w-full items-center justify-center rounded-full border border-white/10 px-5 py-3 text-sm text-moon/50 transition hover:bg-white/6">
+                className="btn-secondary btn-sm w-full">
                 {tradeNoCopied ? "✓ 已複製訂單編號" : "複製訂單編號"}
               </button>
             )}
-            <a href={`mailto:support@universewhisper.com?subject=查不到付款訂單&body=訂單編號：${merchantTradeNo}`}
-              className="flex w-full items-center justify-center rounded-full border border-white/10 px-5 py-3 text-sm text-moon/50 transition hover:bg-white/6">
+            <a href={`mailto:ciut0000@gmail.com?subject=查不到付款訂單&body=訂單編號：${merchantTradeNo}`}
+              className="btn-secondary btn-sm w-full">
               聯繫客服
             </a>
-            <Link href="/tarot" className="inline-block pt-1 text-sm text-lavender/80 underline underline-offset-4">回到塔羅頁</Link>
+            <Link href="/tarot" className="btn-secondary w-full">回到塔羅頁</Link>
           </div>
         </section>
       </AppShell>
@@ -532,20 +530,20 @@ export default function PaymentResultClient() {
   const emailBanner = (() => {
     if (order.emailSent) {
       return (
-        <div className="rounded-xl border border-aurora/25 bg-aurora/8 px-4 py-3 text-sm text-aurora">
+        <div className="state-success">
           ✓ 已自動寄出通行碼到{order.buyerEmail ? ` ${order.buyerEmail}` : "你的信箱"}，請到信箱確認。
         </div>
       );
     }
     if (order.emailError && !order.emailSent) {
       return (
-        <div className="rounded-xl border border-[#c9a86a]/30 bg-[#c9a86a]/7 px-4 py-3 text-sm text-[#dcc08d]/95">
-          ⚠ Email 備份寄送失敗，不影響通行碼使用。請先複製通行碼保存，或稍後再試。
+        <div className="state-loading">
+          Email 備份寄送失敗，不影響通行碼使用。請先複製通行碼保存，或稍後再試。
         </div>
       );
     }
     return (
-      <div className="rounded-xl border border-white/10 bg-white/4 px-4 py-3 text-sm text-moon/55">
+      <div className="state-empty text-left">
         你可以輸入 Email，將通行碼寄到信箱備份。
       </div>
     );
@@ -557,19 +555,19 @@ export default function PaymentResultClient() {
 
         {/* 未保存警告彈窗 */}
         {showUnsaved && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-5 backdrop-blur-sm">
-            <div className="w-full max-w-xs rounded-2xl border border-white/15 bg-midnight p-5 shadow-glow">
-              <p className="text-sm font-semibold text-moon">你還沒有保存通行碼</p>
-              <p className="mt-2 text-xs leading-6 text-moon/65">
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="unsaved-code-title">
+            <div className="modal-panel">
+              <p className="font-display text-base font-semibold text-[#f2ead8]">你還沒有保存通行碼</p>
+              <p className="mt-2 text-sm leading-7 text-[#f2ead8]/85">
                 之後查詢剩餘次數或再次抽牌會需要這組通行碼。建議先複製或寄到 Email 備份。
               </p>
               <div className="mt-4 flex gap-2">
                 <button onClick={() => setShowUnsaved(false)}
-                  className="flex-1 rounded-xl border border-[#d8bd70]/50 px-3 py-2.5 text-xs font-semibold text-[#d8bd70] transition hover:border-[#d8bd70]/80">
+                  className="btn-secondary btn-sm flex-1">
                   返回保存
                 </button>
                 <Link href="/tarot"
-                  className="flex-1 rounded-xl border border-white/15 px-3 py-2.5 text-center text-xs text-moon/60 transition hover:border-white/30 hover:text-moon/85">
+                  className="btn-secondary btn-sm flex-1">
                   確定開始抽牌
                 </Link>
               </div>
@@ -579,51 +577,55 @@ export default function PaymentResultClient() {
 
         {/* Header */}
         <div className="text-center">
-          <p className="text-5xl">✨</p>
-          <h1 className="mt-4 text-2xl font-semibold text-moon">購買成功！</h1>
-          <p className="mt-2 text-sm text-moon/55">你的宇宙通行碼已準備好，請妥善保存。</p>
+          <p className="font-display text-5xl text-[#dcc08d]" aria-hidden="true">☾</p>
+          <h1 className="mt-4 font-display text-3xl font-semibold text-[#f2ead8]">購買成功！</h1>
+          <p className="mt-2 text-base leading-8 text-[#f2ead8]/80">
+            {pendingTarot?.paymentPurpose === "tarot_unlock_full"
+              ? "付款成功，正在自動回到抽牌頁解鎖完整／深度解讀，不必另外輸入通行碼。下方通行碼是備援保存，之後查詢次數或再次抽牌會用到。"
+              : "你的宇宙通行碼已準備好，請妥善保存。之後在結果頁輸入通行碼即可解鎖完整／深度解讀，每解鎖一次扣除 1 次。"}
+          </p>
         </div>
 
         {/* 通行碼卡片 */}
-        <div className="mt-8 rounded-2xl border border-[#d8bd70]/35 bg-[#d8bd70]/8 px-6 py-6 text-center">
-          <p className="text-xs uppercase tracking-[0.28em] text-[#d8bd70]/80">宇宙通行碼</p>
-          <p className="mt-3 font-mono text-3xl font-bold tracking-[0.22em] text-[#d8bd70] select-all">
+        <div className="mt-8 glass-panel rounded-md px-6 py-6 text-center">
+          <p className="eyebrow">宇宙通行碼</p>
+          <p className="mt-3 font-mono break-all text-2xl font-bold tracking-[0.14em] text-[#dcc08d] select-all sm:text-3xl sm:tracking-[0.22em]">
             {displayRedeemCode ?? "—"}
           </p>
           <div className="mt-5 grid grid-cols-2 gap-3 text-left text-sm">
             <div>
-              <p className="text-xs text-moon/44">方案</p>
-              <p className="mt-0.5 text-moon">{order.codeDetail?.displayName ?? order.planName ?? "—"}</p>
+              <p className="text-xs text-[#f2ead8]/75">方案</p>
+              <p className="mt-0.5 break-words text-[#f2ead8]">{order.codeDetail?.displayName ?? order.planName ?? "—"}</p>
             </div>
             <div>
-              <p className="text-xs text-moon/44">費用</p>
-              <p className="mt-0.5 text-moon">NT${order.amount ?? "—"}</p>
+              <p className="text-xs text-[#f2ead8]/75">費用</p>
+              <p className="mt-0.5 break-words text-[#f2ead8]">NT${order.amount ?? "—"}</p>
             </div>
             <div>
-              <p className="text-xs text-moon/44">剩餘次數</p>
-              <p className="mt-0.5 text-moon">{order.codeDetail?.remainingUses ?? "—"} 次</p>
+              <p className="text-xs text-[#f2ead8]/75">剩餘次數</p>
+              <p className="mt-0.5 break-words text-[#f2ead8]">{order.codeDetail?.remainingUses ?? "—"} 次</p>
             </div>
             <div>
-              <p className="text-xs text-moon/44">有效期至</p>
-              <p className="mt-0.5 text-moon">{fmtExpiry(order.codeDetail?.expiresAt)}</p>
+              <p className="text-xs text-[#f2ead8]/75">有效期至</p>
+              <p className="mt-0.5 break-words text-[#f2ead8]">{fmtExpiry(order.codeDetail?.expiresAt)}</p>
             </div>
           </div>
         </div>
 
-        <p className="mt-3 text-center text-xs leading-6 text-moon/45">
+        <p className="mt-3 text-center text-sm leading-7 text-[#f2ead8]/75">
           請先保存此通行碼。此通行碼不綁帳號，可自行使用，也可分享給朋友共同使用。
         </p>
 
         {/* 複製按鈕 */}
         <button onClick={handleCopyCode}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#d8bd70]/30 bg-[#d8bd70]/8 px-4 py-3 text-sm font-medium text-[#d8bd70] transition hover:bg-[#d8bd70]/14 active:scale-[0.98]">
+          className="btn-secondary mt-4 w-full">
           {codeCopied ? "✓ 已複製通行碼，請妥善保存。" : "複製通行碼"}
         </button>
 
         {/* Email 備份區塊 */}
-        <div className="mt-5 rounded-2xl border border-white/10 bg-midnight/50 p-5">
-          <p className="text-sm font-semibold text-moon">備份通行碼到 Email</p>
-          <p className="mt-1 text-xs leading-6 text-moon/50">
+        <div className="mt-5 glass-panel rounded-md p-5">
+          <p className="font-display text-base font-semibold text-[#f2ead8]">備份通行碼到 Email</p>
+          <p className="mt-1 text-sm leading-7 text-[#f2ead8]/80">
             建議將通行碼寄到信箱備份，之後查詢剩餘次數或再次抽牌時會用到。
           </p>
 
@@ -640,28 +642,31 @@ export default function PaymentResultClient() {
                   onChange={(e) => { setEmail(e.target.value); if (emailMsg) setEmailMsg(""); }}
                   onKeyDown={(e) => e.key === "Enter" && void handleSendEmail()}
                   placeholder="請輸入要接收備份的 Email"
-                  className="w-full rounded-xl border border-white/14 bg-white/6 px-4 py-3 text-sm text-moon placeholder-moon/30 outline-none transition focus:border-lavender/50"
+                  className="field-input"
                   disabled={emailStatus === "sending"}
+                  autoComplete="email"
+                  inputMode="email"
+                  aria-label="接收通行碼備份的 Email"
                 />
                 {/* 如果有 buyerEmail → 顯示提示說明（不顯示遮罩 email 作為 placeholder 或 value） */}
                 {hasBuyerEmail && (
-                  <p className="text-xs text-moon/45">
+                  <p className="text-xs text-[#f2ead8]/75">
                     已帶入付款時填寫的 Email，你也可以改成其他信箱。
                   </p>
                 )}
               </div>
 
               {emailMsg && (
-                <p className="text-xs text-red-300/80">{emailMsg}</p>
+                <p className="state-error" role="alert">{emailMsg}</p>
               )}
 
               <button
                 onClick={() => void handleSendEmail()}
                 disabled={emailStatus === "sending" || (!email.trim() && !hasBuyerEmail)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-lavender px-4 py-3.5 text-sm font-semibold text-midnight transition hover:bg-lavender/90 disabled:opacity-50 active:scale-[0.98]"
+                className="btn-primary w-full"
               >
                 {emailStatus === "sending" ? (
-                  <><span className="h-4 w-4 animate-spin rounded-full border-2 border-midnight/30 border-t-midnight"/>寄送中…</>
+                  <><span className="spinner" />寄送中…</>
                 ) : (
                   hasBuyerEmail && !email.trim()
                     ? "寄送通行碼到付款 Email"
@@ -672,7 +677,7 @@ export default function PaymentResultClient() {
           )}
 
           {emailStatus === "sent" && (
-            <p className="mt-3 text-sm text-aurora">✓ {emailMsg || "已寄出通行碼，請到信箱確認。"}</p>
+            <p className="state-success mt-3">✓ {emailMsg || "已寄出通行碼，請到信箱確認。"}</p>
           )}
         </div>
 
@@ -688,17 +693,17 @@ export default function PaymentResultClient() {
             return (
               <div className="mt-6 space-y-3">
                 <Link href={tarotReturnHref}
-                  className="flex w-full items-center justify-center rounded-full bg-moon px-5 py-3.5 font-semibold text-midnight transition hover:bg-white">
+                  className="btn-primary w-full">
                   {pendingTarot!.paymentPurpose === "tarot_unlock_full"
                     ? "立即查看完整解讀"
                     : "立即使用此通行碼抽牌"}
                 </Link>
                 <button onClick={handleCopyCode}
-                  className="flex w-full items-center justify-center gap-2 rounded-full border border-white/20 px-5 py-3.5 text-sm text-moon/70 transition hover:bg-white/8">
+                  className="btn-secondary w-full">
                   {codeCopied ? "✓ 已複製通行碼" : "複製通行碼"}
                 </button>
                 <Link href={`/redeem/check?code=${encodeURIComponent(displayRedeemCode ?? "")}`}
-                  className="flex w-full items-center justify-center rounded-full border border-white/10 px-5 py-3 text-sm text-moon/50 transition hover:bg-white/6">
+                  className="btn-secondary btn-sm w-full">
                   查詢剩餘次數
                 </Link>
               </div>
@@ -708,18 +713,18 @@ export default function PaymentResultClient() {
           return (
             <div className="mt-6 space-y-3">
               <Link href="/tarot" onClick={handleGoDrawClick}
-                className="flex w-full items-center justify-center rounded-full bg-moon px-5 py-3.5 font-semibold text-midnight transition hover:bg-white">
+                className="btn-primary w-full">
                 我已保存通行碼，立即抽牌
               </Link>
               <Link href={`/redeem/check?code=${encodeURIComponent(displayRedeemCode ?? "")}`}
-                className="flex w-full items-center justify-center rounded-full border border-white/20 px-5 py-3.5 text-sm text-moon/70 transition hover:bg-white/8">
+                className="btn-secondary w-full">
                 查詢剩餘次數
               </Link>
             </div>
           );
         })()}
 
-        <p className="mt-8 text-center text-xs text-moon/30">
+        <p className="mt-8 text-center text-xs text-[#f2ead8]/70">
           通行碼可用來查詢剩餘次數與再次抽牌。<br/>
           如有問題請透過網站聯絡客服。
         </p>

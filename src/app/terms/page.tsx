@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { PageNavActions } from "@/components/PageNavActions";
 
@@ -40,116 +41,106 @@ const refundItems = [
 export default function TermsPage() {
   return (
     <AppShell>
-      <section className="mx-auto w-full max-w-4xl py-8 sm:py-12">
-        <PageNavActions className="mb-6" />
-        <p className="text-xs uppercase tracking-[0.32em] text-aurora/80">terms of service</p>
-        <h1 className="mt-3 text-4xl font-semibold text-moon sm:text-5xl">服務條款</h1>
+      <section className="mx-auto w-full max-w-[1120px] py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
+        <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
+          <aside className="lg:sticky lg:top-24">
+            <p className="eyebrow">宇宙偷偷話</p>
+            <nav aria-label="客服與法律頁面" className="mt-3 flex flex-wrap gap-x-5 lg:flex-col lg:gap-y-1">
+              {[
+                { href: "/payment-info", label: "付款說明" },
+                { href: "/terms", label: "服務條款" },
+                { href: "/privacy", label: "隱私政策" },
+                { href: "/disclaimer", label: "娛樂聲明" },
+                { href: "/contact", label: "聯絡我們" },
+              ].map((item) => (
+                <Link key={item.href} href={item.href}
+                  className="inline-flex min-h-[44px] items-center border-b border-[#c9a86a]/20 text-base text-[#f2ead8]/84 transition hover:text-[#dcc08d] lg:w-full">
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </aside>
+          <article className="paper-sheet legal-prose min-w-0">
+          <p className="legal-eyebrow">使用本網站前請閱讀</p>
+          <h1 className="mt-3">服務條款</h1>
 
-        <div className="cosmic-tool-panel mt-8 rounded-[1.75rem] p-5 sm:p-7">
-          <ul className="space-y-4 leading-8 text-moon/74">
+          <ul>
             {terms.map((item) => <li key={item}>・{item}</li>)}
           </ul>
-        </div>
 
-        <div className="cosmic-tool-panel mt-8 rounded-[1.75rem] p-5 sm:p-7">
-          <p className="mb-1 text-xs uppercase tracking-[0.22em] text-aurora/70">free &amp; paid</p>
-          <h2 className="text-2xl font-semibold text-moon">免費與付費服務</h2>
-          <div className="mt-5 space-y-4 leading-8 text-moon/74">
+          <h2>免費與付費服務</h2>
+          <p>
+            每位使用者每日可免費進行一次塔羅抽牌。每日免費抽牌可依網站當下設定查看對應結果內容，包含完整解讀或頁面實際提供之內容範圍。
+          </p>
+          <p>
+            若使用者希望保存本次結果，可依頁面指示將結果傳送至 Universe Whisper LINE 官方帳號或 Email 收藏。
+          </p>
+          <p>
+            若使用者每日免費次數已使用完畢，或希望額外進行更多次抽牌，可選擇付費解鎖、購買兌換碼或使用既有兌換碼。
+          </p>
+          <p>
+            付費方案：<br />
+            ・單次加抽／解鎖：<span className="price">NT$49／次</span><br />
+            ・兌換碼 5 次方案：<span className="price">NT$220</span><br />
+            ・兌換碼 10 次方案：<span className="price">NT$350</span>
+          </p>
+          <p>
+            付費或使用兌換碼後，系統將提供該次抽牌對應的塔羅文字解讀內容。實際可使用次數、解鎖狀態與有效狀態以系統紀錄為準。
+          </p>
+
+          <h2>年齡、監護人同意與付款授權</h2>
+          <h3>・年齡與監護人同意</h3>
+          <p>
+            使用者確認使用本網站與付費服務時，已滿 18 歲並具備完全行為能力。
+          </p>
+          <p>
+            若使用者未滿 18 歲，應於使用本網站、進行抽牌、購買付費解鎖、購買兌換碼或使用任何付費功能前，取得法定代理人或監護人之同意。未成年人未經法定代理人或監護人同意而使用本服務或付款者，請由法定代理人、監護人或持卡人儘速聯繫客服協助處理。
+          </p>
+
+          <h3>・付款方式與持卡人授權</h3>
+          <p>
+            使用者於本網站進行付款時，應確認自己為付款工具之合法使用人，或已取得持卡人、帳戶所有人或付款工具所有人之明確授權。
+          </p>
+          <p>
+            若發生未經授權使用信用卡、第三方支付、帳戶或其他付款工具之情形，本站得依金流紀錄、訂單狀態、內容產出紀錄、交易時間、使用裝置、IP 紀錄與相關資料進行確認，並依個案狀況協助取消交易、退款、補發內容或停止相關服務。
+          </p>
+
+          <h3>・未成年人或付款爭議處理</h3>
+          <p>
+            若法定代理人、監護人或持卡人主張未成年人未經同意付款、付款工具遭未授權使用、重複扣款或其他交易爭議，請透過客服信箱聯繫本站，並提供付款紀錄截圖、交易時間、付款金額、使用裝置與問題說明。
+          </p>
+          <p>
+            為避免爭議，本站建議未成年人應由法定代理人或監護人陪同使用本服務；持卡人亦應妥善保管信用卡、付款帳號、手機驗證碼與相關付款資訊。
+          </p>
+
+          <h2 id="refund-policy" className="scroll-mt-24">退款政策與系統異常處理</h2>
+          {refundItems.map((item) => (
+            <div key={item.title}>
+              <h3>・{item.title}</h3>
+              <p>{item.body}</p>
+            </div>
+          ))}
+
+          <div className="legal-note mt-8">
+            <p className="!mt-0 font-semibold">客服信箱</p>
             <p>
-              每位使用者每日可免費進行一次塔羅抽牌。每日免費抽牌可依網站當下設定查看對應結果內容，包含完整解讀或頁面實際提供之內容範圍。
-            </p>
-            <p>
-              若使用者希望保存本次結果，可依頁面指示將結果傳送至 Universe Whisper LINE 官方帳號或 Email 收藏。
-            </p>
-            <p>
-              若使用者每日免費次數已使用完畢，或希望額外進行更多次抽牌，可選擇付費解鎖、購買兌換碼或使用既有兌換碼。
-            </p>
-            <p>
-              付費方案：<br />
-              ・單次加抽／解鎖：<span className="font-semibold text-[#d8bd70]">NT$49／次</span><br />
-              ・兌換碼 5 次方案：<span className="font-semibold text-[#d8bd70]">NT$220</span><br />
-              ・兌換碼 10 次方案：<span className="font-semibold text-[#d8bd70]">NT$350</span>
-            </p>
-            <p>
-              付費或使用兌換碼後，系統將提供該次抽牌對應的塔羅文字解讀內容。實際可使用次數、解鎖狀態與有效狀態以系統紀錄為準。
+              <a href="mailto:ciut0000@gmail.com">ciut0000@gmail.com</a>
             </p>
           </div>
-        </div>
 
-        <div className="cosmic-tool-panel mt-8 rounded-[1.75rem] p-5 sm:p-7">
-          <p className="mb-1 text-xs uppercase tracking-[0.22em] text-aurora/70">age &amp; payment authorization</p>
-          <h2 className="text-2xl font-semibold text-moon">年齡、監護人同意與付款授權</h2>
-          <div className="mt-6 space-y-6 leading-8 text-moon/74">
-            <div>
-              <h3 className="mb-2 text-base font-semibold text-moon/90">・年齡與監護人同意</h3>
-              <p>
-                使用者確認使用本網站與付費服務時，已滿 18 歲並具備完全行為能力。
-              </p>
-              <p className="mt-4">
-                若使用者未滿 18 歲，應於使用本網站、進行抽牌、購買付費解鎖、購買兌換碼或使用任何付費功能前，取得法定代理人或監護人之同意。未成年人未經法定代理人或監護人同意而使用本服務或付款者，請由法定代理人、監護人或持卡人儘速聯繫客服協助處理。
-              </p>
-            </div>
-
-            <div>
-              <h3 className="mb-2 text-base font-semibold text-moon/90">・付款方式與持卡人授權</h3>
-              <p>
-                使用者於本網站進行付款時，應確認自己為付款工具之合法使用人，或已取得持卡人、帳戶所有人或付款工具所有人之明確授權。
-              </p>
-              <p className="mt-4">
-                若發生未經授權使用信用卡、第三方支付、帳戶或其他付款工具之情形，本站得依金流紀錄、訂單狀態、內容產出紀錄、交易時間、使用裝置、IP 紀錄與相關資料進行確認，並依個案狀況協助取消交易、退款、補發內容或停止相關服務。
-              </p>
-            </div>
-
-            <div>
-              <h3 className="mb-2 text-base font-semibold text-moon/90">・未成年人或付款爭議處理</h3>
-              <p>
-                若法定代理人、監護人或持卡人主張未成年人未經同意付款、付款工具遭未授權使用、重複扣款或其他交易爭議，請透過客服信箱聯繫本站，並提供付款紀錄截圖、交易時間、付款金額、使用裝置與問題說明。
-              </p>
-              <p className="mt-4">
-                為避免爭議，本站建議未成年人應由法定代理人或監護人陪同使用本服務；持卡人亦應妥善保管信用卡、付款帳號、手機驗證碼與相關付款資訊。
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div id="refund-policy" className="cosmic-tool-panel mt-8 scroll-mt-20 rounded-[1.75rem] p-5 sm:p-7">
-          <p className="mb-1 text-xs uppercase tracking-[0.22em] text-aurora/70">refund policy</p>
-          <h2 className="text-2xl font-semibold text-moon">退款政策與系統異常處理</h2>
-          <div className="mt-6 space-y-6">
-            {refundItems.map((item) => (
-              <div key={item.title}>
-                <h3 className="mb-2 text-base font-semibold text-moon/90">・{item.title}</h3>
-                <p className="leading-8 text-moon/72">{item.body}</p>
-              </div>
-            ))}
-
-            <div className="rounded-2xl border border-aurora/20 bg-aurora/5 p-4">
-              <p className="mb-1 text-sm font-semibold text-aurora/90">客服信箱</p>
-              <a
-                href="mailto:ciut0000@gmail.com"
-                className="text-base text-moon/80 underline underline-offset-2 transition hover:text-moon"
-              >
-                ciut0000@gmail.com
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <div className="cosmic-tool-panel mt-8 rounded-[1.75rem] p-5 sm:p-7">
-          <p className="mb-1 text-xs uppercase tracking-[0.22em] text-aurora/70">disclaimer</p>
-          <h2 className="text-2xl font-semibold text-moon">服務性質與免責聲明</h2>
-          <p className="mt-5 leading-8 text-moon/74">
+          <h2>服務性質與免責聲明</h2>
+          <p>
             本網站內容僅供娛樂、自我探索與心靈陪伴參考，不構成醫療、法律、投資、財務、心理治療或其他專業建議。本站不保證解讀結果準確、完整或必然發生，使用者應自行判斷並為自身決策負責。
           </p>
-        </div>
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <p className="text-sm text-moon/60">
-            完整付款說明、商品資訊與價格請參閱{" "}
-            <a href="/payment-info" className="text-aurora/80 underline underline-offset-2 transition hover:text-aurora">
-              付款說明頁
-            </a>。
-          </p>
+          <div className="legal-note mt-8">
+            <p className="!mt-0">
+              完整付款說明、商品資訊與價格請參閱{" "}
+              <a href="/payment-info">付款說明頁</a>。
+            </p>
+          </div>
+        </article>
         </div>
       </section>
     </AppShell>

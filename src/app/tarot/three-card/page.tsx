@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function TarotThreeCardPage() {
   return (
     <TopicLandingPage
-      eyebrow="THREE CARD SPREAD"
+      eyebrow="三張牌陣"
       title="三張牌占卜"
       intro="當一件事情比較複雜，只抽一張牌可能不夠完整。三張牌占卜用過去、現在、未來三個位置免費幫你抽牌，讓你更有層次地理解事情怎麼走到現在，以及接下來可以留意什麼。"
       sections={[
@@ -29,8 +29,11 @@ export default function TarotThreeCardPage() {
         },
       ]}
       ctaHref="/tarot?spread=three"
-      ctaLabel="開始三張牌占卜 🔮"
+      ctaLabel="開始三張牌占卜"
       note="內容僅供娛樂與自我探索參考，不代表保證結果，也不構成任何專業建議。"
+      imageSrc="/images/brand/card-back.webp"
+      imageAlt="宇宙偷偷話牌背：星月與封緘的信"
+      ruleNote="每日免費抽牌一次（台灣時間午夜重置），三張牌一次看完牌面與基礎解讀；完整解讀 NT$49，付款後自動解鎖。"
       relatedLinks={[
         { href: "/tarot/love", label: "感情塔羅抽牌" },
         { href: "/tarot/work", label: "工作塔羅抽牌" },

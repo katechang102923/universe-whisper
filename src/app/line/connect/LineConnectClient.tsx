@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 
 declare global {
   interface Window {
@@ -27,9 +28,9 @@ const LINE_PENDING_ID_KEY = "line-connect-pending-id";
 const DESKTOP_REDIRECT_URI = "https://universe-whisper.vercel.app/line/connect";
 
 const statusText: Record<ConnectStatus, string> = {
-  booting: "正在準備 LINE 訊息...",
-  login: "正在登入 LINE...",
-  sending: "正在傳送到 LINE...",
+  booting: "正在準備 LINE 訊息…",
+  login: "正在登入 LINE…",
+  sending: "正在傳送到 LINE…",
   done: "已傳送到 LINE",
   error: "LINE 傳送失敗",
 };
@@ -344,36 +345,40 @@ export function LineConnectClient() {
   }, []);
 
   return (
-    <main className="relative min-h-screen overflow-hidden px-5 py-10 text-moon">
-      <div className="pointer-events-none absolute inset-0 stars-layer opacity-80" />
-      <div className="pointer-events-none absolute left-1/2 top-16 h-48 w-48 -translate-x-1/2 rounded-full bg-lavender/20 blur-3xl" />
-
-      <section className="relative z-10 mx-auto flex min-h-[78vh] max-w-xl flex-col items-center justify-center text-center">
-        <div className="moon-glow h-24 w-24 rounded-full animate-pulse" />
-
-        <div className="cosmic-reading-card mt-8 w-full rounded-[2rem] border border-lavender/22 bg-midnight/62 p-6 shadow-glow sm:p-8">
-          <p className="text-sm tracking-[0.24em] text-lavender/72">LINE CONNECT</p>
-          <h1 className="mt-3 text-3xl font-semibold text-moon">{statusText[status]}</h1>
-          <p className="mx-auto mt-4 max-w-sm text-base leading-8 text-moon/72">
+    <main className="star-field relative min-h-screen overflow-hidden px-5 py-10 text-[#f2ead8]">
+      <section className="relative z-10 mx-auto flex min-h-[78vh] w-full max-w-2xl flex-col items-center justify-center text-center">
+        <div className="w-full border-y border-[#c9a86a]/35 px-2 py-8 sm:px-8" aria-live="polite">
+          <Image src="/images/brand/line-save.webp" alt="" width={480} height={480}
+            className="hero-blend mx-auto mb-4 h-28 w-28 object-cover sm:h-36 sm:w-36" />
+          <p className="eyebrow">LINE 傳送結果</p>
+          <h1 className="font-display mt-3 break-words text-3xl font-semibold leading-snug">{statusText[status]}</h1>
+          <p className="mx-auto mt-4 max-w-md break-words text-base leading-8 text-[#f2ead8]/80">
             {message ||
               (status === "done"
                 ? "可以回 LINE 查看本次結果。"
                 : "請不要關閉這個頁面，正在把本次結果送到 LINE。")}
           </p>
 
-          <div className="mt-7 flex justify-center gap-2">
-            <span className="cosmic-reading-dot" />
-            <span className="cosmic-reading-dot animation-delay-150" />
-            <span className="cosmic-reading-dot animation-delay-300" />
-          </div>
+          {status !== "done" && status !== "error" ? (
+            <div className="mt-7 flex items-center justify-center gap-3" role="status">
+              <span className="spinner" />
+              <span className="text-base text-[#f2ead8]/82">傳送中，請稍候</span>
+            </div>
+          ) : null}
+
+          {status === "done" ? (
+            <p className="state-success mt-7">✓ 已送到 LINE 官方帳號聊天室，回到 LINE 即可查看。</p>
+          ) : null}
 
           {status === "error" ? (
-            <a
-              href="/tarot"
-              className="mt-8 inline-flex rounded-full border border-moon/30 px-5 py-3 text-sm font-semibold text-moon transition hover:border-moon/60 hover:bg-white/10"
-            >
-              回到塔羅抽牌
-            </a>
+            <div className="mt-7 space-y-4">
+              <p className="state-error text-left">
+                這次沒有傳送成功，不會影響你在網站上看到的結果。請回上一頁重新按「LINE 看我的結果」再試一次；若仍失敗，可先用 Email 保存結果。
+              </p>
+              <a href="/tarot" className="btn-secondary">
+                回到塔羅抽牌
+              </a>
+            </div>
           ) : null}
         </div>
       </section>

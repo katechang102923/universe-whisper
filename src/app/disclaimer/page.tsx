@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { PageNavActions } from "@/components/PageNavActions";
 
@@ -22,30 +23,38 @@ const statements = [
 export default function DisclaimerPage() {
   return (
     <AppShell>
-      <section className="disclaimer-page mx-auto w-full max-w-5xl py-8 sm:py-12">
-        <PageNavActions className="mb-6" />
-        <div className="disclaimer-card overflow-hidden rounded-[2rem] border border-white/12 bg-white/[0.07] px-5 py-7 shadow-[0_24px_80px_rgba(9,10,35,0.34)] backdrop-blur-2xl sm:px-8 sm:py-10 lg:px-12">
-          <div className="max-w-3xl">
-            <p className="text-xs uppercase tracking-[0.36em] text-aurora/80">DISCLAIMER</p>
-            <h1 className="mt-4 text-4xl font-semibold leading-tight text-moon sm:text-5xl">
-              娛樂聲明
-            </h1>
-          </div>
-
-          <p className="mt-7 max-w-3xl text-base leading-8 text-moon/78 sm:text-lg sm:leading-9">
+      <section className="mx-auto w-full max-w-[1120px] py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
+        <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
+          <aside className="lg:sticky lg:top-24">
+            <p className="eyebrow">宇宙偷偷話</p>
+            <nav aria-label="客服與法律頁面" className="mt-3 flex flex-wrap gap-x-5 lg:flex-col lg:gap-y-1">
+              {[
+                { href: "/payment-info", label: "付款說明" },
+                { href: "/terms", label: "服務條款" },
+                { href: "/privacy", label: "隱私政策" },
+                { href: "/disclaimer", label: "娛樂聲明" },
+                { href: "/contact", label: "聯絡我們" },
+              ].map((item) => (
+                <Link key={item.href} href={item.href}
+                  className="inline-flex min-h-[44px] items-center border-b border-[#c9a86a]/20 text-base text-[#f2ead8]/84 transition hover:text-[#dcc08d] lg:w-full">
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </aside>
+          <article className="paper-sheet legal-prose min-w-0">
+          <p className="legal-eyebrow">閱讀前請先知道</p>
+          <h1 className="mt-3">娛樂聲明</h1>
+          <p>
             Universe Whisper 宇宙偷偷話希望提供溫柔、有趣的文字陪伴。請將網站內容視為自我探索與娛樂參考，而不是替代專業判斷。
           </p>
-
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+          <ul>
             {statements.map((item) => (
-              <li
-                key={item}
-                className="disclaimer-chip rounded-[1.25rem] border border-lavender/18 bg-white/[0.08] px-5 py-4 text-sm leading-7 text-moon/82 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:text-base"
-              >
-                {item}
-              </li>
+              <li key={item} className="border-t border-[#8a6d3c]/35 py-3">・{item}</li>
             ))}
           </ul>
+        </article>
         </div>
       </section>
     </AppShell>

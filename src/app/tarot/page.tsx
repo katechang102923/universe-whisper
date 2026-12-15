@@ -13,34 +13,47 @@ export const metadata: Metadata = {
   },
 };
 
+/** 主題頁帶入的主題參數，對應抽牌區的主題選項 */
+const TOPIC_BY_PARAM = {
+  love: "愛情",
+  work: "工作",
+  money: "財運",
+  life: "生活",
+} as const;
+
 export default async function TarotPage({
   searchParams,
 }: {
-  searchParams: Promise<{ spread?: string }>;
+  searchParams: Promise<{ spread?: string; topic?: string }>;
 }) {
   const params = await searchParams;
   const spread = params.spread === "three" ? "three" : "single";
+  const topic =
+    params.topic && params.topic in TOPIC_BY_PARAM
+      ? TOPIC_BY_PARAM[params.topic as keyof typeof TOPIC_BY_PARAM]
+      : undefined;
 
   return (
     <AppShell>
-      <section className="mx-auto w-full max-w-5xl py-6 sm:py-10 lg:py-12">
+      <section className="mx-auto w-full max-w-6xl py-5 sm:py-8">
         {/* SEO 標題區：穩定的 H1 與說明，給搜尋引擎理解頁面用途 */}
-        <header className="mb-6 text-center sm:text-left">
-          <p className="eyebrow">Cosmic Tarot</p>
+        <header className="mb-4">
+          <p className="text-sm font-semibold tracking-[0.18em] text-[#dcc08d]">星夜牌陣</p>
           <h1 className="font-display mt-2 text-3xl font-bold leading-tight text-moon sm:text-4xl">
             免費塔羅抽牌，<span className="gold-text">聽宇宙偷偷說</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-moon/72 sm:mx-0 sm:text-base">
-            免費線上塔羅占卜，每日可以免費抽一張牌，也可以選擇三張牌占卜，查看感情、工作、財運與生活方向。
+          <p className="mt-3 max-w-2xl text-base leading-8 text-moon/80">
+            每日免費抽牌一次（台灣時間午夜重置），先看牌面與基礎解讀；想看完整解讀時，再決定是否付費解鎖。
           </p>
         </header>
 
-        <TarotModeClient initialSpread={spread} />
+        <TarotModeClient initialSpread={spread} initialTopic={topic} />
 
-        {/* SEO 說明文字（自然描述，低調樣式）*/}
-        <section className="mt-12 border-t border-white/10 pt-8">
-          <p className="mx-auto max-w-3xl text-xs leading-7 text-moon/45 sm:text-sm">
-            「宇宙偷偷話」的免費塔羅抽牌是一種線上塔羅占卜的方式。你可以針對心裡的問題免費抽一張牌，每日都能再回來抽一次；想看得更完整時，也可以選擇三張牌占卜，從過去、現在到未來的脈絡來理解狀況。不論是感情、工作、財運，還是日常生活的方向，都可以抽一張牌幫自己沉澱與整理心情。塔羅內容僅供娛樂與自我探索參考，不代表保證結果。
+        {/* SEO 說明文字（自然描述，放在操作區下方） */}
+        <section className="book-section mt-12">
+          <h2 className="font-display text-xl font-bold text-moon">關於免費塔羅抽牌</h2>
+          <p className="mt-3 max-w-3xl text-base leading-8 text-moon/75">
+            「宇宙偷偷話」的免費塔羅抽牌是一種線上塔羅占卜的方式。你可以針對心裡的問題免費抽一張牌，每日都能再回來抽一次；想看得更完整時，也可以選擇三張牌占卜，從過去、現在到接下來的脈絡來理解狀況。不論是感情、工作、財運，還是日常生活的方向，都可以抽一張牌幫自己沉澱與整理心情。塔羅內容僅供娛樂與自我探索參考，不代表保證結果。
           </p>
         </section>
       </section>

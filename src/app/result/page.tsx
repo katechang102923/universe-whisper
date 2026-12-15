@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { TarotCardFace, type TarotCardFaceData } from "@/components/TarotCardFace";
 import { tarotCards } from "@/data/tarotCards";
+import { PageNavActions } from "@/components/PageNavActions";
 
 export default async function ResultPage({
   searchParams
@@ -30,11 +31,20 @@ export default async function ResultPage({
 
   return (
     <AppShell>
-      <section className="mx-auto w-full max-w-5xl py-8 sm:py-12">
-        <p className="text-xs uppercase tracking-[0.32em] text-aurora/80">reading result</p>
-        <h1 className="mt-3 text-4xl font-semibold text-moon sm:text-5xl">宇宙給你的訊息</h1>
+      <section className="site-container py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">塔羅結果</p>
+            <h1 className="font-display mt-2 text-3xl font-semibold text-[#f2ead8] sm:text-[2.75rem]">宇宙給你的訊息</h1>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/daily" className="btn-secondary">看每日運勢</Link>
+            <Link href="/tarot" className="btn-primary">再抽一次</Link>
+          </div>
+        </div>
 
-        <div className="mt-8 grid justify-items-center gap-8 lg:grid-cols-3">
+        <div className={`mt-8 grid justify-items-center gap-8 ${cards.length > 1 ? "sm:grid-cols-2 lg:grid-cols-3" : ""}`}>
           {cards.length ? (
             cards.map((card, index) => (
               <article key={`${card.id}-${index}`} className="tarot-card-shell w-full max-w-[360px]">
@@ -42,20 +52,12 @@ export default async function ResultPage({
               </article>
             ))
           ) : (
-            <article className="glass-card rounded-[1.5rem] p-6 text-moon/76">
-              這裡還沒有訊息。回到塔羅房間抽一張牌吧。
+            <article className="state-empty w-full max-w-md p-6">
+              這裡還沒有訊息。回到塔羅房間抽一張牌，今晚的訊息就會出現在這裡。
             </article>
           )}
         </div>
 
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/daily" className="rounded-full border border-lavender/40 px-5 py-3 text-moon transition hover:bg-white/10">
-            看每日運勢
-          </Link>
-          <Link href="/tarot" className="rounded-full bg-moon px-5 py-3 font-medium text-midnight transition hover:bg-white">
-            再抽一次
-          </Link>
-        </div>
       </section>
     </AppShell>
   );

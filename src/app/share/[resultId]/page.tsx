@@ -71,7 +71,11 @@ export async function generateMetadata({
   }
 
   const title = buildCardTitle(result);
-  const rawDesc = result.shortText || result.fullText || "宇宙給你的訊息，點開看完整解讀。";
+  // 分享預覽不放私人問題；未解鎖時也不把完整解讀放進 metadata。
+  const rawDesc =
+    result.shortText ||
+    (result.unlocked ? result.fullText : "") ||
+    "宇宙給你的訊息，點開看這次抽到的牌。";
   const description = cleanText(rawDesc, 120);
 
   return {
@@ -108,12 +112,9 @@ export default async function ShareResultPage({
   if (!result) {
     return (
       <AppShell>
-        <section className="mx-auto w-full max-w-2xl py-16 text-center">
-          <p className="text-base text-moon/60">找不到這次的宇宙訊息。</p>
-          <Link
-            href="/tarot"
-            className="mt-6 inline-block rounded-full bg-moon px-5 py-3 font-medium text-midnight transition hover:bg-white"
-          >
+        <section className="mx-auto w-full max-w-[880px] py-14 text-center">
+          <p className="state-empty">找不到這次的宇宙訊息，可能已過期或連結不完整。</p>
+          <Link href="/tarot" className="btn-primary mt-6">
             重新抽牌
           </Link>
         </section>
@@ -141,11 +142,11 @@ export default async function ShareResultPage({
 
   return (
     <AppShell>
-      <section className="mx-auto w-full max-w-2xl py-8 sm:py-12">
-        <PageNavActions className="mb-6" />
+      <section className="mx-auto w-full max-w-[1120px] py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
         {/* Header */}
         <div className="flex items-center gap-3">
-          <div className="relative h-10 w-10 overflow-hidden rounded-full">
+          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-[#c9a86a]/40">
             <Image
               src="/images/hero/main-cosmic-cat.webp"
               alt="宇宙偷偷話"
@@ -154,31 +155,29 @@ export default async function ShareResultPage({
               className="object-cover"
             />
           </div>
-          <p className="text-xs uppercase tracking-[0.32em] text-aurora/80">宇宙偷偷話・塔羅解讀</p>
+          <p className="eyebrow">宇宙偷偷話・塔羅解讀</p>
         </div>
 
-        <h1 className="mt-4 text-3xl font-semibold text-moon sm:text-4xl">
+        <h1 className="font-display mt-4 break-words text-3xl font-semibold leading-snug text-[#f2ead8] sm:text-4xl">
           {buildCardTitle(result)}
         </h1>
 
-        {result.question ? (
-          <p className="mt-2 text-base text-moon/58">問題：{result.question}</p>
-        ) : null}
+        <p className="mt-3 max-w-2xl text-base leading-8 text-[#f2ead8]/80">
+          這是分享頁，只顯示抽到的牌與解讀摘要，不會顯示抽牌時輸入的私人問題。
+        </p>
 
         {/* Cards */}
         {cardLine ? (
-          <div className="mt-5 rounded-2xl border border-lavender/20 bg-midnight/38 px-4 py-3">
-            <p className="text-sm tracking-[0.12em] text-lavender/80">{cardLine}</p>
-          </div>
+          <p className="mt-4 border-y border-[#c9a86a]/30 py-3 text-base leading-8 tracking-[0.06em] text-[#dcc08d]">
+            <span className="break-words">{cardLine}</span>
+          </p>
         ) : null}
 
         {/* 摘要（free summary） */}
         {summaryText ? (
-          <div className="mt-5 rounded-[1.5rem] border border-[#d8bd70]/22 bg-midnight/58 p-5 shadow-glow sm:p-6">
-            <p className="mb-3 text-sm tracking-[0.22em] text-[#d8bd70]/78">宇宙給你的訊息</p>
-            <p className="whitespace-pre-line text-base leading-8 text-moon/84">
-              {summaryText}
-            </p>
+          <div className="letter-paper mt-6 max-w-[880px]">
+            <p className="letter-eyebrow">宇宙給你的訊息</p>
+            <p className="letter-body share-text mt-3">{summaryText}</p>
           </div>
         ) : null}
 
@@ -190,29 +189,29 @@ export default async function ShareResultPage({
         />
 
         {/* CTA */}
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8 flex flex-wrap gap-3 border-t border-[#c9a86a]/25 pt-6">
           <Link
             href="/tarot"
-            className="rounded-full bg-moon px-5 py-3 font-medium text-midnight transition hover:bg-white"
+            className="btn-primary"
           >
             我也想抽一張牌
           </Link>
           <Link
             href="/daily"
-            className="rounded-full border border-lavender/40 px-5 py-3 text-moon transition hover:bg-white/10"
+            className="btn-secondary"
           >
             看每日星座運勢
           </Link>
           <Link
             href="/tarot/lookup"
-            className="rounded-full border border-white/20 px-5 py-3 text-moon/70 transition hover:bg-white/8"
+            className="btn-secondary"
           >
             查詢驗證碼結果
           </Link>
         </div>
 
         {/* Site branding */}
-        <p className="mt-10 text-center text-xs text-moon/28 tracking-[0.18em]">
+        <p className="mt-8 break-all text-sm tracking-[0.12em] text-[#f2ead8]/70">
           {siteUrl.replace(/^https?:\/\//, "")}
         </p>
       </section>

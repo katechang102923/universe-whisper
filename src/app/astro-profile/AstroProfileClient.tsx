@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo, startTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   getSunSign,
   ASTRO_PROFILE_TEXTS,
@@ -124,11 +125,11 @@ function generateSessionId(): string {
 
 // ── 入口頁文案資料 ───────────────────────────────────────────────────────────────
 
-const SELLING_POINTS: { icon: string; title: string; sub: string; desc: string; color: string }[] = [
-  { icon: "☀", title: "太陽星座", sub: "你展現出來的自己", desc: "看你的核心個性、人生主軸與外在生命力。", color: "text-[#d8bd70]" },
-  { icon: "🌙", title: "月亮星座", sub: "你真正需要的安全感", desc: "看你的情緒反應、依附模式與內在需求。", color: "text-lavender" },
-  { icon: "↑", title: "上升星座", sub: "別人第一眼看到的你", desc: "看你的外在人設、氣質與面對世界的方式。", color: "text-aurora" },
-  { icon: "♀", title: "金星星座", sub: "你的感情吸引力", desc: "看你喜歡的關係模式、審美與被吸引的類型。", color: "text-[#c9a0dc]" },
+const SELLING_POINTS: { core: CoreKey; title: string; sub: string; desc: string; color: string }[] = [
+  { core: "sun", title: "太陽星座", sub: "你展現出來的自己", desc: "看你的核心個性、人生主軸與外在生命力。", color: "text-[#dcc08d]" },
+  { core: "moon", title: "月亮星座", sub: "你真正需要的安全感", desc: "看你的情緒反應、依附模式與內在需求。", color: "text-[#c9bce4]" },
+  { core: "rising", title: "上升星座", sub: "別人第一眼看到的你", desc: "看你的外在人設、氣質與面對世界的方式。", color: "text-[#dcc08d]" },
+  { core: "venus", title: "金星星座", sub: "你的感情吸引力", desc: "看你喜歡的關係模式、審美與被吸引的類型。", color: "text-[#c9bce4]" },
 ];
 
 const RESULT_HIGHLIGHTS: string[] = [
@@ -137,7 +138,7 @@ const RESULT_HIGHLIGHTS: string[] = [
   "你最需要的安全感來源",
   "你在人際關係裡容易卡住的盲點",
   "太陽、月亮、上升、金星的整合分析",
-  "如果有出生時間，會補上更準確的上升與宮位解讀",
+  "出生時間與城市齊全時，上升與宮位才算得準",
 ];
 
 // 星座層級的「長處 / 盲點」速覽（用於每個星體分頁的兩張小卡）。
@@ -183,6 +184,33 @@ function ChartDeco({ className }: { className?: string }) {
   );
 }
 
+
+type CoreKey = "sun" | "moon" | "rising" | "venus";
+
+/** 四核心小星象圖案：簡潔 SVG 線條（太陽光芒／月亮彎月／上升地平線／金星圓與十字），非 emoji */
+function CoreGlyph({ core, className }: { core: CoreKey; className?: string }) {
+  const common = {
+    viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+    strokeWidth: 1.6, strokeLinecap: "round" as const, className, "aria-hidden": true,
+  };
+  if (core === "sun") return (
+    <svg {...common}><circle cx="12" cy="12" r="4" />
+      {Array.from({ length: 8 }).map((_, i) => {
+        const a = (i / 8) * Math.PI * 2;
+        return <line key={i} x1={12 + Math.cos(a) * 6.5} y1={12 + Math.sin(a) * 6.5} x2={12 + Math.cos(a) * 9.5} y2={12 + Math.sin(a) * 9.5} />;
+      })}
+    </svg>);
+  if (core === "moon") return (
+    <svg {...common}><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />
+      <circle cx="18.5" cy="5" r="0.6" fill="currentColor" stroke="none" /></svg>);
+  if (core === "rising") return (
+    <svg {...common}><path d="M3 19h18" /><path d="M12 19V6" /><path d="M6.5 11.5 12 6l5.5 5.5" />
+      <circle cx="5" cy="15" r="0.6" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="15" r="0.6" fill="currentColor" stroke="none" /></svg>);
+  return (
+    <svg {...common}><circle cx="12" cy="8.5" r="5" /><path d="M12 13.5V21" /><path d="M8.5 17.5h7" /></svg>);
+}
+
 // ── Main component ─────────────────────────────────────────────────────────────
 
 export function AstroProfileClient() {
@@ -215,12 +243,6 @@ export function AstroProfileClient() {
   const [manualMoon, setManualMoon] = useState<ZodiacSign | "">("");
   const [manualRising, setManualRising] = useState<ZodiacSign | "">("");
   const [manualVenus, setManualVenus] = useState<ZodiacSign | "">("");
-
-  // Hero CTA → 平滑捲動到出生資料表單（不跳頁）
-  const formRef = useRef<HTMLFormElement>(null);
-  const scrollToForm = useCallback(() => {
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, []);
 
   const sunSign = getSunSign(birthDate);
   const hasTime = /^\d{2}:\d{2}$/.test(birthTime);
@@ -371,222 +393,251 @@ export function AstroProfileClient() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl py-8 sm:py-12">
-      {/* ===== Hero 第一屏 ===== */}
-      <section className="relative mb-12 overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-b from-[#1b1340]/80 via-midnight/60 to-midnight/40 px-6 py-10 text-center shadow-glow backdrop-blur-sm sm:px-10 sm:py-14">
-        {/* 柔和星光裝飾（純 CSS / SVG，無外部圖片） */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-70">
-          <div className="absolute -top-16 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-lavender/20 blur-3xl" />
-          <div className="absolute bottom-0 right-6 h-32 w-32 rounded-full bg-[#d8bd70]/10 blur-3xl" />
-        </div>
-        <ChartDeco className="relative mx-auto mb-6 h-24 w-24 text-lavender/60 sm:h-28 sm:w-28" />
-        <p className="relative text-xs uppercase tracking-[0.3em] text-aurora/70">免費四核心星座解析</p>
-        <h1 className="relative mx-auto mt-3 max-w-xl text-[1.7rem] font-semibold leading-snug text-moon sm:text-4xl">
-          免費<span className="bg-gradient-to-r from-[#d8bd70] via-lavender to-aurora bg-clip-text text-transparent">四核心星座</span>查詢
-        </h1>
-        <p className="relative mx-auto mt-2 max-w-md text-sm leading-7 text-moon/70 sm:text-base">
-          太陽 × 月亮 × 上升 × 金星
-        </p>
-        <p className="relative mx-auto mt-3 max-w-md text-xs leading-6 text-moon/45">
-          不只看太陽星座，還能看見你的內在情緒、外在人設與感情吸引力。輸入出生日期、時間與地點即可免費產生。
-        </p>
-        <button
-          type="button"
-          onClick={scrollToForm}
-          className="relative mt-7 inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-base font-semibold text-midnight shadow-lg transition hover:brightness-105 active:scale-[0.98]"
-          style={{ background: "linear-gradient(135deg, #d8bd70 0%, #b89adf 60%, #d8bd70 100%)" }}
-        >
-          開始免費解析 ✨
-        </button>
-      </section>
-
-      {/* ===== 四張核心賣點卡 ===== */}
-      <div className="mb-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {SELLING_POINTS.map((p) => (
-          <div
-            key={p.title}
-            className="rounded-2xl border border-white/10 bg-midnight/50 p-4 text-center shadow-glow backdrop-blur-sm sm:p-5"
-          >
-            <div className={`mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-xl ${p.color}`}>
-              {p.icon}
-            </div>
-            <p className="text-sm font-semibold text-moon">{p.title}</p>
-            <p className="mt-0.5 text-xs text-lavender/70">{p.sub}</p>
-            <p className="mt-2 text-xs leading-6 text-moon/55">{p.desc}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* ===== 為什麼不只看太陽星座 ===== */}
-      <section className="mb-12 rounded-[1.5rem] border border-white/10 bg-white/[0.035] p-6 sm:p-8">
-        <h2 className="text-xl font-semibold text-moon sm:text-2xl">為什麼你不只是太陽星座？</h2>
-        <div className="mt-4 space-y-4 text-sm leading-7 text-moon/70">
-          <p>很多人只知道自己的太陽星座，但真正影響性格的，還有月亮、上升與金星。</p>
-          <p>太陽像是你想成為的樣子，月亮是你私底下真正需要的安全感，上升是別人第一眼看見的你，而金星會透露你在感情裡被什麼吸引、如何表達喜歡。</p>
-          <p>四核心星座解析會把太陽、月亮、上升與金星放在一起看，讓你更容易理解自己的矛盾、吸引力與人際模式。</p>
-        </div>
-      </section>
-
-      {/* ===== 算完會看到什麼 ===== */}
-      <section className="mb-12">
-        <h2 className="mb-4 text-center text-xl font-semibold text-moon sm:text-2xl">這份解析會告訴你什麼？</h2>
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          {RESULT_HIGHLIGHTS.map((item) => (
-            <div key={item} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-midnight/40 px-4 py-3">
-              <span className="mt-0.5 shrink-0 text-[#d8bd70]" aria-hidden="true">✦</span>
-              <span className="text-sm leading-6 text-moon/75">{item}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ===== 出生資料表單 ===== */}
-      <div className="mx-auto max-w-lg">
-        <div className="mb-5 text-center">
-          <h2 className="text-2xl font-semibold text-moon">輸入你的出生資料</h2>
-          <p className="mt-2 text-sm leading-6 text-moon/60">
-            出生時間越準，上升星座與宮位會越準。若不確定，也可以先用大約時間體驗。
-          </p>
-          <p className="mt-2 text-xs leading-6 text-moon/40">
-            出生資料只用於產生本次星座解析，不會公開顯示。
-          </p>
-        </div>
-
-      <form
-        ref={formRef}
-        onSubmit={handleSubmit}
-        className="rounded-[1.5rem] border border-white/10 bg-midnight/50 p-6 shadow-glow backdrop-blur-sm sm:p-8"
-      >
-        {/* Birth date */}
-        <div className="mb-6">
-          <label className="mb-2 block text-sm font-medium text-moon/80">
-            出生日期
-            <span className="ml-1.5 text-xs text-aurora/70">（必填）</span>
-          </label>
-          <BirthDateSelect value={birthDate} onChange={setBirthDate} />
-          {birthDate && sunSign && (
-            <p className="mt-2 text-xs text-lavender/70">
-              {ZODIAC_SYMBOLS[sunSign]}&nbsp;太陽星座：{sunSign}
-            </p>
-          )}
-        </div>
-
-        {/* 完整資料說明：清楚告知產生完整解析所需的條件，避免誤會 */}
-        <div className="mb-6 rounded-xl border border-white/8 bg-white/3 px-4 py-3">
-          <p className="text-xs leading-6 text-moon/55">
-            四核心星座解析（含上升、金星）需要出生日期、出生時間與出生城市。若你已知道自己的月亮、上升與金星星座，也可以改用手動選擇。
-          </p>
-        </div>
-
-        {/* Birth time */}
-        <div className="mb-6">
-          <label className="mb-2 block text-sm font-medium text-moon/80">
-            出生時間
-            <span className="ml-1.5 text-xs text-aurora/70">
-              {showManual ? "（手動模式可不填）" : "（必填，需精確到分鐘）"}
-            </span>
-          </label>
-          <BirthTimeSelect value={birthTime} onChange={setBirthTime} />
-          {!showManual && !hasTime && (
-            <p className="mt-2 text-xs leading-6 text-moon/40">
-              請選擇完整出生時間（小時與分鐘），上升與宮位才會準確。
-            </p>
-          )}
-        </div>
-
-        {/* Birth city */}
-        <div className="mb-6">
-          <label className="mb-2 block text-sm font-medium text-moon/80">
-            出生城市
-            <span className="ml-1.5 text-xs text-aurora/70">
-              {showManual ? "（手動模式可不填）" : "（必填）"}
-            </span>
-          </label>
-          <CosmicSelect
-            options={["請選擇出生城市", ...BIRTH_CITIES.map((c) => c.name)]}
-            value={birthCity?.name ?? "請選擇出生城市"}
-            onChange={(v) => {
-              if (v === "請選擇出生城市") { setBirthCity(null); return; }
-              setBirthCity(BIRTH_CITIES.find((c) => c.name === v) ?? null);
-            }}
-            placeholder="請選擇出生城市"
-          />
-          {!showManual && !hasCity && (
-            <p className="mt-2 text-xs leading-6 text-moon/40">
-              請選擇出生城市，上升星座才能準確判定。
-            </p>
-          )}
-        </div>
-
-        {!showManual && canCalcFull && (
-          <div className="mb-6 rounded-xl border border-aurora/20 bg-aurora/5 px-4 py-3">
-            <p className="text-xs text-aurora/80">
-              ✦ 資料齊全，將自動計算月亮星座、上升星座與金星星座
-            </p>
-          </div>
-        )}
-
-        {/* Manual override */}
-        <div className="mb-8">
-          <button
-            type="button"
-            onClick={() => setShowManual((v) => !v)}
-            className="flex items-center gap-1.5 text-xs text-moon/40 transition hover:text-moon/60"
-          >
-            <span className={`transition-transform ${showManual ? "rotate-90" : ""}`}>▶</span>
-            我已知道月亮 / 上升 / 金星星座，改用手動選擇
-          </button>
-          {showManual && (
-            <div className="mt-4 space-y-4 rounded-xl border border-white/8 bg-white/3 p-4">
-              <p className="text-xs leading-6 text-moon/50">
-                手動模式需完整選擇月亮、上升與金星星座，才能產生完整解析。
+    <div className="mx-auto w-full max-w-[1180px] py-5 sm:py-8">
+      {/* ===== 首屏：左標題＋插畫、右出生資料表單（手機標題後直接操作） ===== */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-12">
+        <header className="min-w-0 lg:sticky lg:top-24">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="eyebrow">免費四核心星座解析</p>
+              <h1 className="font-display mt-2 text-3xl font-semibold leading-snug text-[#f2ead8] sm:text-4xl lg:text-[2.75rem] lg:leading-tight">
+                太陽、月亮、上升與金星，一次看清
+              </h1>
+              <p className="mt-3 max-w-xl text-base leading-8 text-[#f2ead8]/86">
+                不只看太陽星座，還能看見你的內在情緒、外在人設與感情吸引力。填入出生日期、時間與城市即可免費產生。
               </p>
-              <div>
-                <label className="mb-2 block text-xs text-moon/60">月亮星座<span className="ml-1 text-aurora/70">（必填）</span></label>
-                <ZodiacSelect value={manualMoon} onChange={setManualMoon} placeholder="請選擇月亮星座" />
-              </div>
-              <div>
-                <label className="mb-2 block text-xs text-moon/60">上升星座<span className="ml-1 text-aurora/70">（必填）</span></label>
-                <ZodiacSelect value={manualRising} onChange={setManualRising} placeholder="請選擇上升星座" />
-              </div>
-              <div>
-                <label className="mb-2 block text-xs text-moon/60">金星星座<span className="ml-1 text-aurora/70">（必填）</span></label>
-                <ZodiacSelect value={manualVenus} onChange={setManualVenus} placeholder="請選擇金星星座" />
-              </div>
             </div>
-          )}
-        </div>
+            <figure className="plate-frame shrink-0 rounded-md p-1 lg:hidden">
+              <Image src="/images/brand/astro-core.webp" alt="" width={480} height={480}
+                className="h-24 w-24 rounded-sm object-cover sm:h-32 sm:w-32" priority />
+            </figure>
+          </div>
+          <figure className="plate-frame mt-7 hidden rounded-md p-2 lg:block">
+            <Image src="/images/brand/astro-core.webp" alt="手繪插畫：星夜下攤開的星盤與四核心星象"
+              width={480} height={480} className="block aspect-[4/3] w-full rounded-sm object-cover" priority />
+          </figure>
+          {/* 四核心小星象：桌機在插畫下以細線分隔列出，手機移至表單下方 */}
+          <ul className="mt-6 hidden grid-cols-2 lg:grid">
+            {SELLING_POINTS.map((point) => (
+              <li key={point.title} className="border-t border-[#c9a86a]/25 py-3 pr-4">
+                <p className="flex items-center gap-2">
+                  <CoreGlyph core={point.core} className={`h-6 w-6 shrink-0 ${point.color}`} />
+                  <span className="font-display text-base font-semibold text-[#f2ead8]">{point.title}</span>
+                  <span className="text-sm text-[#c9bce4]">{point.sub}</span>
+                </p>
+                <p className="mt-1 text-base leading-7 text-[#f2ead8]/80">{point.desc}</p>
+              </li>
+            ))}
+          </ul>
+        </header>
 
-        {error && (
-          <p className="mb-4 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-2 text-sm text-red-300">
-            {error}
-          </p>
-        )}
-
-        <div className="mb-4 space-y-1 text-center">
-          <p className="text-xs text-moon/45">✨ 完整資料才能產生精準的四核心星座解析</p>
-          <p className="text-xs text-moon/35">✨ 自動模式需出生日期、時間與城市，或手動選滿月亮 / 上升 / 金星</p>
-        </div>
-
-        <button
-          type="submit"
-          disabled={!canSubmit}
-          className="w-full rounded-full py-3.5 text-base font-semibold text-midnight transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-          style={{ background: "linear-gradient(135deg, #d8bd70 0%, #b89adf 60%, #d8bd70 100%)" }}
+        {/* ===== 出生資料表單（首屏直接操作，無中間步驟） ===== */}
+        <div className="min-w-0">
+          <div className="mb-4">
+            <h2 className="font-display text-2xl font-semibold text-[#f2ead8]">輸入你的出生資料</h2>
+            <p className="mt-1 text-base leading-8 text-[#f2ead8]/84">
+              日期、時間、城市三項齊全，才能算出完整的四核心星座。
+            </p>
+            <p className="text-base leading-7 text-[#f2ead8]/72">
+              出生資料只用於產生本次星座解析，不會公開顯示。
+            </p>
+          </div>
+        <form
+          onSubmit={handleSubmit}
+          className="border-t-2 border-[#c9a86a]/60 bg-[#121830] px-4 py-6 sm:px-6"
         >
-          產生我的星座解析 ✨
-        </button>
-        <p className="mt-3 text-center text-xs leading-6 text-moon/35">
-          內容僅供娛樂、自我探索與心靈陪伴參考。
-        </p>
+          {/* 出生日期 */}
+          <div className="mb-6">
+            <label className="mb-2 block text-base font-medium text-[#f2ead8]">
+              出生日期
+              <span className="ml-1.5 text-sm text-[#dcc08d]">（必填）</span>
+            </label>
+            <BirthDateSelect value={birthDate} onChange={setBirthDate} />
+            {birthDate && sunSign && (
+              <p className="mt-2 text-base text-[#c9bce4]" aria-live="polite">
+                {ZODIAC_SYMBOLS[sunSign]} 太陽星座：{sunSign}
+                <span className="text-sm text-[#f2ead8]/72">（只憑日期即可判斷，星座交界日除外）</span>
+              </p>
+            )}
+          </div>
 
-        <div className="mt-5 text-center">
-          <Link href="/" className="text-xs text-moon/38 underline underline-offset-4 transition hover:text-moon/60">
-            ← 返回首頁
-          </Link>
+          {/* 不知道出生時間：誠實說明可算／不準／無法提供，不用假時間硬算 */}
+          <details className="mb-6 border-y border-[#c9a86a]/30 py-1">
+            <summary className="flex min-h-[44px] cursor-pointer items-center text-base font-medium text-[#dcc08d]">
+              不知道出生時間，可以算嗎？
+            </summary>
+            <div className="space-y-2 pb-2 pt-1 text-base leading-8 text-[#f2ead8]/86">
+              <p>
+                <strong className="text-[#f2ead8]">太陽星座：可以。</strong>
+                只憑出生日期就能判斷（剛好在星座交界日出生時，仍需要時間確認）。
+              </p>
+              <p>
+                <strong className="text-[#f2ead8]">月亮星座：不準。</strong>
+                月亮約兩天半換一個星座，出生當天就可能換座，沒有時間無法確定。
+              </p>
+              <p>
+                <strong className="text-[#f2ead8]">金星星座：多半可估，但不保證。</strong>
+                金星移動較慢，多數日子不看時間也能判斷，接近換座交界時就不準。
+              </p>
+              <p>
+                <strong className="text-[#f2ead8]">上升星座與宮位：無法提供。</strong>
+                上升約每兩小時換一個星座，必須有出生時間與出生城市。
+              </p>
+              <p>
+                因此，不知道出生時間時，本頁不會用中午或隨意時間假裝算出四核心，也不會進入付費完整解析。你可以先選日期看太陽星座，或查出生證明、戶口名簿上的時間；若已從其他星盤知道月亮、上升與金星，也可以用下方手動選擇。
+              </p>
+            </div>
+          </details>
+
+          {/* 出生時間 */}
+          <div className="mb-6">
+            <label className="mb-2 block text-base font-medium text-[#f2ead8]">
+              出生時間
+              <span className="ml-1.5 text-sm text-[#dcc08d]">
+                {showManual ? "（手動模式可不填）" : "（必填，精確到分鐘）"}
+              </span>
+            </label>
+            <BirthTimeSelect value={birthTime} onChange={setBirthTime} />
+            {!showManual && !hasTime && (
+              <p className="mt-2 text-base leading-7 text-[#f2ead8]/72">
+                請選擇小時與分鐘，上升與宮位才會準確。
+              </p>
+            )}
+          </div>
+
+          {/* 出生城市 */}
+          <div className="mb-6">
+            <label className="mb-2 block text-base font-medium text-[#f2ead8]">
+              出生城市
+              <span className="ml-1.5 text-sm text-[#dcc08d]">
+                {showManual ? "（手動模式可不填）" : "（必填）"}
+              </span>
+            </label>
+            <CosmicSelect
+              options={["請選擇出生城市", ...BIRTH_CITIES.map((c) => c.name)]}
+              value={birthCity?.name ?? "請選擇出生城市"}
+              onChange={(v) => {
+                if (v === "請選擇出生城市") { setBirthCity(null); return; }
+                setBirthCity(BIRTH_CITIES.find((c) => c.name === v) ?? null);
+              }}
+              placeholder="請選擇出生城市"
+            />
+            {!showManual && !hasCity && (
+              <p className="mt-2 text-base leading-7 text-[#f2ead8]/72">
+                請選擇出生城市，上升星座才能準確判定。
+              </p>
+            )}
+          </div>
+
+          {!showManual && canCalcFull && (
+            <p className="mb-6 border border-[#c9a86a]/40 bg-[#0d1226] px-4 py-3 text-base text-[#dcc08d]" aria-live="polite">
+              資料齊全，將自動計算月亮、上升與金星星座。
+            </p>
+          )}
+
+          {/* 手動選擇 */}
+          <div className="mb-7">
+            <button
+              type="button"
+              aria-expanded={showManual}
+              onClick={() => setShowManual((v) => !v)}
+              className="flex min-h-[44px] items-center gap-2 text-base text-[#c9bce4] underline-offset-4 transition hover:text-[#f2ead8] hover:underline"
+            >
+              <span className={`transition-transform ${showManual ? "rotate-90" : ""}`} aria-hidden="true">▶</span>
+              我已知道月亮 / 上升 / 金星星座，改用手動選擇
+            </button>
+            {showManual && (
+              <div className="mt-3 space-y-4 border-l-2 border-[#c9a86a]/40 pl-4">
+                <p className="text-base leading-7 text-[#f2ead8]/82">
+                  手動模式需完整選擇月亮、上升與金星星座，才能產生完整解析；結果會直接採用你選的星座，不再依出生時間計算。
+                </p>
+                <div>
+                  <label className="mb-2 block text-base text-[#f2ead8]">月亮星座<span className="ml-1 text-sm text-[#dcc08d]">（必填）</span></label>
+                  <ZodiacSelect value={manualMoon} onChange={setManualMoon} placeholder="請選擇月亮星座" />
+                </div>
+                <div>
+                  <label className="mb-2 block text-base text-[#f2ead8]">上升星座<span className="ml-1 text-sm text-[#dcc08d]">（必填）</span></label>
+                  <ZodiacSelect value={manualRising} onChange={setManualRising} placeholder="請選擇上升星座" />
+                </div>
+                <div>
+                  <label className="mb-2 block text-base text-[#f2ead8]">金星星座<span className="ml-1 text-sm text-[#dcc08d]">（必填）</span></label>
+                  <ZodiacSelect value={manualVenus} onChange={setManualVenus} placeholder="請選擇金星星座" />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {error && (
+            <p className="mb-4 rounded-md border border-red-300/40 bg-red-950/40 px-4 py-3 text-base text-red-200" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className="btn-primary w-full text-base disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            產生我的星座解析
+          </button>
+          <p className="mt-3 text-center text-base leading-7 text-[#f2ead8]/72">
+            {!canSubmit
+              ? "填齊日期、時間與城市（或手動選滿三個星座）後即可產生。"
+              : "內容僅供娛樂、自我探索與心靈陪伴參考。"}
+          </p>
+
+          <div className="mt-4 text-center">
+            <Link
+              href="/"
+              className="inline-flex min-h-[44px] items-center text-base text-[#c9bce4] underline underline-offset-4 transition hover:text-[#f2ead8]"
+            >
+              ← 返回首頁
+            </Link>
+          </div>
+        </form>
         </div>
-      </form>
       </div>
+
+      {/* ===== 介紹移至表單下方：四核心說明（手機）＋為什麼不只看太陽 ===== */}
+      <ul className="mt-10 grid grid-cols-2 gap-x-4 lg:hidden">
+        {SELLING_POINTS.map((point) => (
+          <li key={point.title} className="border-t border-[#c9a86a]/25 py-3">
+            <p className="flex items-center gap-2">
+              <CoreGlyph core={point.core} className={`h-6 w-6 shrink-0 ${point.color}`} />
+              <span className="font-display text-base font-semibold text-[#f2ead8]">{point.title}</span>
+            </p>
+            <p className="mt-0.5 text-sm text-[#c9bce4]">{point.sub}</p>
+            <p className="mt-1 text-base leading-7 text-[#f2ead8]/80">{point.desc}</p>
+          </li>
+        ))}
+      </ul>
+
+      <section className="book-section mt-10 grid gap-8 md:grid-cols-2 md:gap-12">
+        <div className="min-w-0">
+          <h2 className="font-display text-xl font-semibold text-[#f2ead8] sm:text-2xl">
+            為什麼你不只是太陽星座？
+          </h2>
+          <div className="mt-3 space-y-3 text-base leading-8 text-[#f2ead8]/84">
+            <p>
+              太陽像是你想成為的樣子，月亮是你私底下真正需要的安全感，上升是別人第一眼看見的你，金星則透露你在感情裡被什麼吸引、如何表達喜歡。
+            </p>
+            <p>把四個核心放在一起看，更容易理解自己的矛盾、吸引力與人際模式。</p>
+          </div>
+        </div>
+        <div className="min-w-0">
+          <h2 className="font-display text-xl font-semibold text-[#f2ead8] sm:text-2xl">
+            這份解析會告訴你什麼？
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {RESULT_HIGHLIGHTS.map((item) => (
+              <li key={item} className="flex items-start gap-2.5 text-base leading-7 text-[#f2ead8]/84">
+                <span className="mt-0.5 shrink-0 text-[#dcc08d]" aria-hidden="true">✦</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </div>
   );
 }
@@ -633,30 +684,30 @@ function ResultView({
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto w-full max-w-[1120px] py-5 sm:py-8">
       {/* Header */}
-      <div className="mb-8 text-center">
-        <p className="text-xs uppercase tracking-[0.3em] text-aurora/70">
+      <div className="mb-5">
+        <p className="eyebrow">
           {isUnlocked ? "完整星盤人格解析" : "四核心星座解析"}
         </p>
-        <h1 className="mt-3 text-3xl font-semibold text-moon sm:text-4xl">
+        <h1 className="font-display mt-3 text-3xl font-semibold text-[#f2ead8] sm:text-4xl">
           {ZODIAC_SYMBOLS[sunSign]} {sunSign}
         </h1>
-        <p className="mt-2 text-sm text-moon/50">
-          {isUnlocked ? "完整星盤 · 十大行星與上升" : "太陽 × 月亮 × 上升 × 金星"}
+        <p className="mt-2 text-base text-[#c9bce4]">
+          {isUnlocked ? "完整星盤・十大行星與上升" : "太陽・月亮・上升・金星"}
         </p>
       </div>
 
       {/* 資料來源說明：讓使用者清楚知道分析依據，避免誤會為命定預測 */}
-      <div className="mb-6 rounded-2xl border border-white/10 bg-white/[0.035] px-4 py-3">
-        <p className="text-xs leading-6 text-moon/50">
+      <div className="mb-6 border-l-2 border-[#c9a86a]/50 pl-4">
+        <p className="max-w-3xl text-base leading-8 text-[#f2ead8]/84">
           {isUnlocked
-            ? "✦ 完整星盤人格解析依據你的十大行星與上升星座，結合現代心理占星的星座象徵、人格傾向與互動模式，從核心個性、情緒需求、外在表現與感情模式進行分析。內容適合做自我了解與娛樂參考，並非絕對命定結果。"
-            : "✦ 四核心星座解析依據你的太陽、月亮、上升與金星四個核心，從核心個性、情緒需求、外在第一印象與感情吸引力進行分析。內容適合做自我了解與娛樂參考，並非絕對命定結果。"}
+            ? "完整星盤人格解析依據你的十大行星與上升星座，結合現代心理占星的星座象徵、人格傾向與互動模式，從核心個性、情緒需求、外在表現與感情模式進行分析。內容適合做自我了解與娛樂參考，並非絕對命定結果。"
+            : "四核心星座解析依據你的太陽、月亮、上升與金星四個核心，從核心個性、情緒需求、外在第一印象與感情吸引力進行分析。內容適合做自我了解與娛樂參考，並非絕對命定結果。"}
         </p>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-8">
 
         {isUnlocked ? (
           <>
@@ -712,13 +763,13 @@ function ResultView({
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <button
           onClick={onReset}
-          className="flex-1 rounded-full border border-lavender/40 bg-lavender/10 py-3 text-sm font-semibold text-lavender transition hover:bg-lavender/20 active:scale-[0.98]"
+          className="btn-ghost flex-1 text-base"
         >
           重新輸入
         </button>
         <Link
           href="/"
-          className="flex-1 rounded-full border border-white/14 bg-white/5 py-3 text-center text-sm font-semibold text-moon/70 transition hover:bg-white/10 active:scale-[0.98]"
+          className="btn-ghost flex-1 text-base"
         >
           ← 返回首頁
         </Link>
@@ -733,22 +784,20 @@ function ResultView({
 // 同時不提供任何付款或解鎖入口。
 function IncompleteResultView({ onReset }: { onReset: () => void }) {
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-12 sm:px-6">
-      <div className="overflow-hidden rounded-[1.5rem] border border-[#d8bd70]/25 bg-midnight/50 backdrop-blur-sm">
-        <div className="h-1 bg-gradient-to-r from-[#d8bd70]/50 via-lavender/40 to-aurora/30" />
+    <div className="mx-auto w-full max-w-xl py-10">
+      <div className="overflow-hidden rounded-md border border-[#c9a86a]/25 bg-[#121830]">
         <div className="p-6 sm:p-8">
-          <p className="text-xs uppercase tracking-[0.24em] text-[#d8bd70]/70">資料不完整</p>
-          <h1 className="mt-3 text-2xl font-semibold text-moon">無法產生完整解析</h1>
-          <p className="mt-4 text-sm leading-7 text-moon/70">
+          <p className="text-sm tracking-[0.14em] text-[#dcc08d]">資料不完整</p>
+          <h1 className="mt-3 text-2xl font-semibold text-[#f2ead8]">無法產生完整解析</h1>
+          <p className="mt-4 text-base leading-7 text-[#f2ead8]/82">
             這筆解析資料不完整，請重新填寫出生時間與出生城市，或手動選擇月亮／上升／金星星座後再產生。
           </p>
-          <p className="mt-3 text-sm leading-7 text-moon/50">
+          <p className="mt-3 text-base leading-7 text-[#f2ead8]/82">
             請先完成出生資料，才能產生免費四核心星座解析與升級完整星盤人格解析。
           </p>
           <button
             onClick={onReset}
-            className="mt-6 w-full rounded-full py-3.5 text-base font-semibold text-midnight transition hover:brightness-105 active:scale-[0.98]"
-            style={{ background: "linear-gradient(135deg, #d8bd70 0%, #b89adf 60%, #d8bd70 100%)" }}
+            className="btn-primary mt-6 w-full text-base"
           >
             重新填寫出生資料
           </button>
@@ -770,29 +819,35 @@ function StarChartSummary({ result, variant }: { result: CalcResult; variant: "f
   const { sunSign, moonSign, risingSign, venusSign, risingCalcNote } = result;
   const isFull = variant === "full";
   return (
-    <div className="overflow-hidden rounded-[1.5rem] border border-white/10 bg-midnight/50 shadow-glow backdrop-blur-sm">
-      <div className="h-1 bg-gradient-to-r from-[#d8bd70]/50 via-lavender/50 to-aurora/40" />
-      <div className="p-5 sm:p-6">
-        <div className="mb-4 flex items-center gap-3">
-          <ChartDeco className="h-10 w-10 shrink-0 text-lavender/55" />
-          <div>
-            <p className="text-xs uppercase tracking-[0.24em] text-lavender/60">
-              {isFull ? "你的完整星盤摘要" : "你的四核心星座"}
-            </p>
-            <p className="text-sm text-moon/50">太陽 · 月亮 · 上升 · 金星</p>
-          </div>
+    <section className="border-t-2 border-[#c9a86a]/60 pt-5" aria-label="四核心星座摘要">
+      <div className="mb-4 flex items-center gap-4">
+        <div className="plate-frame shrink-0 rounded-md p-1">
+          <Image
+            src="/images/brand/astro-core.webp"
+            alt=""
+            width={480}
+            height={480}
+            className="h-16 w-16 rounded-sm object-cover sm:h-20 sm:w-20"
+          />
         </div>
-        <div className="space-y-2.5">
-          <SignRow label="太陽星座" sublabel="核心自我・你的本質與人生主調" sign={sunSign} accentColor="text-[#d8bd70]" />
-          <SignRow label="月亮星座" sublabel="情緒內在・你的安全感與真實需求" sign={moonSign} accentColor="text-lavender" />
-          <SignRow label="上升星座" sublabel="外在面具・你給世界的第一印象" sign={risingSign} accentColor="text-aurora" />
-          <SignRow label="金星星座" sublabel="感情吸引力・你的愛情模式與審美偏好" sign={venusSign} accentColor="text-[#c9a0dc]/85" />
+        <div className="min-w-0">
+          <h2 className="font-display text-xl font-semibold text-[#f2ead8] sm:text-2xl">
+            {isFull ? "你的完整星盤摘要" : "你的四核心星座"}
+          </h2>
+          <p className="mt-1 text-base text-[#c9bce4]">太陽・月亮・上升・金星</p>
         </div>
-        {risingCalcNote && (
-          <p className="mt-4 text-xs leading-5 text-moon/35">✦ {risingCalcNote}</p>
-        )}
+        <ChartDeco className="ml-auto hidden h-12 w-12 shrink-0 text-[#9a8bb8] sm:block" />
       </div>
-    </div>
+      <div className="grid grid-cols-2 gap-x-5 gap-y-5 lg:grid-cols-4">
+        <SignRow label="太陽星座" sublabel="核心自我・你的本質與人生主調" sign={sunSign} accentColor="text-[#dcc08d]" />
+        <SignRow label="月亮星座" sublabel="情緒內在・你的安全感與真實需求" sign={moonSign} accentColor="text-[#c9bce4]" />
+        <SignRow label="上升星座" sublabel="外在面具・你給世界的第一印象" sign={risingSign} accentColor="text-[#dcc08d]" />
+        <SignRow label="金星星座" sublabel="感情吸引力・你的愛情模式與審美偏好" sign={venusSign} accentColor="text-[#c9bce4]" />
+      </div>
+      {risingCalcNote && (
+        <p className="mt-4 text-base leading-7 text-[#f2ead8]/76">{risingCalcNote}</p>
+      )}
+    </section>
   );
 }
 
@@ -802,7 +857,6 @@ type BodyTabKey = "sun" | "moon" | "rising" | "venus";
 
 type BodyTabConfig = {
   label: string;
-  icon: string;
   role: string;
   sign: ZodiacSign | null;
   accent: string;
@@ -841,58 +895,51 @@ function ResultTabs({ result, isUnlocked }: { result: CalcResult; isUnlocked: bo
   const houseNoteFor = (key: string) => buildHouseFlavor(key, planetHouseOf(planets, key));
 
   const bodyConfig: Record<BodyTabKey, BodyTabConfig> = {
-    sun:    { label: "太陽", icon: "☀", role: "你展現出來的自己", sign: sunSign, accent: "text-[#d8bd70]", deep: ASTRO_PROFILE_TEXTS[sunSign].sunCoreText, brief: "代表你的核心個性與人生主軸——你想成為什麼樣的人。", houseLabel: houseLabelFor("sun"), notes: [houseNoteFor("sun")] },
-    moon:   { label: "月亮", icon: "🌙", role: "你真正需要的安全感", sign: moonSign, accent: "text-lavender", deep: moonSign ? ASTRO_PROFILE_TEXTS[moonSign].moonInnerText : "", brief: "代表你的情緒反應與內在需求——你私底下真正在意的。", houseLabel: houseLabelFor("moon"), notes: [houseNoteFor("moon")] },
-    rising: { label: "上升", icon: "↑", role: "別人第一眼看到的你", sign: risingSign, accent: "text-aurora", deep: risingSign ? ASTRO_PROFILE_TEXTS[risingSign].risingOuterText : "", brief: "代表你的外在人設與氣質——別人對你的第一印象。", houseLabel: houseLabelFor("rising"), notes: [houseNoteFor("rising")] },
-    venus:  { label: "金星", icon: "♀", role: "你的感情吸引力", sign: venusSign, accent: "text-[#c9a0dc]", deep: venusSign ? ASTRO_PROFILE_TEXTS[venusSign].venusLoveText : "", brief: "代表你喜歡的關係模式與被吸引的類型。", paidSubtitle: isUnlocked ? "你在戀愛中最容易吸引到誰" : undefined, houseLabel: houseLabelFor("venus"), notes: [venusSign ? buildVenusAttraction(venusSign) : "", houseNoteFor("venus")] },
+    sun:    { label: "太陽", role: "你展現出來的自己", sign: sunSign, accent: "text-[#dcc08d]", deep: ASTRO_PROFILE_TEXTS[sunSign].sunCoreText, brief: "代表你的核心個性與人生主軸——你想成為什麼樣的人。", houseLabel: houseLabelFor("sun"), notes: [houseNoteFor("sun")] },
+    moon:   { label: "月亮", role: "你真正需要的安全感", sign: moonSign, accent: "text-[#c9bce4]", deep: moonSign ? ASTRO_PROFILE_TEXTS[moonSign].moonInnerText : "", brief: "代表你的情緒反應與內在需求——你私底下真正在意的。", houseLabel: houseLabelFor("moon"), notes: [houseNoteFor("moon")] },
+    rising: { label: "上升", role: "別人第一眼看到的你", sign: risingSign, accent: "text-[#dcc08d]", deep: risingSign ? ASTRO_PROFILE_TEXTS[risingSign].risingOuterText : "", brief: "代表你的外在人設與氣質——別人對你的第一印象。", houseLabel: houseLabelFor("rising"), notes: [houseNoteFor("rising")] },
+    venus:  { label: "金星", role: "你的感情吸引力", sign: venusSign, accent: "text-[#c9bce4]", deep: venusSign ? ASTRO_PROFILE_TEXTS[venusSign].venusLoveText : "", brief: "代表你喜歡的關係模式與被吸引的類型。", paidSubtitle: isUnlocked ? "你在戀愛中最容易吸引到誰" : undefined, houseLabel: houseLabelFor("venus"), notes: [venusSign ? buildVenusAttraction(venusSign) : "", houseNoteFor("venus")] },
   };
 
-  const tabs: { key: BodyTabKey; label: string; icon: string }[] = [
-    { key: "sun", label: "太陽", icon: "☀" },
-    { key: "moon", label: "月亮", icon: "🌙" },
-    { key: "rising", label: "上升", icon: "↑" },
-    { key: "venus", label: "金星", icon: "♀" },
+  const tabs: { key: BodyTabKey; label: string }[] = [
+    { key: "sun", label: "太陽" },
+    { key: "moon", label: "月亮" },
+    { key: "rising", label: "上升" },
+    { key: "venus", label: "金星" },
   ];
 
   return (
-    <div>
-      <div className="mb-3 flex items-center gap-3 px-1">
-        <div className="h-px flex-1 bg-gradient-to-r from-transparent to-[#d8bd70]/30" />
-        <p className="text-xs uppercase tracking-[0.24em] text-[#d8bd70]/70">核心四星體深度解析</p>
-        <div className="h-px flex-1 bg-gradient-to-l from-transparent to-[#d8bd70]/30" />
+    <section aria-label="核心四星體深度解析">
+      <h2 className="font-display border-t border-[#c9a86a]/30 pt-6 text-xl font-semibold text-[#f2ead8] sm:text-2xl">
+        核心四星體深度解析
+      </h2>
+      <div className="sticky top-2 z-20 mt-4 grid grid-cols-4 border border-[#c9a86a]/35 bg-[#0d1226]" role="group" aria-label="選擇星體">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setActive(t.key)}
+            aria-pressed={active === t.key}
+            className={`flex min-h-[52px] items-center justify-center gap-2 px-2 text-base font-semibold transition ${
+              active === t.key ? "bg-[#c3a468] text-[#241d33]" : "text-[#f2ead8]/80 hover:bg-[#151b36] hover:text-[#f2ead8]"
+            }`}
+          >
+            <CoreGlyph core={t.key} className="h-5 w-5 shrink-0" />
+            {t.label}
+          </button>
+        ))}
       </div>
-
-      {/* sticky tab bar（手機橫向滑動；以背景遮罩避免遮住內容）*/}
-      <div className="sticky top-2 z-20 mb-3 rounded-full border border-white/10 bg-midnight/80 p-1.5 shadow-lg backdrop-blur-md">
-        <div className="flex gap-1 overflow-x-auto">
-          {tabs.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setActive(t.key)}
-              aria-pressed={active === t.key}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition ${
-                active === t.key ? "bg-lavender/25 text-lavender" : "text-moon/55 hover:text-moon/85"
-              }`}
-            >
-              <span aria-hidden="true">{t.icon}</span>
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="overflow-hidden rounded-[1.5rem] border border-white/10 bg-midnight/50 p-5 shadow-glow backdrop-blur-sm sm:p-6">
+      <div className="border border-t-0 border-[#c9a86a]/35 bg-[#121830] p-5 sm:p-7">
         <BodyTab cfg={bodyConfig[active]} isUnlocked={isUnlocked} />
       </div>
-    </div>
+    </section>
   );
 }
 
 function BodyTab({ cfg, isUnlocked }: { cfg: BodyTabConfig; isUnlocked: boolean }) {
-  const { label, icon, role, sign, accent, deep, brief, paidSubtitle, houseLabel, notes } = cfg;
+  const { label, role, sign, accent, deep, brief, paidSubtitle, houseLabel, notes } = cfg;
   if (!sign) {
-    return <p className="text-sm leading-7 text-moon/50">這個星體尚無資料，請回到上一步補齊出生資料。</p>;
+    return <p className="text-base leading-7 text-[#f2ead8]/82">這個星體尚無資料，請回到上一步補齊出生資料。</p>;
   }
   const traits = ZODIAC_TRAITS[sign];
   const tagline = ASTRO_PROFILE_TEXTS[sign].shortSummary;
@@ -900,15 +947,13 @@ function BodyTab({ cfg, isUnlocked }: { cfg: BodyTabConfig; isUnlocked: boolean 
   const extraNotes = (notes ?? []).filter(Boolean);
   return (
     <div>
-      <div className="mb-1 flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-moon/40">
-        <span aria-hidden="true">{icon}</span>{label}星座 · {role}
-      </div>
-      <h3 className={`text-lg font-semibold ${accent}`}>{icon} {label}在{sign}的你</h3>
+      <p className="text-sm tracking-[0.14em] text-[#c9bce4]">{label}星座 · {role}</p>
+      <h3 className={`font-display mt-1 text-2xl font-semibold ${accent}`}>{label}在{sign}的你</h3>
       {isUnlocked && (houseLabel || paidSubtitle) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          {houseLabel && <span className="text-xs text-moon/55">落入{houseLabel}</span>}
+          {houseLabel && <span className="text-sm text-[#f2ead8]/82">落入{houseLabel}</span>}
           {paidSubtitle && (
-            <span className="rounded-full bg-[#d8bd70]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#d8bd70]/90">
+            <span className="rounded-md bg-[#151b36] px-2.5 py-0.5 text-sm font-medium text-[#dcc08d]">
               {paidSubtitle}
             </span>
           )}
@@ -916,25 +961,25 @@ function BodyTab({ cfg, isUnlocked }: { cfg: BodyTabConfig; isUnlocked: boolean 
       )}
 
       {/* 區塊 1：核心定位（免費） */}
-      <p className="mt-2 text-sm leading-7 text-moon/80">
-        <span className="font-semibold text-moon">{tagline}</span>——{brief}
+      <p className="mt-2 text-base leading-7 text-[#f2ead8]/82">
+        <span className="font-semibold text-[#f2ead8]">{tagline}</span>——{brief}
       </p>
 
       {/* 區塊 2：兩張小卡（免費） */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-aurora/20 bg-aurora/[0.06] p-4">
-          <p className="mb-2.5 text-xs font-semibold tracking-wide text-aurora/85">讓人稱羨的長處</p>
+      <div className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2">
+        <div className="border-t border-[#c9a86a]/30 pt-3">
+          <p className="mb-2.5 text-sm font-semibold tracking-wide text-[#dcc08d]">讓人稱羨的長處</p>
           <div className="flex flex-wrap gap-1.5">
             {traits.strengths.map((s) => (
-              <span key={s} className="rounded-full border border-aurora/25 bg-aurora/10 px-2.5 py-1 text-xs text-moon/80">{s}</span>
+              <span key={s} className="rounded-sm border border-[#c9a86a]/35 px-2.5 py-1 text-sm text-[#f2ead8]/86">{s}</span>
             ))}
           </div>
         </div>
-        <div className="rounded-2xl border border-lavender/20 bg-lavender/[0.06] p-4">
-          <p className="mb-2.5 text-xs font-semibold tracking-wide text-lavender/85">藏在長處裡的盲點</p>
+        <div className="border-t border-[#c9a86a]/30 pt-3">
+          <p className="mb-2.5 text-sm font-semibold tracking-wide text-[#c9bce4]">藏在長處裡的盲點</p>
           <div className="flex flex-wrap gap-1.5">
             {traits.blindspots.map((s) => (
-              <span key={s} className="rounded-full border border-lavender/25 bg-lavender/10 px-2.5 py-1 text-xs text-moon/80">{s}</span>
+              <span key={s} className="rounded-sm border border-[#c9a86a]/35 px-2.5 py-1 text-sm text-[#f2ead8]/86">{s}</span>
             ))}
           </div>
         </div>
@@ -942,21 +987,21 @@ function BodyTab({ cfg, isUnlocked }: { cfg: BodyTabConfig; isUnlocked: boolean 
 
       {/* 區塊 3：星體解讀（免費顯示提示，完整版顯示深度內容＋宮位補充，拆短段好讀） */}
       <div className="mt-5">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#d8bd70]/70">星體解讀</p>
+        <p className="mb-2 text-sm font-semibold tracking-[0.14em] text-[#dcc08d]">星體解讀</p>
         {isUnlocked ? (
           <div className="space-y-3">
             {deepParagraphs.map((p, i) => (
-              <p key={i} className="text-sm leading-8 text-moon/85">{p}</p>
+              <p key={i} className="text-base leading-8 text-[#f2ead8]/88">{p}</p>
             ))}
             {extraNotes.map((n, i) => (
-              <p key={`note-${i}`} className="rounded-xl border border-[#d8bd70]/15 bg-[#d8bd70]/[0.05] px-4 py-3 text-sm leading-7 text-moon/75">
+              <p key={`note-${i}`} className="rounded-md border border-[#c9a86a]/15 bg-[#151b36] px-4 py-3 text-base leading-7 text-[#f2ead8]/82">
                 {n}
               </p>
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-            <p className="text-sm leading-7 text-moon/45">
+          <div className="rounded-md border border-[#c9a86a]/25 bg-[#151b36] p-4">
+            <p className="text-base leading-7 text-[#f2ead8]/82">
               {label}的完整深度解讀（性格傾向、日常與感情中的具體表現）已收錄在解鎖內容，於下方解鎖後展開。
             </p>
           </div>
@@ -969,19 +1014,19 @@ function BodyTab({ cfg, isUnlocked }: { cfg: BodyTabConfig; isUnlocked: boolean 
 function IntegrationBlock({ title, icon, text }: { title: string; icon: string; text: string }) {
   if (!text) return null;
   return (
-    <div className="rounded-2xl border border-white/8 bg-white/[0.03] p-4 sm:p-5">
-      <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-moon/55">
-        <span aria-hidden="true">{icon}</span>{title}
-      </p>
-      <p className="whitespace-pre-line text-sm leading-8 text-moon/82">{text}</p>
-    </div>
+    <article className="border-t border-[#c9a86a]/35 pt-4">
+      <h3 className="font-display flex items-center gap-2 text-lg font-semibold text-[#f2ead8]">
+        <span className="text-[#dcc08d]" aria-hidden="true">{icon}</span>{title}
+      </h3>
+      <p className="mt-2 whitespace-pre-line text-base leading-8 text-[#f2ead8]/86">{text}</p>
+    </article>
   );
 }
 
 // ── 完整星盤資料表（付費版）─────────────────────────────────────────────────────
 
 const PLANET_GLYPH: Record<string, string> = {
-  sun: "☀", moon: "🌙", mercury: "☿", venus: "♀", mars: "♂",
+  sun: "☀", moon: "☽", mercury: "☿", venus: "♀", mars: "♂",
   jupiter: "♃", saturn: "♄", uranus: "♅", neptune: "♆", pluto: "♇", rising: "↑",
 };
 
@@ -1004,7 +1049,7 @@ function FullChartTable({ planets, embedded = false }: { planets: PlanetPosition
       <div className="overflow-x-auto">
         <table className="w-full min-w-[18rem] text-sm">
           <thead>
-            <tr className="border-b border-white/10 text-left text-xs uppercase tracking-wider text-moon/45">
+            <tr className="border-b border-[#c9a86a]/25 text-left text-sm tracking-wide text-[#f2ead8]/82">
               <th className="py-2 pr-3 font-medium">星體</th>
               <th className="py-2 pr-3 font-medium">星座・度數</th>
               <th className="py-2 font-medium">落入宮位</th>
@@ -1012,31 +1057,30 @@ function FullChartTable({ planets, embedded = false }: { planets: PlanetPosition
           </thead>
           <tbody>
             {planets.map((p) => (
-              <tr key={p.key} className="border-b border-white/6 last:border-b-0">
-                <td className="whitespace-nowrap py-2.5 pr-3 font-medium text-moon">
+              <tr key={p.key} className="border-b border-[#c9a86a]/25 last:border-b-0">
+                <td className="whitespace-nowrap py-2.5 pr-3 font-medium text-[#f2ead8]">
                   <span aria-hidden="true">{PLANET_GLYPH[p.key] ?? "✦"}</span> {chartCell(p.label)}
                 </td>
-                <td className="whitespace-nowrap py-2.5 pr-3 text-moon/80">{chartCell(p.degreeText)}</td>
-                <td className="whitespace-nowrap py-2.5 text-moon/70">{chartCell(p.houseText)}</td>
+                <td className="whitespace-nowrap py-2.5 pr-3 text-[#f2ead8]/82">{chartCell(p.degreeText)}</td>
+                <td className="whitespace-nowrap py-2.5 text-[#f2ead8]/82">{chartCell(p.houseText)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs leading-5 text-moon/35">✦ 宮位以 Whole Sign 制計算（上升星座為第一宮）；本資料供自我探索與娛樂參考。</p>
+      <p className="mt-3 text-sm leading-5 text-[#f2ead8]/82">✦ 宮位以 Whole Sign 制計算（上升星座為第一宮）；本資料供自我探索與娛樂參考。</p>
     </>
   );
 
   if (embedded) {
-    return <div className="border-t border-white/8 pt-4">{tableBody}</div>;
+    return <div className="border-t border-[#c9a86a]/25 pt-4">{tableBody}</div>;
   }
 
   return (
-    <div className="overflow-hidden rounded-[1.5rem] border border-[#d8bd70]/25 bg-midnight/50 shadow-glow backdrop-blur-sm">
-      <div className="h-1 bg-gradient-to-r from-[#d8bd70]/55 via-lavender/45 to-aurora/40" />
+    <div className="overflow-hidden rounded-md border border-[#c9a86a]/25 bg-[#121830]">
       <div className="p-5 sm:p-6">
-        <p className="mb-1 text-xs uppercase tracking-[0.24em] text-[#d8bd70]/70">完整星盤資料表</p>
-        <p className="mb-4 text-sm text-moon/50">十大行星與上升的星座、度數與宮位（Whole Sign 宮位制）</p>
+        <p className="mb-1 text-sm tracking-[0.14em] text-[#dcc08d]">完整星盤資料表</p>
+        <p className="mb-4 text-sm text-[#f2ead8]/82">十大行星與上升的星座、度數與宮位（Whole Sign 宮位制）</p>
         {tableBody}
       </div>
     </div>
@@ -1223,7 +1267,7 @@ function buildEssenceCards(result: CalcResult, planets: PlanetPosition[] | undef
   const moonNeed = moonSign ? `${k0(moonSign)}、被穩定回應` : "被穩定回應";
   const venusPull = venusSign ? `${k0(venusSign)}、${k1(venusSign)}` : "真誠、願意靠近";
   cards.push({
-    icon: "💞",
+    icon: "♀",
     title: "你的關係核心需求",
     body: `在關係裡，你真正需要的不是熱鬧，而是${moonNeed}。你容易被${venusPull}的人吸引，但能讓你留下來的，是對方願意穩定靠近、讓你不用一直猜。當你覺得被穩穩接住，才敢把真正的自己交出來。`,
   });
@@ -1231,21 +1275,21 @@ function buildEssenceCards(result: CalcResult, planets: PlanetPosition[] | undef
   const marsWay = mars ? `用「${ZODIAC_TRAITS[mars].blindspots[0]}」的方式應對` : "先把情緒悶在心裡";
   const moonState = moonSign ? `月亮${moonSign}的你` : "心裡的你";
   cards.push({
-    icon: "🌊",
+    icon: "☽",
     title: "你的壓力反應模式",
     body: `壓力一來，你不一定會正面迎戰，反而容易${marsWay}。表面上你還撐著沒事，但${moonState}其實已經在縮。先承認自己累了、給自己一點獨處的空檔，會比硬撐更快讓你回到狀態。`,
   });
 
   const jupLine = jupiter ? `木星${jupiter}提醒你，往「${k0(jupiter)}」的方向靠近時最容易遇到機會。` : "";
   cards.push({
-    icon: "🚀",
+    icon: "↑",
     title: "你最適合發力的方向",
     body: `你最容易發光的，是能讓你${k0(sunSign)}、又有空間自主發揮的場合。${jupLine}與其勉強自己變成別人，不如把本來就擅長的，放到對的舞台上慢慢放大。`,
   });
 
   const satLine = saturn ? `土星${saturn}要你練習的，` : "你需要練習的，";
   cards.push({
-    icon: "🌿",
+    icon: "✦",
     title: "你需要練習的溫柔邊界",
     body: `你習慣把責任往身上攬，也容易為了關係先委屈自己。${satLine}是在「照顧別人」和「照顧自己」之間畫一條線。把「我也有需要」說出口，不是自私，而是讓關係能走得更長久。`,
   });
@@ -1377,16 +1421,16 @@ function PlanetDeepBlock({
   const paragraphs = splitToParagraphs(text);
   const extraNotes = (notes ?? []).filter(Boolean);
   return (
-    <div className="rounded-2xl border border-white/10 bg-midnight/45 p-5 sm:p-6">
-      <div className="mb-1 flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-moon/40">
+    <article className="border-t border-[#c9a86a]/35 pt-4">
+      <div className="mb-1 flex items-center gap-2 text-sm tracking-[0.14em] text-[#c9bce4]">
         <span aria-hidden="true">{icon}</span>{title}
       </div>
-      <h3 className={`text-lg font-semibold ${accent}`}>{icon} 在{sign}的你</h3>
+      <h3 className={`font-display text-xl font-semibold ${accent}`}>{title}在{sign}的你</h3>
       {(houseLabel || subtitle) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          {houseLabel && <span className="text-xs text-moon/55">落入{houseLabel}</span>}
+          {houseLabel && <span className="text-sm text-[#f2ead8]/82">落入{houseLabel}</span>}
           {subtitle && (
-            <span className="rounded-full bg-[#d8bd70]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#d8bd70]/90">
+            <span className="rounded-md bg-[#151b36] px-2.5 py-0.5 text-sm font-medium text-[#dcc08d]">
               {subtitle}
             </span>
           )}
@@ -1394,15 +1438,15 @@ function PlanetDeepBlock({
       )}
       <div className="mt-3 space-y-3">
         {paragraphs.map((p, i) => (
-          <p key={i} className="text-sm leading-8 text-moon/85">{p}</p>
+          <p key={i} className="text-base leading-8 text-[#f2ead8]/88">{p}</p>
         ))}
         {extraNotes.map((n, i) => (
-          <p key={`note-${i}`} className="rounded-xl border border-[#d8bd70]/15 bg-[#d8bd70]/[0.05] px-4 py-3 text-sm leading-7 text-moon/75">
+          <p key={`note-${i}`} className="rounded-md border border-[#c9a86a]/15 bg-[#151b36] px-4 py-3 text-base leading-7 text-[#f2ead8]/82">
             {n}
           </p>
         ))}
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -1423,17 +1467,14 @@ function PaidPlanetSections({ result, planets }: { result: CalcResult; planets: 
   const outerText = buildOuterPlanetText(uranus, neptune, pluto);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3 px-1">
-        <div className="h-px flex-1 bg-gradient-to-r from-transparent to-[#d8bd70]/30" />
-        <p className="text-xs uppercase tracking-[0.24em] text-[#d8bd70]/70">付費限定 · 行星深度解析</p>
-        <div className="h-px flex-1 bg-gradient-to-l from-transparent to-[#d8bd70]/30" />
-      </div>
+    <section aria-label="行星深度解析">
+      <h2 className="font-display border-t border-[#c9a86a]/30 pt-6 text-xl font-semibold text-[#f2ead8] sm:text-2xl">行星深度解析</h2>
+      <div className="mt-5 grid items-start gap-x-8 gap-y-7 lg:grid-cols-2">
 
       {mercury && (
         <PlanetDeepBlock
           icon="☿" title="水星｜你的溝通與思考模式" subtitle="職場與溝通私房建議"
-          sign={mercury} accent="text-aurora" text={MERCURY_SIGN_TEXTS[mercury]}
+          sign={mercury} accent="text-[#dcc08d]" text={MERCURY_SIGN_TEXTS[mercury]}
           houseLabel={houseLabelFor("mercury")} notes={[houseNoteFor("mercury")]}
         />
       )}
@@ -1447,32 +1488,31 @@ function PaidPlanetSections({ result, planets }: { result: CalcResult; planets: 
       {jupiter && (
         <PlanetDeepBlock
           icon="♃" title="木星｜你的成長與幸運方向" subtitle="你越做越順的擴張方式"
-          sign={jupiter} accent="text-[#d8bd70]" text={JUPITER_SIGN_TEXTS[jupiter]}
+          sign={jupiter} accent="text-[#dcc08d]" text={JUPITER_SIGN_TEXTS[jupiter]}
           houseLabel={houseLabelFor("jupiter")} notes={[houseNoteFor("jupiter")]}
         />
       )}
       {saturn && (
         <PlanetDeepBlock
           icon="♄" title="土星｜你的課題與責任感" subtitle="你需要慢慢練習成熟的地方"
-          sign={saturn} accent="text-lavender" text={SATURN_SIGN_TEXTS[saturn]}
+          sign={saturn} accent="text-[#c9bce4]" text={SATURN_SIGN_TEXTS[saturn]}
           houseLabel={houseLabelFor("saturn")} notes={[houseNoteFor("saturn")]}
         />
       )}
 
       {(uranus || neptune || pluto) && (
-        <div className="rounded-2xl border border-white/8 bg-white/[0.03] p-5 sm:p-6">
-          <div className="mb-1 flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-moon/40">
-            <span aria-hidden="true">♅ ♆ ♇</span>外行星特質參考
-          </div>
-          <h3 className="text-lg font-semibold text-moon/85">你的世代底色</h3>
+        <article className="border-t border-[#c9a86a]/35 pt-4">
+          <p className="text-sm tracking-[0.14em] text-[#c9bce4]">外行星特質參考</p>
+          <h3 className="font-display mt-1 text-xl font-semibold text-[#f2ead8]">你的世代底色</h3>
           <div className="mt-3 space-y-3">
             {outerText.split("\n").filter(Boolean).map((p, i) => (
-              <p key={i} className="text-sm leading-8 text-moon/80">{p}</p>
+              <p key={i} className="text-base leading-8 text-[#f2ead8]/86">{p}</p>
             ))}
           </div>
-        </div>
+        </article>
       )}
-    </div>
+      </div>
+    </section>
   );
 }
 
@@ -1481,12 +1521,11 @@ function PaidPlanetSections({ result, planets }: { result: CalcResult; planets: 
 /** 付費解鎖完成提示 / 付費版標題 */
 function PaidUnlockBanner() {
   return (
-    <div className="overflow-hidden rounded-[1.5rem] border border-[#d8bd70]/35 bg-gradient-to-br from-[#d8bd70]/12 via-lavender/8 to-midnight/50 shadow-glow">
-      <div className="h-1 bg-gradient-to-r from-[#d8bd70]/60 via-lavender/50 to-aurora/40" />
+    <div className="border-l-2 border-[#c9a86a]/60 bg-[#121830]">
       <div className="p-5 sm:p-6">
-        <p className="text-xs uppercase tracking-[0.24em] text-[#d8bd70]/80">✓ 已解鎖 · NT$149 完整星盤人格解析</p>
-        <h2 className="mt-1.5 text-xl font-semibold text-moon">完整星盤人格解析已開啟</h2>
-        <p className="mt-2 text-sm leading-7 text-moon/65">
+        <p className="text-sm tracking-[0.14em] text-[#dcc08d]">✓ 已解鎖 · NT$149 完整星盤人格解析</p>
+        <h2 className="mt-1.5 text-xl font-semibold text-[#f2ead8]">完整星盤人格解析已開啟</h2>
+        <p className="mt-2 text-base leading-7 text-[#f2ead8]/82">
           先帶你看整張星盤合起來是個什麼樣的你，再一顆一顆深入，最後附上可收合的完整星盤參數。
         </p>
       </div>
@@ -1503,22 +1542,20 @@ function FullChartIntegrationHero({ result, planets }: { result: CalcResult; pla
   const paras = buildIntegrationHeroParagraphs(result, mercury, mars, sunHouse, moonHouse);
 
   return (
-    <div className="relative overflow-hidden rounded-[1.75rem] border-2 border-[#d8bd70]/30 bg-gradient-to-br from-[#1b1340]/85 via-[#141a3a]/75 to-midnight/60 shadow-glow">
-      <div aria-hidden="true" className="pointer-events-none absolute -top-16 right-0 h-48 w-48 rounded-full bg-lavender/15 blur-3xl" />
-      <div className="h-1.5 bg-gradient-to-r from-[#d8bd70] via-lavender to-aurora" />
+    <div className="border-t-2 border-[#c9a86a]/60 bg-[#121830]">
       <div className="relative p-6 sm:p-7">
-        <p className="text-[11px] uppercase tracking-[0.26em] text-[#d8bd70]/85">完整星盤整合分析 · 付費限定</p>
+        <p className="text-sm tracking-[0.14em] text-[#dcc08d]">完整星盤整合分析 · 付費限定</p>
         <h2 className="mt-2 text-2xl font-semibold leading-snug">
-          <span className="bg-gradient-to-r from-[#f7d987] via-lavender to-aurora bg-clip-text text-transparent">
+          <span className="text-[#dcc08d]">
             把整張星盤合成一個你
           </span>
         </h2>
-        <p className="mt-3 text-sm leading-7 text-moon/65">
+        <p className="mt-3 text-base leading-7 text-[#f2ead8]/82">
           這不是單看某一個星座，而是把你的核心個性、情緒需求、外在人設、感情模式與行動方式放在一起看。
         </p>
         <div className="mt-5 space-y-3.5">
           {paras.map((p, i) => (
-            <p key={i} className="text-[15px] leading-8 text-moon/90">{p}</p>
+            <p key={i} className="text-base leading-8 text-[#f2ead8]">{p}</p>
           ))}
         </div>
       </div>
@@ -1532,19 +1569,15 @@ function PaidEssenceCards({ result, planets }: { result: CalcResult; planets: Pl
   if (!cards.length) return null;
   return (
     <div>
-      <div className="mb-3 flex items-center gap-3 px-1">
-        <div className="h-px flex-1 bg-gradient-to-r from-transparent to-lavender/30" />
-        <p className="text-xs uppercase tracking-[0.24em] text-lavender/75">為你而寫的重點</p>
-        <div className="h-px flex-1 bg-gradient-to-l from-transparent to-lavender/30" />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <h2 className="font-display border-t border-[#c9a86a]/30 pt-6 text-xl font-semibold text-[#f2ead8] sm:text-2xl">為你而寫的重點</h2>
+      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
         {cards.map((c) => (
-          <div key={c.title} className="rounded-2xl border border-lavender/20 bg-gradient-to-br from-lavender/[0.08] to-midnight/40 p-5">
-            <p className="flex items-center gap-2 text-sm font-semibold text-moon">
+          <article key={c.title} className="border-t border-[#c9a86a]/30 pt-4">
+            <p className="flex items-center gap-2 text-sm font-semibold text-[#f2ead8]">
               <span aria-hidden="true">{c.icon}</span>{c.title}
             </p>
-            <p className="mt-2.5 text-sm leading-7 text-moon/82">{c.body}</p>
-          </div>
+            <p className="mt-2.5 text-base leading-8 text-[#f2ead8]/86">{c.body}</p>
+          </article>
         ))}
       </div>
     </div>
@@ -1557,22 +1590,18 @@ function LifeAreasSection({ result }: { result: CalcResult }) {
   const tension = buildInnerTension(result);
   return (
     <div>
-      <div className="mb-3 flex items-center gap-3 px-1">
-        <div className="h-px flex-1 bg-gradient-to-r from-transparent to-aurora/30" />
-        <p className="text-xs uppercase tracking-[0.24em] text-aurora/75">人生面向延伸</p>
-        <div className="h-px flex-1 bg-gradient-to-l from-transparent to-aurora/30" />
-      </div>
-      <div className="space-y-4">
-        <IntegrationBlock title="你的感情與吸引力模式" icon="❤️" text={t.loveRelationshipText} />
-        <IntegrationBlock title="你的內在拉扯" icon="🌗" text={tension} />
-        <IntegrationBlock title="職涯天賦與財富傾向" icon="💰" text={t.careerWealthText} />
-        <IntegrationBlock title="近期能量提醒" icon="🌙" text={t.yearlyFortuneText} />
-        <IntegrationBlock title="靈魂課題與人生方向" icon="✨" text={t.soulLessonText} />
-        <div className="rounded-2xl border border-lavender/25 bg-gradient-to-br from-lavender/10 to-midnight/50 p-5">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-lavender/70">給你的宇宙提醒</p>
-          <p className="whitespace-pre-line text-sm leading-8 text-moon/85">{t.whisper}</p>
-          <p className="mt-3 whitespace-pre-line border-t border-white/8 pt-3 text-sm leading-7 text-moon/70">{t.advice}</p>
-        </div>
+      <h2 className="font-display border-t border-[#c9a86a]/30 pt-6 text-xl font-semibold text-[#f2ead8] sm:text-2xl">人生面向延伸</h2>
+      <div className="mt-5 grid items-start gap-x-8 gap-y-7 lg:grid-cols-2">
+        <IntegrationBlock title="你的感情與吸引力模式" icon="♀" text={t.loveRelationshipText} />
+        <IntegrationBlock title="你的內在拉扯" icon="◐" text={tension} />
+        <IntegrationBlock title="職涯天賦與財富傾向" icon="♄" text={t.careerWealthText} />
+        <IntegrationBlock title="近期能量提醒" icon="☽" text={t.yearlyFortuneText} />
+        <IntegrationBlock title="靈魂課題與人生方向" icon="✦" text={t.soulLessonText} />
+        <article className="border-t border-[#c9a86a]/35 pt-4">
+          <h3 className="font-display text-lg font-semibold text-[#dcc08d]">給你的宇宙提醒</h3>
+          <p className="mt-2 whitespace-pre-line text-base leading-8 text-[#f2ead8]/88">{t.whisper}</p>
+          <p className="mt-3 whitespace-pre-line border-t border-[#c9a86a]/25 pt-3 text-base leading-8 text-[#f2ead8]/84">{t.advice}</p>
+        </article>
       </div>
     </div>
   );
@@ -1583,20 +1612,20 @@ function CollapsibleChartTable({ planets }: { planets: PlanetPosition[] }) {
   const [open, setOpen] = useState(false);
   if (!planets || planets.length === 0) return null;
   return (
-    <div className="overflow-hidden rounded-[1.5rem] border border-white/10 bg-midnight/40 backdrop-blur-sm">
+    <div className="overflow-hidden rounded-md border border-[#c9a86a]/25 bg-[#121830]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 p-5 text-left transition hover:bg-white/[0.03] sm:p-6"
+        className="flex w-full items-center justify-between gap-3 p-5 text-left transition hover:bg-[#151b36] sm:p-6"
       >
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-moon/85">展開查看我的詳細星盤參數</p>
-          <p className="mt-1 text-xs leading-6 text-moon/45">
+          <p className="font-display text-lg font-semibold text-[#f2ead8]">展開查看我的詳細星盤參數</p>
+          <p className="mt-1 text-base leading-7 text-[#f2ead8]/82">
             包含星體、星座度數與 Whole Sign 整宮制落宮，可作為完整解析的參考資料。
           </p>
         </div>
-        <span className={`shrink-0 text-moon/40 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">▼</span>
+        <span className={`shrink-0 text-[#f2ead8]/82 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">▼</span>
       </button>
       {open && (
         <div className="px-5 pb-5 sm:px-6 sm:pb-6">
@@ -1649,66 +1678,54 @@ function FreeResultSections({ result }: { result: CalcResult }) {
   const oneLiner = clampSentences(ASTRO_PROFILE_TEXTS[sunSign].overallSummary, 70);
   // 完整資料才會進到此畫面（isCompleteResult 守衛），月亮 / 上升 / 金星皆非空。
   // 免費版四核心 = 太陽、月亮、上升、金星（金星已正式列入免費核心，不再是延伸參考）。
-  const bodies: { icon: string; label: string; sign: ZodiacSign; accent: string; deep: string }[] = [
-    { icon: "☀", label: "太陽", sign: sunSign, accent: "text-[#d8bd70]", deep: ASTRO_PROFILE_TEXTS[sunSign].sunCoreText },
-    { icon: "🌙", label: "月亮", sign: moonSign as ZodiacSign, accent: "text-lavender", deep: ASTRO_PROFILE_TEXTS[(moonSign ?? sunSign)].moonInnerText },
-    { icon: "↑", label: "上升", sign: risingSign as ZodiacSign, accent: "text-aurora", deep: ASTRO_PROFILE_TEXTS[(risingSign ?? sunSign)].risingOuterText },
-    { icon: "♀", label: "金星", sign: venusSign as ZodiacSign, accent: "text-[#c9a0dc]", deep: ASTRO_PROFILE_TEXTS[(venusSign ?? sunSign)].venusLoveText },
+  const bodies: { core: CoreKey; label: string; sign: ZodiacSign; accent: string; deep: string }[] = [
+    { core: "sun", label: "太陽", sign: sunSign, accent: "text-[#dcc08d]", deep: ASTRO_PROFILE_TEXTS[sunSign].sunCoreText },
+    { core: "moon", label: "月亮", sign: moonSign as ZodiacSign, accent: "text-[#c9bce4]", deep: ASTRO_PROFILE_TEXTS[(moonSign ?? sunSign)].moonInnerText },
+    { core: "rising", label: "上升", sign: risingSign as ZodiacSign, accent: "text-[#dcc08d]", deep: ASTRO_PROFILE_TEXTS[(risingSign ?? sunSign)].risingOuterText },
+    { core: "venus", label: "金星", sign: venusSign as ZodiacSign, accent: "text-[#c9bce4]", deep: ASTRO_PROFILE_TEXTS[(venusSign ?? sunSign)].venusLoveText },
   ];
 
   return (
     <>
-      {/* 免費版定位標題 */}
-      <div className="overflow-hidden rounded-[1.5rem] border border-lavender/20 bg-gradient-to-br from-lavender/10 to-midnight/50 shadow-glow backdrop-blur-sm">
-        <div className="h-1 bg-gradient-to-r from-[#d8bd70]/50 via-lavender/50 to-aurora/40" />
-        <div className="p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-moon sm:text-xl">你的四核心星座解析</h2>
-          <p className="mt-2 text-sm leading-7 text-moon/65">
-            免費帶你看太陽、月亮、上升與金星四個核心，了解你的本質、情緒需求、第一印象與感情吸引力。
-          </p>
-        </div>
-      </div>
-
-      {/* 一句話人格總結 */}
-      <div className="overflow-hidden rounded-[1.5rem] border border-white/10 bg-midnight/50 shadow-glow backdrop-blur-sm">
-        <div className="h-1 bg-gradient-to-r from-[#d8bd70]/50 to-lavender/40" />
-        <div className="p-5 sm:p-6">
-          <p className="mb-2 text-xs uppercase tracking-[0.24em] text-[#d8bd70]/70">你的四核心一句話</p>
-          <p className="text-base font-medium leading-8 text-moon/90">{oneLiner}</p>
-        </div>
-      </div>
-
-      {/* 四張免費短解讀卡（太陽 / 月亮 / 上升 / 金星，2×2 手機好讀）*/}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {bodies.map((b) => (
-          <div key={b.label} className="rounded-2xl border border-white/10 bg-midnight/45 p-4 sm:p-5">
-            <p className={`text-sm font-semibold ${b.accent}`}>{b.icon} {b.label}在{b.sign}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {ZODIAC_TRAITS[b.sign].strengths.slice(0, 3).map((k) => (
-                <span key={k} className="rounded-full border border-white/12 bg-white/5 px-2 py-0.5 text-[11px] text-moon/70">{k}</span>
-              ))}
-            </div>
-            <p className="mt-3 text-sm leading-7 text-moon/80">{clampSentences(b.deep, 95)}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* 核心輪廓 */}
-      <div className="overflow-hidden rounded-[1.5rem] border border-white/10 bg-midnight/50 shadow-glow backdrop-blur-sm">
-        <div className="h-1 bg-gradient-to-r from-lavender/45 via-aurora/35 to-[#c9a0dc]/35" />
-        <div className="p-5 sm:p-6">
-          <p className="mb-3 text-xs uppercase tracking-[0.24em] text-lavender/65">你的核心輪廓</p>
-          <p className="text-sm leading-8 text-moon/85">{buildFreeOutline(result)}</p>
-        </div>
-      </div>
-
-      {/* 給你的免費提醒 */}
-      <div className="rounded-[1.5rem] border border-aurora/20 bg-aurora/[0.06] p-5 sm:p-6">
-        <p className="mb-2 flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-aurora/80">
-          <span aria-hidden="true">🌿</span>給你的免費提醒
+      <section aria-label="四核心星座解析">
+        <h2 className="font-display border-t border-[#c9a86a]/30 pt-6 text-xl font-semibold text-[#f2ead8] sm:text-2xl">
+          你的四核心星座解析
+        </h2>
+        <p className="mt-2 max-w-3xl text-base leading-8 text-[#f2ead8]/84">
+          免費帶你看太陽、月亮、上升與金星四個核心，了解你的本質、情緒需求、第一印象與感情吸引力。
         </p>
-        <p className="text-sm leading-8 text-moon/82">{buildFreeReminder(result)}</p>
-      </div>
+        <p className="mt-4 border-l-2 border-[#c9a86a]/60 pl-4">
+          <span className="block text-sm font-semibold tracking-[0.14em] text-[#dcc08d]">你的四核心一句話</span>
+          <span className="mt-1 block max-w-3xl text-lg font-medium leading-9 text-[#f2ead8]">{oneLiner}</span>
+        </p>
+
+        {/* 四個核心區塊：細線分隔，桌機四欄、手機兩欄 */}
+        <div className="mt-7 grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+          {bodies.map((b) => (
+            <article key={b.label} className="min-w-0 border-t border-[#c9a86a]/35 pt-4">
+              <h3 className={`font-display flex items-center gap-2 text-lg font-semibold ${b.accent}`}>
+                <CoreGlyph core={b.core} className="h-6 w-6 shrink-0" />
+                {b.label}在{b.sign}
+              </h3>
+              <p className="mt-2 text-base leading-7 text-[#c9bce4]">
+                {ZODIAC_TRAITS[b.sign].strengths.slice(0, 3).join("・")}
+              </p>
+              <p className="mt-2 text-base leading-8 text-[#f2ead8]/86">{clampSentences(b.deep, 95)}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-8 border-t border-[#c9a86a]/30 pt-6 md:grid-cols-2 md:gap-12">
+        <div className="min-w-0">
+          <h3 className="font-display text-lg font-semibold text-[#f2ead8]">你的核心輪廓</h3>
+          <p className="mt-2 text-base leading-8 text-[#f2ead8]/86">{buildFreeOutline(result)}</p>
+        </div>
+        <div className="min-w-0">
+          <h3 className="font-display text-lg font-semibold text-[#dcc08d]">給你的免費提醒</h3>
+          <p className="mt-2 text-base leading-8 text-[#f2ead8]/86">{buildFreeReminder(result)}</p>
+        </div>
+      </section>
     </>
   );
 }
@@ -1716,18 +1733,16 @@ function FreeResultSections({ result }: { result: CalcResult }) {
 /** 「解鎖後還會看見」短預告卡（2～3 張，只露一句預告，不放整段模糊）*/
 function UnlockPreviewCards() {
   const previews = [
-    { icon: "❤️", title: "你的感情模式", teaser: "解鎖後會看見：你在關係中真正需要的安全感，以及為什麼有些互動會讓你特別在意。" },
-    { icon: "🌗", title: "你的內在拉扯", teaser: "解鎖後會看見：你想表現的樣子和真正需要的之間，差距在哪、壓力大時會怎麼變。" },
-    { icon: "🧩", title: "你的人際盲點", teaser: "解鎖後會看見：你在關係裡容易卡住的地方，以及如何不再反覆委屈自己。" },
+    { title: "你的感情模式", teaser: "解鎖後會看見：你在關係中真正需要的安全感，以及為什麼有些互動會讓你特別在意。" },
+    { title: "你的內在拉扯", teaser: "解鎖後會看見：你想表現的樣子和真正需要的之間，差距在哪、壓力大時會怎麼變。" },
+    { title: "你的人際盲點", teaser: "解鎖後會看見：你在關係裡容易卡住的地方，以及如何不再反覆委屈自己。" },
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid gap-x-6 gap-y-5 sm:grid-cols-3">
       {previews.map((p) => (
-        <div key={p.title} className="rounded-2xl border border-[#d8bd70]/20 bg-midnight/40 p-4">
-          <p className="flex items-center gap-2 text-sm font-semibold text-moon/85">
-            <span aria-hidden="true">{p.icon}</span>{p.title}
-          </p>
-          <p className="mt-2 text-xs leading-6 text-moon/55">{p.teaser}</p>
+        <div key={p.title} className="border-t border-[#c9a86a]/30 pt-3">
+          <p className="font-display text-base font-semibold text-[#f2ead8]">{p.title}</p>
+          <p className="mt-1 text-base leading-7 text-[#f2ead8]/80">{p.teaser}</p>
         </div>
       ))}
     </div>
@@ -1865,39 +1880,37 @@ function UnlockGate({
   const isChecking = unlockState === "checking";
 
   return (
-    <div className="space-y-4">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       {/* Blurred preview of paid sections */}
-      <div className="relative overflow-hidden rounded-[1.5rem] border border-white/10">
+      <div className="relative overflow-hidden rounded-md border border-[#c9a86a]/25 lg:col-span-2">
         <div className="pointer-events-none select-none blur-sm" aria-hidden="true">
-          <div className="bg-midnight/50 p-5 sm:p-6">
-            <p className="mb-3 text-xs uppercase tracking-[0.24em] text-moon/50">✦ 完整星盤人格解析</p>
-            <p className="text-sm leading-7 text-moon/60 line-clamp-2">
+          <div className="bg-[#121830] p-5 sm:p-6">
+            <p className="mb-3 text-sm tracking-[0.14em] text-[#f2ead8]/82">✦ 完整星盤人格解析</p>
+            <p className="text-base leading-7 text-[#f2ead8]/82 line-clamp-2">
               {isChecking ? "正在整理完整訊息，請稍候..." : ASTRO_PROFILE_TEXTS[result.sunSign].overallSummary}
             </p>
           </div>
         </div>
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-gradient-to-b from-midnight/20 to-midnight/80 px-4 text-center">
-          <p className="text-sm font-semibold text-moon/80">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-[#0d1226]/72 px-4 text-center">
+          <p className="text-sm font-semibold text-[#f2ead8]/82">
             {isChecking ? "正在整理完整訊息，請稍候..." : "解鎖後可查看完整星盤人格解析"}
           </p>
           {!isChecking && (
-            <p className="text-xs leading-6 text-moon/55">包含感情模式、人際互動、事業傾向與專屬宇宙提醒。</p>
+            <p className="text-base leading-7 text-[#f2ead8]/82">包含感情模式、人際互動、事業傾向與專屬宇宙提醒。</p>
           )}
         </div>
       </div>
 
       {/* Unlock CTA card */}
-      <div className="overflow-hidden rounded-[1.5rem] border border-[#d8bd70]/30 bg-midnight/60 backdrop-blur-sm">
-        <div className="h-1 bg-gradient-to-r from-[#d8bd70]/60 via-lavender/50 to-aurora/40" />
-        <div className="p-5 sm:p-6">
-          <p className="mb-1 text-xs uppercase tracking-[0.24em] text-[#d8bd70]/70">解鎖完整星盤人格解析</p>
-          <h3 className="mt-1 text-xl font-semibold text-moon">解鎖完整星盤人格解析</h3>
-          <p className="mt-3 text-sm leading-7 text-moon/62">
+      <div className={`border-t-2 border-[#c9a86a]/60 bg-[#121830] ${isChecking ? "lg:col-span-2" : ""}`}>
+        <div className="p-5 sm:p-7">
+          <h3 className="font-display text-2xl font-semibold text-[#f2ead8]">解鎖完整星盤人格解析</h3>
+          <p className="mt-3 text-base leading-7 text-[#f2ead8]/82">
             不是一般星座運勢，而是依照你的太陽、月亮、上升、金星與完整星盤資料，生成專屬於你的個人化解析，包含人格核心、情緒需求、感情模式、人際互動、事業傾向與人生提醒。
           </p>
-          <p className="mt-3 text-2xl font-bold text-moon">NT$149</p>
-          <p className="mt-4 text-sm font-semibold text-moon/74">解鎖後可查看：</p>
-          <div className="mt-4 space-y-2">
+          <p className="mt-3 text-2xl font-bold text-[#f2ead8]">NT$149</p>
+          <p className="mt-4 text-sm font-semibold text-[#f2ead8]/82">解鎖後可查看：</p>
+          <div className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
             {[
               "太陽、月亮、上升、金星完整交叉解析",
               "水星、火星、木星、土星等行星延伸解析",
@@ -1909,8 +1922,8 @@ function UnlockGate({
               "傳送到 LINE 官方帳號",
               "寄送 Email 保存",
             ].map((item) => (
-              <div key={item} className="flex items-center gap-2 text-sm text-moon/70">
-                <span className="shrink-0 text-[#d8bd70]">✓</span>
+              <div key={item} className="flex items-start gap-2 text-base leading-7 text-[#f2ead8]/86">
+                <span className="shrink-0 text-[#dcc08d]">✓</span>
                 {item}
               </div>
             ))}
@@ -1918,7 +1931,7 @@ function UnlockGate({
 
           {/* Optional email for receipt */}
           <div className="mt-5">
-            <label className="mb-2 block text-xs text-moon/50">
+            <label className="mb-2 block text-sm text-[#f2ead8]/82">
               Email（選填，付款後可寄送解析）
             </label>
             <input
@@ -1926,7 +1939,7 @@ function UnlockGate({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="your@email.com"
-              className="w-full rounded-xl border border-white/14 bg-[#0a1028] px-4 py-2.5 text-sm text-moon outline-none transition focus:border-lavender/60 focus:ring-2 focus:ring-lavender/20"
+              className="field-input"
             />
           </div>
 
@@ -1936,19 +1949,19 @@ function UnlockGate({
             disabled={loading}
           />
           {!arePaidConsentsAccepted(paymentConsents) && (
-            <p className="mt-2 text-[11px] leading-5 text-moon/40">
+            <p className="mt-2 text-sm leading-5 text-[#f2ead8]/82">
               請先確認年齡、付款授權與數位內容提供規則後，再前往付款。
             </p>
           )}
 
           {unlockError && (
-            <p className="mt-3 rounded-xl border border-red-400/30 bg-red-400/10 px-3 py-2 text-xs text-red-300">
+            <p className="mt-3 rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-300">
               {unlockError}
             </p>
           )}
 
           {isChecking ? (
-            <div className="mt-5 flex items-center justify-center gap-2 py-3 text-sm text-moon/60">
+            <div className="mt-5 flex items-center justify-center gap-2 py-3 text-sm text-[#f2ead8]/82">
               <span className="animate-pulse">✦</span>
               確認付款中，請稍候…
               <span className="animate-pulse">✦</span>
@@ -1957,27 +1970,26 @@ function UnlockGate({
             <button
               onClick={handleUnlock}
               disabled={loading || !arePaidConsentsAccepted(paymentConsents)}
-              className="mt-5 w-full rounded-full py-3.5 text-base font-semibold text-midnight transition hover:brightness-105 active:scale-[0.98] disabled:opacity-60"
-              style={{ background: "linear-gradient(135deg, #d8bd70 0%, #b89adf 60%, #d8bd70 100%)" }}
+              className="btn-primary mt-5 w-full text-base disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "處理中…" : "解鎖完整星盤人格解析 NT$149"}
             </button>
           )}
 
           {isAdmin && !isChecking && (
-            <div className="mt-4 border-t border-white/10 pt-4">
-              <p className="mb-2 text-[10px] uppercase tracking-widest text-moon/30">管理員專用</p>
+            <div className="mt-4 border-t border-[#c9a86a]/25 pt-4">
+              <p className="mb-2 text-sm uppercase tracking-widest text-[#f2ead8]/82">管理員專用</p>
               <button
                 onClick={() => {
                   setAdminTestMsg("已啟用管理員測試解鎖，現在可以測試完整解析、限動圖、LINE 與 EMAIL。");
                   onAdminTestUnlock();
                 }}
-                className="w-full rounded-full border border-white/20 bg-white/5 py-2.5 text-sm font-medium text-moon/50 transition hover:bg-white/10 hover:text-moon/70 active:scale-[0.98]"
+                className="w-full rounded-md border border-[#c9a86a]/25 bg-[#151b36] min-h-[48px] px-4 py-2.5 text-base font-medium text-[#f2ead8]/82 transition hover:bg-[#151b36] hover:text-[#f2ead8]/82 active:scale-[0.98]"
               >
                 管理員測試解鎖
               </button>
               {adminTestMsg && (
-                <p className="mt-2 text-xs text-moon/50">{adminTestMsg}</p>
+                <p className="mt-2 text-sm text-[#f2ead8]/82">{adminTestMsg}</p>
               )}
             </div>
           )}
@@ -1986,15 +1998,15 @@ function UnlockGate({
 
       {/* 補發序號兌換 */}
       {!isChecking && (
-        <div className="overflow-hidden rounded-[1.5rem] border border-white/8 bg-midnight/30 backdrop-blur-sm">
+        <div className="border-t border-[#c9a86a]/40 bg-[#121830]">
           <div className="p-5 sm:p-6">
             <button
               type="button"
               onClick={() => { setShowReissue((v) => !v); setReissueError(""); }}
-              className="flex w-full items-center justify-between text-sm text-moon/45 transition hover:text-moon/65"
+              className="flex min-h-[48px] w-full items-center justify-between text-base font-semibold text-[#f2ead8] transition hover:text-[#dcc08d]"
             >
               <span>已有補發序號？點此兌換</span>
-              <span className={`text-xs transition-transform ${showReissue ? "rotate-180" : ""}`}>▼</span>
+              <span className={`text-sm transition-transform ${showReissue ? "rotate-180" : ""}`}>▼</span>
             </button>
             {showReissue && (
               <div className="mt-4 space-y-3">
@@ -2004,17 +2016,17 @@ function UnlockGate({
                   onChange={(e) => setReissueCode(e.target.value.toUpperCase())}
                   placeholder="AP-XXXXXXXX"
                   maxLength={11}
-                  className="w-full rounded-xl border border-white/14 bg-[#0a1028] px-4 py-2.5 font-mono text-sm text-moon outline-none transition focus:border-lavender/60 focus:ring-2 focus:ring-lavender/20 placeholder:text-moon/25"
+                  className="field-input font-mono tracking-[0.14em]"
                 />
                 {reissueError && (
-                  <p className="rounded-xl border border-red-400/30 bg-red-400/10 px-3 py-2 text-xs text-red-300">
+                  <p className="rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-300">
                     {reissueError}
                   </p>
                 )}
                 <button
                   onClick={() => void handleReissueUnlock()}
                   disabled={reissueLoading}
-                  className="w-full rounded-full border border-[#d8bd70]/40 bg-[#d8bd70]/10 py-3 text-sm font-semibold text-[#d8bd70] transition hover:bg-[#d8bd70]/20 active:scale-[0.98] disabled:opacity-60"
+                  className="w-full rounded-md border border-[#c9a86a]/40 bg-[#151b36] min-h-[52px] px-4 py-3 text-base font-semibold text-[#dcc08d] transition hover:bg-[#151b36] active:scale-[0.98] disabled:opacity-60"
                 >
                   {reissueLoading ? "驗證中…" : "兌換序號解鎖"}
                 </button>
@@ -2254,24 +2266,23 @@ function PostUnlockActions({
   };
 
   return (
-    <div className="overflow-hidden rounded-[1.5rem] border border-[#d8bd70]/20 bg-midnight/40 backdrop-blur-sm">
-      <div className="h-px bg-gradient-to-r from-[#d8bd70]/40 via-lavender/30 to-aurora/30" />
+    <div className="overflow-hidden rounded-md border border-[#c9a86a]/20 bg-[#121830]">
       <div className="p-5 sm:p-6">
-        <p className="mb-4 text-xs uppercase tracking-[0.24em] text-[#d8bd70]/60">保存與分享</p>
+        <h2 className="font-display mb-4 text-xl font-semibold text-[#f2ead8]">保存與分享</h2>
 
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-5 md:grid-cols-3">
           {/* Download image */}
           <div>
             <button
               onClick={handleDownloadImage}
               disabled={dlLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-[#d8bd70]/40 bg-[#d8bd70]/10 py-3 text-sm font-semibold text-[#d8bd70] transition hover:bg-[#d8bd70]/20 active:scale-[0.98] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-md border border-[#c9a86a]/40 bg-[#151b36] min-h-[52px] px-4 py-3 text-base font-semibold text-[#dcc08d] transition hover:bg-[#151b36] active:scale-[0.98] disabled:opacity-60"
             >
               {dlLoading ? "產生中…" : "↓ 下載限動圖"}
             </button>
-            <p className="mt-1.5 text-center text-[11px] leading-5 text-moon/40">精簡版 ｜ 適合分享，不含完整報告</p>
+            <p className="mt-1.5 text-center text-sm leading-5 text-[#f2ead8]/82">精簡版 ｜ 適合分享，不含完整報告</p>
           </div>
-          {dlError && <p className="text-xs text-red-300">{dlError}</p>}
+          {dlError && <p className="text-sm text-red-300">{dlError}</p>}
 
           {/* Send to LINE – claim-code flow */}
           {!lineClaimCode ? (
@@ -2280,56 +2291,56 @@ function PostUnlockActions({
                 <button
                   onClick={() => void handleGenerateLineClaim()}
                   disabled={lineLoading}
-                  className="flex w-full items-center justify-center gap-2 rounded-full border border-[#06C755]/40 bg-[#06C755]/10 py-3 text-sm font-semibold text-[#06C755] transition hover:bg-[#06C755]/20 active:scale-[0.98] disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-md border border-[#06C755]/40 bg-[#06C755]/10 min-h-[52px] px-4 py-3 text-base font-semibold text-[#06C755] transition hover:bg-[#06C755]/20 active:scale-[0.98] disabled:opacity-60"
                 >
                   {lineLoading ? "產生查詢碼中…" : "傳送到 LINE 官方帳號"}
                 </button>
-                <p className="mt-1.5 text-center text-[11px] leading-5 text-moon/40">精簡版 ｜ 傳送摘要與查詢碼</p>
+                <p className="mt-1.5 text-center text-sm leading-5 text-[#f2ead8]/82">精簡版 ｜ 傳送摘要與查詢碼</p>
               </div>
               {lineClaimError && (
-                <p className="text-xs text-red-300">{lineClaimError}</p>
+                <p className="text-sm text-red-300">{lineClaimError}</p>
               )}
             </>
           ) : (
-            <div className="space-y-3 rounded-xl border border-[#06C755]/20 bg-[#06C755]/5 p-4">
-              <p className="text-xs text-moon/55">
+            <div className="space-y-3 rounded-md border border-[#06C755]/20 bg-[#06C755]/5 p-4">
+              <p className="text-sm text-[#f2ead8]/82">
                 你的四核心星座查詢碼：
               </p>
               <p className="text-center font-mono text-lg font-bold tracking-widest text-[#06C755]">
                 {lineClaimCode}
               </p>
-              <p className="text-xs leading-5 text-moon/50">
+              <p className="text-sm leading-5 text-[#f2ead8]/82">
                 請到 LINE 官方帳號輸入這組代碼，即可取得你的完整星盤人格解析。代碼 1 小時內有效。
               </p>
               <div className="flex gap-2">
                 <button
                   onClick={() => void handleCopyLineClaim()}
-                  className="flex-1 rounded-full border border-[#06C755]/40 bg-[#06C755]/15 py-2.5 text-sm font-semibold text-[#06C755] transition hover:bg-[#06C755]/25 active:scale-[0.98]"
+                  className="flex-1 rounded-md border border-[#06C755]/40 bg-[#06C755]/15 min-h-[48px] px-4 py-2.5 text-base font-semibold text-[#06C755] transition hover:bg-[#06C755]/25 active:scale-[0.98]"
                 >
                   {lineClaimCopied ? "已複製！" : "複製代碼"}
                 </button>
                 <button
                   type="button"
                   onClick={handleOpenLineApp}
-                  className="flex-1 rounded-full border border-[#06C755]/40 bg-[#06C755]/10 py-2.5 text-center text-sm font-semibold text-[#06C755] transition hover:bg-[#06C755]/20 active:scale-[0.98]"
+                  className="flex min-h-[48px] flex-1 items-center justify-center rounded-md border border-[#06C755]/40 bg-[#06C755]/10 px-4 py-2.5 text-center text-base font-semibold text-[#06C755] transition hover:bg-[#06C755]/20 active:scale-[0.98]"
                 >
                   開啟 LINE 官方帳號
                 </button>
               </div>
-              <p className="text-xs text-moon/38">
+              <p className="text-sm text-[#f2ead8]/82">
                 若無法開啟 LINE，請
                 <a
                   href={LINE_OA_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ml-1 underline underline-offset-2 hover:text-moon/60"
+                  className="ml-1 underline underline-offset-2 hover:text-[#f2ead8]/82"
                 >
                   點此前往 @{LINE_OA_ID}
                 </a>
               </p>
               <button
                 onClick={() => { setLineClaimCode(""); setLineClaimError(""); setLineClaimCopied(false); }}
-                className="w-full text-xs text-moon/30 underline underline-offset-2 hover:text-moon/50"
+                className="w-full text-sm text-[#f2ead8]/82 underline underline-offset-2 hover:text-[#f2ead8]/82"
               >
                 重新產生代碼
               </button>
@@ -2341,38 +2352,38 @@ function PostUnlockActions({
             <div>
               <button
                 onClick={() => setShowEmailPanel(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-full border border-lavender/40 bg-lavender/10 py-3 text-sm font-semibold text-lavender transition hover:bg-lavender/20 active:scale-[0.98]"
+                className="flex w-full items-center justify-center gap-2 rounded-md border border-[#c9a86a]/30 bg-[#151b36] min-h-[52px] px-4 py-3 text-base font-semibold text-[#c9bce4] transition hover:bg-[#151b36] active:scale-[0.98]"
               >
                 寄送到 EMAIL
               </button>
-              <p className="mt-1.5 text-center text-[11px] leading-5 text-moon/40">完整版 ｜ 寄送完整報告，建議保存</p>
+              <p className="mt-1.5 text-center text-sm leading-5 text-[#f2ead8]/82">完整版 ｜ 寄送完整報告，建議保存</p>
             </div>
           ) : (
-            <div className="space-y-3 rounded-xl border border-lavender/20 bg-lavender/5 p-4">
+            <div className="space-y-3 rounded-md border border-[#c9a86a]/30 bg-[#151b36] p-4">
               <input
                 type="email"
                 value={emailAddr}
                 onChange={(e) => setEmailAddr(e.target.value)}
                 placeholder="your@email.com"
-                className="w-full rounded-xl border border-white/14 bg-[#0a1028] px-4 py-2.5 text-sm text-moon outline-none transition focus:border-lavender/60 focus:ring-2 focus:ring-lavender/20"
+                className="field-input"
               />
               <div className="flex gap-2">
                 <button
                   onClick={handleSendEmail}
                   disabled={emailLoading}
-                  className="flex-1 rounded-full border border-lavender/40 bg-lavender/20 py-2.5 text-sm font-semibold text-lavender transition hover:bg-lavender/30 disabled:opacity-60"
+                  className="flex-1 rounded-md border border-[#c9a86a]/30 bg-[#151b36] min-h-[48px] px-4 py-2.5 text-base font-semibold text-[#c9bce4] transition hover:bg-[#151b36] disabled:opacity-60"
                 >
                   {emailLoading ? "寄送中…" : "寄送 EMAIL"}
                 </button>
                 <button
                   onClick={() => { setShowEmailPanel(false); setEmailMsg(""); }}
-                  className="rounded-full border border-white/14 bg-white/5 px-4 py-2.5 text-sm text-moon/50 transition hover:bg-white/10"
+                  className="min-h-[48px] rounded-md border border-[#c9a86a]/25 bg-[#151b36] px-4 py-2.5 text-base text-[#f2ead8]/86 transition hover:bg-[#151b36]"
                 >
                   取消
                 </button>
               </div>
               {emailMsg && (
-                <p className={`text-xs ${emailMsg.startsWith("✦") ? "text-lavender" : "text-red-300"}`}>
+                <p className={`text-sm ${emailMsg.startsWith("✦") ? "text-[#c9bce4]" : "text-red-300"}`}>
                   {emailMsg}
                 </p>
               )}
@@ -2396,24 +2407,27 @@ function SignRow({
   emptyNote?: string;
   compact?: boolean;
 }) {
+  const core: CoreKey = label.startsWith("太陽")
+    ? "sun"
+    : label.startsWith("月亮")
+      ? "moon"
+      : label.startsWith("上升")
+        ? "rising"
+        : "venus";
   return (
-    <div className={[
-      "flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/4",
-      compact ? "px-4 py-2.5" : "px-4 py-3",
-    ].join(" ")}>
-      <div className="min-w-0">
-        <p className={`font-medium text-moon/70 ${compact ? "text-xs" : "text-sm"}`}>{label}</p>
-        <p className="mt-0.5 text-xs text-moon/35">{sublabel}</p>
-      </div>
-      <div className="shrink-0 text-right">
-        {sign ? (
-          <p className={`font-semibold ${accentColor} ${compact ? "text-sm" : "text-base"}`}>
-            {ZODIAC_SYMBOLS[sign]} {sign}
-          </p>
-        ) : (
-          <p className={`text-moon/30 ${compact ? "text-xs" : "text-sm"}`}>{emptyNote ?? "—"}</p>
-        )}
-      </div>
+    <div className={compact ? "border-t border-[#c9a86a]/30 py-3" : "border-t border-[#c9a86a]/30 pt-3"}>
+      <p className="flex items-center gap-2 text-base text-[#c9bce4]">
+        <CoreGlyph core={core} className={`h-6 w-6 shrink-0 ${accentColor}`} />
+        {label}
+      </p>
+      {sign ? (
+        <p className={`font-display mt-1.5 font-semibold ${accentColor} ${compact ? "text-lg" : "text-2xl"}`}>
+          {ZODIAC_SYMBOLS[sign]} {sign}
+        </p>
+      ) : (
+        <p className="mt-1.5 text-base text-[#f2ead8]/72">{emptyNote ?? "—"}</p>
+      )}
+      <p className="mt-1 text-base leading-7 text-[#f2ead8]/76">{sublabel}</p>
     </div>
   );
 }
@@ -2465,28 +2479,28 @@ function BirthDateSelect({
   return (
     <div className="flex flex-wrap gap-2">
       <BirthDatePartSelect
-        ariaLabel="Birth year"
+        ariaLabel="出生年"
         value={year}
         onChange={(nextYear) => updateDate(nextYear, month, day)}
         placeholder="年"
         options={BIRTH_YEARS}
-        className="min-w-[7.5rem] flex-[1.15]"
+        className="min-w-[6.5rem] flex-[1.15]"
       />
       <BirthDatePartSelect
-        ariaLabel="Birth month"
+        ariaLabel="出生月"
         value={month}
         onChange={(nextMonth) => updateDate(year, nextMonth, day)}
         placeholder="月"
         options={BIRTH_MONTHS}
-        className="min-w-[5.5rem] flex-1"
+        className="min-w-[4.75rem] flex-1"
       />
       <BirthDatePartSelect
-        ariaLabel="Birth day"
+        ariaLabel="出生日"
         value={day}
         onChange={(nextDay) => updateDate(year, month, nextDay)}
         placeholder="日"
         options={dayOptions}
-        className="min-w-[5.5rem] flex-1"
+        className="min-w-[4.75rem] flex-1"
       />
     </div>
   );
@@ -2527,20 +2541,20 @@ function BirthTimeSelect({
   return (
     <div className="flex flex-wrap items-stretch gap-2">
       <BirthDatePartSelect
-        ariaLabel="Birth hour"
+        ariaLabel="出生小時"
         value={hour}
         onChange={(nextHour) => updateTime(nextHour, minute)}
         placeholder="請選擇小時"
         options={BIRTH_HOURS}
-        className="min-w-[8rem] flex-1"
+        className="min-w-[7rem] flex-1"
       />
       <BirthDatePartSelect
-        ariaLabel="Birth minute"
+        ariaLabel="出生分鐘"
         value={minute}
         onChange={(nextMinute) => updateTime(hour, nextMinute)}
         placeholder="請選擇分鐘"
         options={BIRTH_MINUTES}
-        className="min-w-[8rem] flex-1"
+        className="min-w-[7rem] flex-1"
       />
     </div>
   );
@@ -2567,9 +2581,9 @@ function BirthDatePartSelect({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={[
-        "min-h-[3rem] rounded-xl border border-white/14 bg-[#0a1028] px-3 py-3 text-sm text-moon outline-none transition",
-        "focus:border-lavender/60 focus:ring-2 focus:ring-lavender/20",
-        value ? "text-moon" : "text-moon/40",
+        "min-h-[52px] rounded-md border border-[#c9a86a]/45 bg-[#0d1226] px-3 py-3 text-base outline-none transition",
+        "focus:border-[#dcc08d] focus:ring-2 focus:ring-[#c9a86a]/30",
+        value ? "text-[#f2ead8]" : "text-[#f2ead8]/62",
         className ?? "",
       ].join(" ")}
     >
@@ -2611,16 +2625,16 @@ function CosmicSelect({
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={[
-          "flex w-full items-center justify-between rounded-xl border bg-[#0a1028] px-4 py-3 text-sm transition",
-          open ? "border-lavender/60 ring-2 ring-lavender/20" : "border-white/14 hover:border-white/28",
-          isDefault ? "text-moon/40" : "text-moon",
+          "flex min-h-[52px] w-full items-center justify-between rounded-md border bg-[#0d1226] px-4 py-3 text-base transition",
+          open ? "border-[#dcc08d] ring-2 ring-[#c9a86a]/30" : "border-[#c9a86a]/45 hover:border-[#c9a86a]/70",
+          isDefault ? "text-[#f2ead8]/62" : "text-[#f2ead8]",
         ].join(" ")}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
         <span>{value || placeholder}</span>
         <svg
-          className={`h-4 w-4 shrink-0 text-moon/40 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-[#f2ead8]/82 transition-transform ${open ? "rotate-180" : ""}`}
           viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"
         >
           <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
@@ -2629,7 +2643,7 @@ function CosmicSelect({
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 max-h-60 overflow-y-auto rounded-xl border border-white/14 bg-[#0d1235] py-1 shadow-[0_8px_40px_rgba(0,0,0,0.7)]"
+          className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 max-h-64 overflow-y-auto rounded-md border border-[#c9a86a]/45 bg-[#10162e] py-1 shadow-[0_12px_32px_rgba(3,5,16,0.5)]"
         >
           {options.map((opt) => (
             <li
@@ -2638,8 +2652,8 @@ function CosmicSelect({
               aria-selected={opt === value}
               onClick={() => { onChange(opt); setOpen(false); }}
               className={[
-                "cursor-pointer px-4 py-2.5 text-sm transition",
-                opt === value ? "bg-lavender/20 text-moon" : "text-moon/80 hover:bg-white/8 hover:text-moon",
+                "flex min-h-[44px] cursor-pointer items-center px-4 py-2.5 text-base transition",
+                opt === value ? "bg-[#c3a468] font-semibold text-[#241d33]" : "text-[#f2ead8]/88 hover:bg-[#1a2040] hover:text-[#f2ead8]",
               ].join(" ")}
             >
               {opt}
@@ -2680,16 +2694,16 @@ function ZodiacSelect({
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={[
-          "flex w-full items-center justify-between rounded-xl border bg-[#0a1028] px-4 py-3 text-sm transition",
-          open ? "border-lavender/60 ring-2 ring-lavender/20" : "border-white/14 hover:border-white/28",
-          !value ? "text-moon/40" : "text-moon",
+          "flex min-h-[52px] w-full items-center justify-between rounded-md border bg-[#0d1226] px-4 py-3 text-base transition",
+          open ? "border-[#dcc08d] ring-2 ring-[#c9a86a]/30" : "border-[#c9a86a]/45 hover:border-[#c9a86a]/70",
+          !value ? "text-[#f2ead8]/62" : "text-[#f2ead8]",
         ].join(" ")}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
         <span>{displayLabel}</span>
         <svg
-          className={`h-4 w-4 shrink-0 text-moon/40 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-[#f2ead8]/82 transition-transform ${open ? "rotate-180" : ""}`}
           viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"
         >
           <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
@@ -2698,15 +2712,15 @@ function ZodiacSelect({
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 max-h-60 overflow-y-auto rounded-xl border border-white/14 bg-[#0d1235] py-1 shadow-[0_8px_40px_rgba(0,0,0,0.7)]"
+          className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 max-h-64 overflow-y-auto rounded-md border border-[#c9a86a]/45 bg-[#10162e] py-1 shadow-[0_12px_32px_rgba(3,5,16,0.5)]"
         >
           <li
             role="option"
             aria-selected={value === ""}
             onClick={() => { onChange(""); setOpen(false); }}
             className={[
-              "cursor-pointer px-4 py-2.5 text-sm transition",
-              value === "" ? "bg-lavender/20 text-moon" : "text-moon/50 hover:bg-white/8 hover:text-moon",
+              "flex min-h-[44px] cursor-pointer items-center px-4 py-2.5 text-base transition",
+              value === "" ? "bg-[#151b36] text-[#f2ead8]" : "text-[#f2ead8]/82 hover:bg-[#151b36] hover:text-[#f2ead8]",
             ].join(" ")}
           >
             {placeholder}
@@ -2718,8 +2732,8 @@ function ZodiacSelect({
               aria-selected={sign === value}
               onClick={() => { onChange(sign); setOpen(false); }}
               className={[
-                "cursor-pointer px-4 py-2.5 text-sm transition",
-                sign === value ? "bg-lavender/20 text-moon" : "text-moon/80 hover:bg-white/8 hover:text-moon",
+                "flex min-h-[44px] cursor-pointer items-center px-4 py-2.5 text-base transition",
+                sign === value ? "bg-[#c3a468] font-semibold text-[#241d33]" : "text-[#f2ead8]/88 hover:bg-[#1a2040] hover:text-[#f2ead8]",
               ].join(" ")}
             >
               {ZODIAC_SYMBOLS[sign]} {sign}

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function TarotWorkPage() {
   return (
     <TopicLandingPage
-      eyebrow="WORK TAROT"
+      eyebrow="工作主題"
       title="工作塔羅抽牌"
       intro="工作上的煩惱常常不是不夠努力，而是一時看不清方向。工作塔羅抽牌讓你針對職場上的問題免費抽一張牌，從牌面重新整理眼前的選擇與心情。"
       sections={[
@@ -28,9 +28,12 @@ export default function TarotWorkPage() {
           body: "你會看到針對問題的一句話結論、牌面重點，以及最近幾天可以試著怎麼做的方向建議。內容著重在幫你照顧自己的節奏與心態，而不是保證升遷或特定結果。",
         },
       ]}
-      ctaHref="/tarot?spread=single"
-      ctaLabel="免費抽一張工作塔羅 ✨"
+      ctaHref="/tarot?spread=single&topic=work"
+      ctaLabel="免費抽一張工作塔羅"
       note="內容僅供娛樂與自我探索參考，不代表保證結果，也不構成職涯、法律或其他專業建議。"
+      imageSrc="/images/brand/topic-work.webp"
+      imageAlt="手繪插畫：星夜下為工作方向抽牌的占卜桌"
+      ruleNote="每日免費抽牌一次（台灣時間午夜重置），先看牌面與基礎解讀；完整解讀 NT$49，付款後自動解鎖。"
       relatedLinks={[
         { href: "/tarot/three-card", label: "三張牌占卜" },
         { href: "/tarot/money", label: "財運塔羅抽牌" },

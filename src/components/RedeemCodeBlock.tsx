@@ -59,19 +59,19 @@ export default function RedeemCodeBlock({ resultId, onUnlocked }: Props) {
 
   if (success) {
     return (
-      <div className="mt-6 rounded-2xl border border-aurora/30 bg-aurora/8 p-5">
-        <p className="text-sm font-medium text-aurora">✓ {success}</p>
+      <div className="state-success mt-6" role="status">
+        <p className="font-medium">✓ {success}</p>
       </div>
     );
   }
 
   return (
-    <div className="mt-6 rounded-2xl border border-lavender/20 bg-midnight/50 p-5 sm:p-6">
-      <p className="text-sm font-semibold tracking-[0.14em] text-moon">
+    <div className="glass-panel mt-6 rounded-md p-5 sm:p-6">
+      <p className="font-display text-base font-semibold tracking-[0.08em] text-[#f2ead8]">
         已有宇宙通行碼？
       </p>
-      <p className="mt-1.5 text-sm leading-7 text-moon/60">
-        輸入通行碼即可解鎖完整版，每次解鎖會扣除 1 次。
+      <p className="mt-1.5 text-base leading-8 text-[#f2ead8]/80">
+        已購買次數方案時，輸入宇宙通行碼即可解鎖本次完整／深度解讀，每成功解鎖一次扣除 1 次。免費摘要不扣次數；若你剛完成單次付款，系統會自動解鎖，不必再輸入通行碼，這裡是備援方式。
       </p>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -85,22 +85,26 @@ export default function RedeemCodeBlock({ resultId, onUnlocked }: Props) {
           onKeyDown={(e) => e.key === "Enter" && !loading && handleRedeem()}
           placeholder="請輸入你的宇宙通行碼"
           maxLength={12}
-          className="w-full rounded-xl border border-white/14 bg-white/6 px-4 py-3 font-mono text-sm tracking-[0.12em] text-moon placeholder-moon/30 outline-none transition focus:border-lavender/50 focus:bg-white/8 sm:flex-1"
+          className="field-input font-mono tracking-[0.12em] sm:flex-1"
           disabled={loading}
           aria-label="宇宙通行碼"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          aria-invalid={Boolean(error)}
         />
         <button
           onClick={handleRedeem}
           disabled={loading || !code.trim()}
-          className="w-full rounded-xl bg-lavender px-5 py-3 text-sm font-medium text-midnight transition hover:bg-lavender/90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:whitespace-nowrap"
+          className="btn-primary w-full sm:w-auto sm:whitespace-nowrap"
         >
-          {loading ? "正在為你撰寫專屬解讀…" : "使用通行碼解鎖完整版"}
+          {loading ? "正在撰寫完整解讀，請稍候…" : "使用通行碼解鎖完整版"}
         </button>
       </div>
 
       {error && (
-        <p className="mt-3 text-sm text-red-300/90" role="alert">
-          ✕ {error}
+        <p className="state-error mt-3" role="alert">
+          {error}。請確認通行碼是否正確、是否仍有剩餘次數，或稍後再試；失敗不會扣除次數。
         </p>
       )}
     </div>

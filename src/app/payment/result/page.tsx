@@ -6,9 +6,8 @@ export default function PaymentResultPage() {
     <Suspense
       fallback={
         <div className="flex min-h-[60vh] items-center justify-center">
-          <div className="text-center">
-            <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-lavender/30 border-t-lavender" />
-            <p className="text-sm text-moon/55">付款結果確認中...</p>
+          <div className="state-loading" role="status">
+            <span className="spinner" /> 付款結果確認中，請稍候…
           </div>
         </div>
       }

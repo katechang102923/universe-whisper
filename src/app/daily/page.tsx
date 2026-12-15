@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
 import { PageNavActions } from "@/components/PageNavActions";
 import { DailyFortuneClient } from "./DailyFortuneClient";
+import "./brand-scope.css";
 
 export const metadata: Metadata = {
   title: "今日星座運勢",
@@ -14,15 +15,14 @@ export const metadata: Metadata = {
 };
 
 /**
- * DailyFortuneClient owns all layout (title + selector on left,
- * fortune detail on right). This server component just provides the
- * AppShell wrapper and the max-width section.
+ * DailyFortuneClient owns all layout (title, 12-sign grid, fortune detail).
+ * This server component just provides the AppShell wrapper and section.
  */
 export default function DailyPage() {
   return (
     <AppShell>
-      <section className="mx-auto w-full max-w-5xl py-8 sm:py-12">
-        <PageNavActions className="mb-6" />
+      <section className="uw-scope mx-auto w-full max-w-[1180px] py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
         <DailyFortuneClient />
       </section>
     </AppShell>

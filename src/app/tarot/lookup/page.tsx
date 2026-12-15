@@ -31,6 +31,7 @@ export default function TarotLookupPage() {
   const [status, setStatus] = useState<LookupStatus>("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [result, setResult] = useState<LookupResult | null>(null);
+  const [showQuestion, setShowQuestion] = useState(false);
 
   async function handleLookup(e: React.FormEvent) {
     e.preventDefault();
@@ -40,6 +41,7 @@ export default function TarotLookupPage() {
     setStatus("loading");
     setErrorMsg("");
     setResult(null);
+    setShowQuestion(false);
 
     try {
       const res = await fetch(`/api/tarot/lookup?code=${encodeURIComponent(trimmed)}`);
@@ -94,24 +96,36 @@ export default function TarotLookupPage() {
     setErrorMsg("");
     setResult(null);
     setCode("");
+    setShowQuestion(false);
   }
 
   return (
     <AppShell>
-      <section className="mx-auto w-full max-w-xl py-8 sm:py-12">
-        <PageNavActions className="mb-6" />
+      <section className="mx-auto w-full max-w-[1120px] py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
 
         {status !== "found" && (
-          <>
-            <p className="text-xs uppercase tracking-[0.32em] text-aurora/80">result lookup</p>
-            <h1 className="mt-3 text-4xl font-semibold text-moon sm:text-5xl">
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-14">
+            <div className="min-w-0">
+            <p className="eyebrow">結果查詢</p>
+            <h1 className="font-display mt-2 text-3xl font-semibold leading-snug text-[#f2ead8] sm:text-[2.75rem]">
               查詢我的塔羅結果
             </h1>
-            <p className="mt-4 text-base leading-8 text-moon/62">
+            <p className="mt-4 max-w-xl text-base leading-8 text-[#f2ead8]/84">
               輸入你剛剛抽牌後取得的驗證碼，1 小時內可查詢本次結果。
             </p>
+            <div className="mt-6 hidden border-l-2 border-[#c9a86a]/50 pl-4 lg:block">
+              <p className="text-base leading-8 text-[#f2ead8]/84">
+                驗證碼顯示在抽牌結果頁（格式：UW-XXXXXXX），1 小時內有效。
+                也可以直接將驗證碼傳到 LINE 官方帳號{" "}
+                <span className="font-semibold text-[#dcc08d]">@453gfmok</span>{" "}
+                查詢結果。
+              </p>
+            </div>
+            </div>
+            <div className="min-w-0">
 
-            <form onSubmit={(e) => void handleLookup(e)} className="mt-8">
+            <form onSubmit={(e) => void handleLookup(e)} className="border-t-2 border-[#c9a86a]/60 bg-[#121830] p-5 sm:p-6">
               <label htmlFor="lookup-code" className="sr-only">驗證碼</label>
               <input
                 id="lookup-code"
@@ -122,7 +136,7 @@ export default function TarotLookupPage() {
                   if (status !== "idle") setStatus("idle");
                 }}
                 placeholder="輸入 1 小時內的驗證碼（例如：UW-AB3DEFG）"
-                className="w-full rounded-3xl border border-white/12 bg-midnight/58 px-5 py-4 text-lg tracking-wider text-moon outline-none transition placeholder:text-moon/35 focus:border-lavender"
+                className="field-input font-mono text-lg tracking-wider"
                 autoComplete="off"
                 autoCapitalize="characters"
                 spellCheck={false}
@@ -131,23 +145,17 @@ export default function TarotLookupPage() {
               <button
                 type="submit"
                 disabled={status === "loading" || !code.trim()}
-                className="mt-4 w-full rounded-full bg-moon px-6 py-3 font-medium text-midnight shadow-[0_0_24px_rgba(247,241,223,0.28)] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn-primary mt-4 w-full"
               >
-                {status === "loading" ? "查詢中..." : "查看結果"}
+                {status === "loading" ? "查詢中…" : "查看結果"}
               </button>
             </form>
 
             {/* 過期 */}
             {status === "expired" && (
-              <div className="mt-6 rounded-2xl border border-[#ffb4b4]/30 bg-[#ffb4b4]/5 px-5 py-4">
-                <p className="text-sm leading-7 text-[#ffb4b4]">
-                  驗證碼已過期，請重新抽牌。
-                </p>
-                <button
-                  type="button"
-                  onClick={reset}
-                  className="mt-2 text-sm text-moon/50 underline underline-offset-2 hover:text-moon/80"
-                >
+              <div className="state-error mt-6" role="alert">
+                <p>驗證碼已過期（有效時間為抽牌後 1 小時），請重新抽牌。</p>
+                <button type="button" onClick={reset} className="btn-secondary btn-sm mt-3">
                   重新輸入
                 </button>
               </div>
@@ -155,23 +163,23 @@ export default function TarotLookupPage() {
 
             {/* 找不到 / 錯誤 */}
             {(status === "not_found" || status === "error") && errorMsg ? (
-              <div className="mt-6 rounded-2xl border border-[#ffb4b4]/30 bg-[#ffb4b4]/5 px-5 py-4">
-                <p className="text-sm leading-7 text-[#ffb4b4]">{errorMsg}</p>
+              <div className="state-error mt-6" role="alert">
+                <p>{errorMsg}</p>
                 <button
                   type="button"
                   onClick={() => { setStatus("idle"); setErrorMsg(""); }}
-                  className="mt-2 text-sm text-moon/50 underline underline-offset-2 hover:text-moon/80"
+                  className="btn-secondary btn-sm mt-3"
                 >
                   重新輸入
                 </button>
               </div>
             ) : null}
 
-            <div className="mt-8 rounded-2xl border border-white/8 bg-white/[0.03] px-5 py-4">
-              <p className="text-sm leading-7 text-moon/52">
+            <div className="mt-6 border-l-2 border-[#c9a86a]/50 pl-4 lg:hidden">
+              <p className="text-base leading-8 text-[#f2ead8]/80">
                 驗證碼顯示在抽牌結果頁（格式：UW-XXXXXXX），1 小時內有效。
                 也可以直接將驗證碼傳到 LINE 官方帳號{" "}
-                <span className="text-moon/70">@453gfmok</span>{" "}
+                <span className="font-semibold text-[#dcc08d]">@453gfmok</span>{" "}
                 查詢結果。
               </p>
             </div>
@@ -179,48 +187,59 @@ export default function TarotLookupPage() {
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 href="/tarot"
-                className="rounded-full border border-white/12 px-5 py-3 text-sm text-moon/70 transition hover:bg-white/8"
+                className="btn-secondary"
               >
                 重新抽牌
               </Link>
             </div>
-          </>
+            </div>
+          </div>
         )}
 
         {/* 查詢結果 */}
         {status === "found" && result && (
-          <div className="space-y-6">
+          <div className="mx-auto max-w-[880px] space-y-6">
             <div>
-              <p className="text-xs uppercase tracking-[0.32em] text-aurora/80">查詢結果</p>
-              <h1 className="mt-2 text-3xl font-semibold text-moon sm:text-4xl">你的塔羅結果</h1>
+              <p className="eyebrow">查詢結果</p>
+              <h1 className="font-display mt-2 text-3xl font-semibold text-[#f2ead8] sm:text-4xl">你的塔羅結果</h1>
             </div>
 
             {/* 問題 */}
             {result.question && (
-              <div className="rounded-2xl border border-white/8 bg-white/[0.03] px-5 py-4">
-                <p className="text-xs tracking-[0.18em] text-moon/40 mb-1">你的問題</p>
-                <p className="text-base leading-7 text-moon/80">{result.question}</p>
+              <div className="border-y border-[#c9a86a]/30 px-1 py-2">
+                <button
+                  type="button"
+                  onClick={() => setShowQuestion((v) => !v)}
+                  aria-expanded={showQuestion}
+                  className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left text-sm font-semibold tracking-[0.12em] text-[#dcc08d]"
+                >
+                  <span>你的問題（預設不顯示）</span>
+                  <span aria-hidden="true">{showQuestion ? "收起" : "顯示"}</span>
+                </button>
+                {showQuestion ? (
+                  <p className="share-text mt-2 text-base leading-8 text-[#f2ead8]/85">{result.question}</p>
+                ) : null}
               </div>
             )}
 
             {/* 牌 */}
             {result.cards.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs tracking-[0.18em] text-moon/40">抽到的牌</p>
+                <p className="text-sm font-semibold tracking-[0.12em] text-[#dcc08d]">抽到的牌</p>
                 <div className="flex flex-wrap gap-3">
                   {result.cards.map((card, i) => (
                     <div
                       key={i}
-                      className="rounded-2xl border border-lavender/20 bg-midnight/58 px-4 py-3 text-sm"
+                      className="border-t border-[#c9a86a]/35 px-1 py-3 text-base"
                     >
                       {card.position && (
-                        <p className="text-xs text-moon/40 mb-0.5">{card.position}</p>
+                        <p className="mb-0.5 text-sm text-[#f2ead8]/75">{card.position}</p>
                       )}
-                      <p className="font-semibold text-moon">
+                      <p className="break-words font-semibold text-[#f2ead8]">
                         {card.nameZh || card.name || card.nameEn || "未知"}
                       </p>
                       {card.orientationLabel && (
-                        <p className="text-xs text-lavender/70 mt-0.5">{card.orientationLabel}</p>
+                        <p className="mt-0.5 text-sm text-[#dcc08d]">{card.orientationLabel}</p>
                       )}
                     </div>
                   ))}
@@ -230,30 +249,27 @@ export default function TarotLookupPage() {
 
             {/* 免費摘要 */}
             {result.shortText && (
-              <div className="rounded-2xl border border-white/8 bg-white/[0.04] px-5 py-4">
-                <p className="text-xs tracking-[0.18em] text-moon/40 mb-2">宇宙訊息摘要</p>
-                <p className="text-base leading-8 text-moon/80 whitespace-pre-wrap">{result.shortText}</p>
+              <div className="letter-paper">
+                <p className="letter-eyebrow">宇宙訊息摘要（免費）</p>
+                <p className="letter-body share-text mt-3">{result.shortText}</p>
               </div>
             )}
 
             {/* 完整解讀（只在已解鎖時顯示） */}
             {result.unlocked && result.fullText ? (
-              <div className="cosmic-reading-card rounded-[1.75rem] border border-lavender/20 bg-midnight/58 p-5 shadow-glow sm:p-6">
-                <p className="text-sm tracking-[0.22em] text-lavender/70">完整解讀</p>
-                <h3 className="mt-2 text-2xl font-semibold text-moon">完整宇宙訊息</h3>
-                <div className="mt-4 text-base leading-8 text-moon/80 whitespace-pre-wrap">
+              <div className="letter-paper">
+                <p className="letter-eyebrow">完整／深度解讀</p>
+                <h3 className="letter-title mt-2">完整宇宙訊息</h3>
+                <div className="letter-body share-text mt-4">
                   {result.fullText.replace(/\*\*/g, "")}
                 </div>
               </div>
             ) : !result.unlocked ? (
-              <div className="rounded-2xl border border-[#d8bd70]/20 bg-[#d8bd70]/5 px-5 py-5">
-                <p className="text-sm leading-7 text-moon/70">
-                  本次為免費摘要版，完整解讀需回到抽牌頁分享或解鎖。
+              <div className="border-t border-[#c9a86a]/35 pt-5">
+                <p className="text-base leading-8 text-[#f2ead8]/85">
+                  本次為免費摘要版。完整／深度解讀需回到抽牌結果頁，以單次付款自動解鎖，或輸入已購買的宇宙通行碼解鎖（每解鎖一次扣除 1 次）。
                 </p>
-                <Link
-                  href="/tarot"
-                  className="mt-3 inline-block rounded-full bg-moon px-5 py-2.5 text-sm font-medium text-midnight transition hover:bg-white"
-                >
+                <Link href="/tarot" className="btn-primary mt-4">
                   回到抽牌頁
                 </Link>
               </div>
@@ -263,13 +279,13 @@ export default function TarotLookupPage() {
               <button
                 type="button"
                 onClick={reset}
-                className="rounded-full border border-white/12 px-5 py-3 text-sm text-moon/70 transition hover:bg-white/8"
+                className="btn-secondary"
               >
                 查詢其他驗證碼
               </button>
               <Link
                 href="/tarot"
-                className="rounded-full border border-white/12 px-5 py-3 text-sm text-moon/70 transition hover:bg-white/8"
+                className="btn-secondary"
               >
                 重新抽牌
               </Link>
