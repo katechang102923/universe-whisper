@@ -1,6 +1,7 @@
 "use client";
 
 import { sendGaEvent } from "@/lib/ga";
+import { captureUtmParams, currentAnalyticsUrl } from "@/lib/utm";
 
 /**
  * 漏斗事件（Firestore analytics + GA4 同步）。
@@ -20,7 +21,15 @@ export function trackEvent(
 ) {
   try {
     const path = window.location.pathname;
-    sendGaEvent(eventType, { page_path: path, funnel_source: source });
+    const utm = captureUtmParams();
+    sendGaEvent(eventType, {
+      page_path: path,
+      funnel_source: source,
+      ...(utm.utm_source ? { utm_source: utm.utm_source } : {}),
+      ...(utm.utm_medium ? { utm_medium: utm.utm_medium } : {}),
+      ...(utm.utm_campaign ? { utm_campaign: utm.utm_campaign } : {}),
+      ...(utm.utm_content ? { utm_content: utm.utm_content } : {}),
+    });
     const anonymousId = window.localStorage.getItem("cosmic_anon_id") ?? "";
     let sessionId = "";
     try {
@@ -38,7 +47,9 @@ export function trackEvent(
         source,
         anonymousId,
         sessionId,
-        url: window.location.href.split("?")[0],
+        // 只保留四個 UTM 參數（付款成功/失敗也要能歸因到社群貼文），
+        // 其餘 query（如通行碼）一律移除
+        url: currentAnalyticsUrl(),
         referrer: "",
         userAgent: navigator.userAgent,
       }),

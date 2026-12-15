@@ -21,6 +21,22 @@ import { PAYMENT_ORDERS_COLLECTION } from "@/lib/redeemCodes";
 export type RawBreakdownRow = { label: string; count: number; ratio: string };
 export type RawPaymentRow = { label: string; count: number; ratio: string; revenue: number };
 
+/** UTM 貼文明細：依 utm_source + utm_content（貼文編號）彙整社群導入與漏斗。 */
+export type RawUtmContentRow = {
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+  utmContent: string;
+  visitors: number;
+  sessions: number;
+  pageViews: number;
+  freeDraws: number;
+  astroProfilePageViews: number;
+  paywallClicks: number;
+  checkoutStarts: number;
+  paymentSuccess: number;
+};
+
 export type RawDayMetrics = {
   visitors: number;
   pageViews: number;
@@ -44,6 +60,7 @@ export type RawDayMetrics = {
   sourceStats: RawBreakdownRow[];
   popularFeatureStats: RawBreakdownRow[];
   paymentSourceStats: RawPaymentRow[];
+  utmContentStats: RawUtmContentRow[];
 };
 
 /** 整段查詢區間的診斷數據（給後台「統計診斷」區塊）*/
@@ -71,6 +88,9 @@ type AnalyticsEvent = {
   referrer?: string;
   url?: string;
   utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
+  utmContent?: string | null;
   dateKey?: string;
   isTest?: boolean;
   isAdmin?: boolean;
@@ -149,8 +169,10 @@ function isPublicPath(path: string): boolean {
 
 function sourceFrom(referrer?: string, url?: string, utmSource?: string | null): string {
   const source = (utmSource ?? "").toLowerCase();
-  if (["facebook", "fb", "meta", "fbad", "fbclid"].includes(source)) return "Facebook";
-  if (["instagram", "ig", "igshid"].includes(source)) return "Instagram";
+  // 新規則 utm_source=threads/instagram/facebook；舊格式 threads_20261216_1230 一併相容
+  if (source === "threads" || source.startsWith("threads_")) return "Threads";
+  if (["facebook", "fb", "meta", "fbad", "fbclid"].includes(source) || source.startsWith("facebook_")) return "Facebook";
+  if (["instagram", "ig", "igshid"].includes(source) || source.startsWith("instagram_")) return "Instagram";
   if (source === "line") return "LINE";
   if (source === "google") return "Google";
 
@@ -236,6 +258,86 @@ function buildVisitorSources(events: AnalyticsEvent[]): RawBreakdownRow[] {
   return rowsFromCounts(counts, total, labels);
 }
 
+/**
+ * UTM 貼文明細：只計帶 utm_source 或 utm_content 的事件，
+ * 依 utm_source + utm_medium + utm_campaign + utm_content 分組。
+ * 訪客去重、session 去重；漏斗事件因前端統一附帶 UTM 可直接歸因。
+ */
+export function buildUtmContentStats(
+  events: Array<
+    Pick<
+      AnalyticsEvent,
+      | "eventType"
+      | "sessionId"
+      | "anonymousId"
+      | "lineUserId"
+      | "ipHash"
+      | "path"
+      | "url"
+      | "utmSource"
+      | "utmMedium"
+      | "utmCampaign"
+      | "utmContent"
+      | "isTest"
+    >
+  >,
+): RawUtmContentRow[] {
+  type Acc = Omit<RawUtmContentRow, "visitors" | "sessions"> & {
+    visitorSet: Set<string>;
+    sessionSet: Set<string>;
+  };
+  const groups = new Map<string, Acc>();
+
+  for (const event of events) {
+    const utmSource = (event.utmSource ?? "").trim();
+    const utmContent = (event.utmContent ?? "").trim();
+    if (!utmSource && !utmContent) continue;
+    const utmMedium = (event.utmMedium ?? "").trim();
+    const utmCampaign = (event.utmCampaign ?? "").trim();
+    const key = [utmSource, utmMedium, utmCampaign, utmContent].join("|");
+    const row =
+      groups.get(key) ??
+      ({
+        utmSource,
+        utmMedium,
+        utmCampaign,
+        utmContent,
+        pageViews: 0,
+        freeDraws: 0,
+        astroProfilePageViews: 0,
+        paywallClicks: 0,
+        checkoutStarts: 0,
+        paymentSuccess: 0,
+        visitorSet: new Set<string>(),
+        sessionSet: new Set<string>(),
+      } satisfies Acc);
+    groups.set(key, row);
+
+    const uid = visitorKey(event);
+    if (uid && (event.eventType === "session_start" || event.eventType === "page_view")) {
+      row.visitorSet.add(uid);
+    }
+    if (event.sessionId && event.eventType === "session_start") row.sessionSet.add(event.sessionId);
+    if (event.eventType === "page_view") {
+      row.pageViews += 1;
+      if (featureFromPath(event.path ?? event.url) === "四核心星座") row.astroProfilePageViews += 1;
+    }
+    if (event.eventType === "free_draw") row.freeDraws += 1;
+    if (event.eventType === "paywall_click") row.paywallClicks += 1;
+    if (event.eventType === "checkout_start") row.checkoutStarts += 1;
+    if (event.eventType === "payment_success" && !event.isTest) row.paymentSuccess += 1;
+  }
+
+  return Array.from(groups.values())
+    .map(({ visitorSet, sessionSet, ...row }) => ({
+      ...row,
+      visitors: visitorSet.size,
+      sessions: sessionSet.size,
+    }))
+    .sort((a, b) => b.visitors - a.visitors || b.pageViews - a.pageViews)
+    .slice(0, 50);
+}
+
 function buildFeatureRanking(events: AnalyticsEvent[]): RawBreakdownRow[] {
   const counts = new Map<string, number>();
   let total = 0;
@@ -266,7 +368,7 @@ function emptyDay(): RawDayMetrics {
     astroProfilePageViews: 0, astroProfileFreeSuccess: 0,
     astroProfileAttempts: 0, astroProfilePaidSuccess: 0, astroProfileSuccess: 0, astroProfileRevenue: 0,
     hasRawData: false,
-    sourceStats: [], popularFeatureStats: [], paymentSourceStats: [],
+    sourceStats: [], popularFeatureStats: [], paymentSourceStats: [], utmContentStats: [],
   };
 }
 
@@ -489,6 +591,7 @@ export async function computeRawStats(
     metrics.astroProfilePageViews = astroPageViews;
     metrics.sourceStats = buildVisitorSources(events);
     metrics.popularFeatureStats = buildFeatureRanking(events);
+    metrics.utmContentStats = buildUtmContentStats(events);
 
     const free = freeByDate.get(date) ?? { single: 0, three: 0 };
     metrics.tarotSingleSuccess = free.single;
