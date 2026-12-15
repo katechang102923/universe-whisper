@@ -43,7 +43,7 @@ export default async function TarotPage({
             免費塔羅抽牌，<span className="gold-text">聽宇宙偷偷說</span>
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-8 text-moon/80">
-            每日免費抽牌一次（台灣時間午夜重置），先看牌面與基礎解讀；想看完整解讀時，再決定是否付費解鎖。
+            每日免費抽牌一次（台灣時間午夜重置），先看牌面與基礎解讀；完整解讀 NT$49，抽完再決定是否解鎖。
           </p>
         </header>
 

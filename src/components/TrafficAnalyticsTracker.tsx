@@ -73,6 +73,19 @@ function isFrontendPath(path: string) {
   );
 }
 
+/** 分析用 URL：去掉 query/hash（網址可能帶 ?code= 通行碼等私人參數），只保留 utm_source。 */
+function sanitizedUrl(raw: string) {
+  try {
+    const url = new URL(raw);
+    const utm = url.searchParams.get("utm_source");
+    url.search = utm ? `?utm_source=${encodeURIComponent(utm.slice(0, 64))}` : "";
+    url.hash = "";
+    return url.toString();
+  } catch {
+    return "";
+  }
+}
+
 function throttleWindowMs(eventType: string) {
   if (eventType === "session_heartbeat") return 55000;
   if (eventType === "page_view") return 30000;
@@ -159,7 +172,7 @@ function isPaywallPath(path: string) {
  */
 function isPaywallCtaText(text: string) {
   if (text.includes("使用通行碼") || text.includes("寄送") || text.includes("送出")) return false;
-  if (/(解鎖|看|查看|開啟).{0,4}完整(解讀|星盤|版)/.test(text)) return true;
+  if (/(解鎖|看|查看|開啟).{0,4}完整(解讀|星盤|來信|版)/.test(text)) return true;
   if (text.includes("購買宇宙通行碼")) return true;
   // 通行碼方案按鈕：「宇宙通行碼 單次 49 元 …」等
   if (text.includes("宇宙通行碼") && /(單次|五次|十次)/.test(text)) return true;
@@ -220,8 +233,6 @@ export function TrafficAnalyticsTracker() {
   const sessionIdRef = useRef("");
   const anonymousIdRef = useRef("");
   const currentPathRef = useRef(pathname || "/");
-  const sentPaymentRef = useRef(false);
-  const sentPaymentFailedRef = useRef(false);
 
   useEffect(() => {
     if (!pathname || !isFrontendPath(pathname)) return;
@@ -240,8 +251,8 @@ export function TrafficAnalyticsTracker() {
       sessionId: session.sessionId,
       anonymousId,
       path: pathname,
-      referrer: document.referrer || "",
-      url: window.location.href,
+      referrer: sanitizedUrl(document.referrer || ""),
+      url: sanitizedUrl(window.location.href),
     };
 
     if (isNew) {
@@ -308,8 +319,8 @@ export function TrafficAnalyticsTracker() {
       let legacyEventType = "";
       if (textIncludes(event.target, ["完整版", "完整解讀"])) legacyEventType = "full_reading_click";
       if (textIncludes(event.target, ["Facebook 解鎖", "分享 Facebook"])) legacyEventType = "free_unlock";
-      if (textIncludes(event.target, ["LINE 看我的結果", "LINE 保存", "LINE"])) legacyEventType = "line_save";
-      if (textIncludes(event.target, ["下載限動圖片", "下載分享圖"])) legacyEventType = "share_image_download_click";
+      if (textIncludes(event.target, ["LINE 收藏", "LINE 看我的結果", "LINE 保存", "加入 LINE 好友"])) legacyEventType = "line_save";
+      if (textIncludes(event.target, ["下載限動圖片", "下載分享圖", "下載原圖", "下載今日運勢圖", "分享／儲存圖片"])) legacyEventType = "share_image_download_click";
 
       const eventTypes = classifyFunnelClick(event.target, currentPathRef.current);
       if (legacyEventType && !eventTypes.includes(legacyEventType)) eventTypes.push(legacyEventType);
@@ -391,36 +402,9 @@ export function TrafficAnalyticsTracker() {
     };
   }, []);
 
-  // 付款結果頁：以結果文案偵測成功／失敗（與既有 payment_success 相同方式）。
-  // 失敗畫面標題為「付款未成功」；「付款失敗」一併涵蓋日後文案調整。
-  useEffect(() => {
-    if (pathname !== "/payment/result") return;
-    if (sentPaymentRef.current && sentPaymentFailedRef.current) return;
-    const timer = window.setInterval(() => {
-      if (!sessionIdRef.current || !anonymousIdRef.current) return;
-      const text = document.body.textContent ?? "";
-      if (!sentPaymentRef.current && text.includes("購買成功")) {
-        sentPaymentRef.current = true;
-        sendAnalytics({
-          eventType: "payment_success",
-          sessionId: sessionIdRef.current,
-          anonymousId: anonymousIdRef.current,
-          path: pathname,
-        });
-      }
-      if (!sentPaymentFailedRef.current && (text.includes("付款未成功") || text.includes("付款失敗"))) {
-        sentPaymentFailedRef.current = true;
-        sendAnalytics({
-          eventType: "payment_failed",
-          sessionId: sessionIdRef.current,
-          anonymousId: anonymousIdRef.current,
-          path: pathname,
-        });
-      }
-      if (sentPaymentRef.current || sentPaymentFailedRef.current) window.clearInterval(timer);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [pathname]);
+  // 付款成功／失敗改由付款結果頁與四核心頁依訂單狀態明確送出
+  // （trackEvent payment_success / payment_failed），不再用畫面文案輪詢猜測，
+  // 避免自動跳轉時漏計、也避免與明確事件重複計算。
 
   // 付費牆曝光（paywall_view）：付費牆區塊實際進入畫面才計一次。
   // 候選元素優先序：data-analytics="paywall" 標記 > 塔羅頁 .paywall-card

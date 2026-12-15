@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { readJsonResponse } from "@/lib/readJsonResponse";
+import { trackEvent } from "@/lib/trackEvent";
 
 // ── 型別 ──────────────────────────────────────────────────────────────────────
 
@@ -205,6 +206,16 @@ export default function PaymentResultClient() {
   useEffect(() => {
     if (order.emailSent) queueMicrotask(() => setCodeSaved(true));
   }, [order.emailSent]);
+
+  // 付款結果明確追蹤（依訂單狀態，不靠畫面文案猜測；同一訂單只送一次）
+  const trackedPaymentRef = useRef("");
+  useEffect(() => {
+    if (order.status !== "paid" && order.status !== "failed") return;
+    const key = `${merchantTradeNo}:${order.status}`;
+    if (trackedPaymentRef.current === key) return;
+    trackedPaymentRef.current = key;
+    trackEvent(order.status === "paid" ? "payment_success" : "payment_failed");
+  }, [order.status, merchantTradeNo]);
 
   // 付款成功且是解鎖本次結果：自動回到抽牌頁解鎖生成，不必先保存/輸入通行碼（通行碼僅備援，已寄 Email 備份）
   const autoRedirectedRef = useRef(false);

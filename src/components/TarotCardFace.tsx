@@ -75,7 +75,7 @@ export function TarotCardFace({ card, topic }: { card: TarotCardFaceData; topic:
             alt={`${card.name} 塔羅牌`}
             width={960}
             height={1440}
-            unoptimized
+            // 不用 unoptimized：牌圖原檔約 3MB，交給 Next 依 sizes 壓縮輸出
             priority={false}
             className={`h-full w-full object-contain transition-transform duration-500 ${isReversed ? "rotate-180" : ""}`}
             sizes="(max-width: 768px) 86vw, 420px"
@@ -161,7 +161,7 @@ export function TarotCardFaceCompact({
             alt={`${card.name} 塔羅牌`}
             width={960}
             height={1440}
-            unoptimized
+            // 不用 unoptimized：牌圖原檔約 3MB，交給 Next 依 sizes 壓縮輸出
             priority={false}
             className={`h-full w-full object-contain transition-transform duration-500 ${
               isReversed ? "rotate-180" : ""

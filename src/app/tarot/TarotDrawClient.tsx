@@ -23,6 +23,13 @@ import { PAID_CONSENT_VERSION } from "@/lib/paidConsents";
 import { readJsonResponse } from "@/lib/readJsonResponse";
 import { trackEvent } from "@/lib/trackEvent";
 import { normalizePlainText } from "@/lib/textUtils";
+import {
+  buildFreeSummary as buildFreeSummaryCopy,
+  getFinanceMeaning,
+  getFinanceQuestionKind as getFinanceQuestionKindCopy,
+  getShareTitle as getShareTitleCopy,
+  type FinanceQuestionKind,
+} from "@/lib/readingCopy";
 
 type DrawStatus = "idle" | "drawing" | "selecting" | "revealing" | "revealed";
 type ReadingStatus = "idle" | "loading" | "done" | "error";
@@ -65,9 +72,9 @@ const LINE_OFFICIAL_ACCOUNT_URL = "https://line.me/R/ti/p/%40453gfmok";
 const LINE_ADD_FRIEND_URL = LINE_OFFICIAL_ACCOUNT_URL;
 
 const PASS_PLANS = [
-  { key: "single", label: "宇宙通行碼 單次", price: 49, desc: "原價體驗，可解鎖 1 次" },
-  { key: "five",   label: "宇宙通行碼 五次", price: 220, desc: "小資優惠，平均 44 元，約九折，可解鎖 5 次" },
-  { key: "ten",    label: "宇宙通行碼 十次", price: 350, desc: "限時最划算，平均 35 元，約七折，可解鎖 10 次" },
+  { key: "single", label: "宇宙通行碼 單次", price: 49, desc: "可解鎖 1 次完整解讀" },
+  { key: "five",   label: "宇宙通行碼 五次", price: 220, desc: "平均 44 元，可解鎖 5 次完整解讀" },
+  { key: "ten",    label: "宇宙通行碼 十次", price: 350, desc: "平均 35 元，可解鎖 10 次完整解讀" },
 ] as const;
 
 const modes = [
@@ -127,163 +134,14 @@ function toMeaningTopic(topic: TarotTopicOption) {
   return "love";
 }
 
-// ── 財運專用：問題類型 + 牌組 → 財運 topicMeaning ────────────────────────────
-// 財運不走 work 牌義，依子語境（投資 / 泛投資決策 / 支出付款決策 / 一般財運）與牌組（suit）給不同語境。
-type FinanceQuestionKind = "investment" | "investment_decision" | "expense_decision" | "finance_general";
-
-// 具體市場 / 標的 / 操作（含標的代碼），不含裸「買 / 賣」避免吃到一般購物題
-const FINANCE_INVESTMENT_HINTS = [
-  "台股", "美股", "股票", "ETF", "大盤", "股市", "指數",
-  "0050", "00878", "00940", "00948", "基金", "加密", "比特幣",
-  "買進", "賣出", "進場", "出場", "加碼", "減碼", "停損", "停利",
-  "漲", "跌", "持倉", "波段",
-] as const;
-
-// 泛投資（無具體標的）：投資決策語境，isInvestment 維持 false、不套股市術語
-const FINANCE_INVEST_DECISION_HINTS = [
-  "投資", "理財", "適合投資", "該不該投資", "要不要投資", "可以投資嗎",
-  "現在投資", "投入資金", "資金配置", "風險承受",
-] as const;
-
-// 支出 / 付款決策：值不值得、是否延後、是否分期
-const FINANCE_EXPENSE_HINTS = [
-  "支出", "花費", "花太多", "付款", "大額付款", "這筆錢", "這筆支出",
-  "要不要買", "值不值得買", "要不要先延後", "是否延後", "刷卡", "分期",
-] as const;
-
-const FINANCE_GENERAL_HINTS = [
-  "收入", "存款", "財運", "錢", "現金流",
-] as const;
-
+// ── 財運專用：問題類型偵測與牌義文案在 lib/readingCopy（牌名＋關鍵字＋牌組語境）──
 function getFinanceQuestionKind(question: string): FinanceQuestionKind {
-  const q = question || "";
-  if (FINANCE_INVESTMENT_HINTS.some((k) => q.includes(k))) return "investment";
-  if (FINANCE_INVEST_DECISION_HINTS.some((k) => q.includes(k))) return "investment_decision";
-  if (FINANCE_EXPENSE_HINTS.some((k) => q.includes(k))) return "expense_decision";
-  if (FINANCE_GENERAL_HINTS.some((k) => q.includes(k))) return "finance_general";
-  return "finance_general";
+  return getFinanceQuestionKindCopy(question);
 }
 
-/**
- * 財運 topicMeaning（傳給 /api/tarot-reading 的 cards.topicMeaning）。
- * 投資題：允許風險控管語境，但依牌組變化。
- * 一般財運題：收入／支出／現金流／存款／財務壓力，禁止「進場／加碼／停損／量能／支撐壓力」。
- */
+/** 財運 topicMeaning（傳給 /api/tarot-reading 的 cards.topicMeaning），文案在 lib/readingCopy。 */
 function getFinanceMeaningForPayload(card: TarotCardFaceData, kind: FinanceQuestionKind): string {
-  const up = card.orientation === "upright";
-  if (kind === "investment") {
-    switch (card.suit) {
-      case "pentacles":
-        return up
-          ? "投資語境：錢幣牌偏向實際部位與資金，代表手上的資源有撐住的條件，適合用穩健、可控的方式配置，不必急著重押。"
-          : "投資語境：錢幣牌逆位提醒資金或部位有壓力，先確認自己能承受的最大風險，把部位控制在安心的範圍。";
-      case "wands":
-        return up
-          ? "投資語境：權杖牌帶著向上的動能，市場情緒偏積極，但動能強波動也大，行動前先設好自己的風險上限。"
-          : "投資語境：權杖牌逆位代表動能轉弱或追高過頭，熱度退潮時別逆勢硬撐，先觀察方向再決定加減。";
-      case "cups":
-        return up
-          ? "投資語境：聖杯牌提醒別讓情緒主導買賣，現在心態算穩，但獲利或帳面變化容易牽動情緒，依計畫而非感覺操作。"
-          : "投資語境：聖杯牌逆位指向耐心不足、患得患失，越焦慮越容易做錯決定，先讓情緒回穩再看部位。";
-      case "swords":
-        return up
-          ? "投資語境：寶劍牌偏向理性與資訊，適合用數據和條件重新檢視風險，把判斷建立在事實上而非消息面。"
-          : "投資語境：寶劍牌逆位提醒資訊雜訊多、判斷易失準，別被單一消息帶著走，先把風險想清楚再行動。";
-      case "major":
-        return up
-          ? "投資語境：大牌指向中期趨勢與週期，這比較是看方向的階段，不適合只盯短線一兩天的漲跌。"
-          : "投資語境：大牌逆位代表趨勢還沒站穩、處在週期低點，方向不明時以守為主，等局勢清楚再評估。";
-      default:
-        return up
-          ? "投資語境：牌面偏穩，但仍要控制部位、設好風險上限，依趨勢與量能分批調整，不要一次重押。"
-          : "投資語境：牌面偏弱，方向未明，先降低部位、保留現金，等訊號清楚再考慮重新布局。";
-    }
-  }
-  if (kind === "investment_decision") {
-    // 泛投資決策（無具體標的）：投資決策／風險承受／資金配置／小額／分批／延後，禁止股市術語
-    switch (card.suit) {
-      case "pentacles":
-        return up
-          ? "投資決策：錢幣牌代表你有可動用的本金，條件還算實在，但適合從小額、分批開始，先確認能承受多少波動。"
-          : "投資決策：錢幣牌逆位提醒資金準備還不夠穩，先把緊急預備金留好，這筆投入可考慮縮小或延後。";
-      case "wands":
-        return up
-          ? "投資決策：權杖牌帶著想行動的衝勁，可以小額試試，但先設好願意投入的上限，別被一時熱度推著走。"
-          : "投資決策：權杖牌逆位代表衝動偏高，先把想投的念頭緩一緩，確認是理性判斷再決定。";
-      case "cups":
-        return up
-          ? "投資決策：聖杯牌提醒投資情緒要穩，這筆投入若讓你安心可以考慮，但仍依計畫小額分批。"
-          : "投資決策：聖杯牌逆位指向焦慮或興奮主導決定，先讓情緒回穩，別在不安時做大額投入。";
-      case "swords":
-        return up
-          ? "投資決策：寶劍牌偏理性，適合把預期報酬、風險與資金需求算清楚，再決定投不投、投多少。"
-          : "投資決策：寶劍牌逆位提醒資訊或判斷有盲點，先把風險想清楚，這筆投入別急著拍板。";
-      case "major":
-        return up
-          ? "投資決策：大牌指向長期方向，這是看人生階段與資金配置的題，可以規劃但不必急於一時。"
-          : "投資決策：大牌逆位代表時機未明、處在週期低點，先以延後或小額為宜，等準備更充足再加大。";
-      default:
-        return up
-          ? "投資決策：先確認風險承受與資金配置，從小額或分批開始，準備更充足再加大投入。"
-          : "投資決策：條件還不夠成熟，先以延後或小額試水溫為主，把緊急預備金留好。";
-    }
-  }
-  if (kind === "expense_decision") {
-    // 支出／付款決策：值不值得／是否超出負擔／現金流／延後／分期，禁止投資語氣與股市術語
-    switch (card.suit) {
-      case "pentacles":
-        return up
-          ? "支出決策：錢幣牌看實際負擔，這筆支出若在預算內、不動到存款，可以考慮。"
-          : "支出決策：錢幣牌逆位提醒會壓到現金流或存款，先確認必要性，必要時延後或分期。";
-      case "wands":
-        return up
-          ? "支出決策：權杖牌帶著想買的衝動，先分清是需要還是想要，真的需要再出手。"
-          : "支出決策：權杖牌逆位代表衝動消費偏高，先把這筆花費緩一緩，避免買完就後悔。";
-      case "cups":
-        return up
-          ? "支出決策：聖杯牌指向這筆花費和心情有關，若是真實需求可以買，先別讓情緒做主。"
-          : "支出決策：聖杯牌逆位偏情緒性消費，先看清是不是在補情緒，再決定要不要付。";
-      case "swords":
-        return up
-          ? "支出決策：寶劍牌偏理性，適合把付款條件、能不能分期或退算清楚再決定。"
-          : "支出決策：寶劍牌逆位提醒條款或費用可能沒看清，先確認細節，別急著刷下去。";
-      case "major":
-        return up
-          ? "支出決策：大牌代表這是較重大的支出，看的是長期影響，值得就投，但先想清楚。"
-          : "支出決策：大牌逆位建議這筆大額支出先延後，等預算和時機更穩再決定。";
-      default:
-        return up
-          ? "支出決策：先確認值不值得、是否超出負擔，不影響緊急預備金再決定。"
-          : "支出決策：先確認是否影響現金流，必要時延後或分期，避免單筆壓力過大。";
-    }
-  }
-  // 一般財運題（禁止股市操作術語）
-  switch (card.suit) {
-    case "pentacles":
-      return up
-        ? "財運語境：錢幣牌指向收入、存款與現金流，現在的實際資源有餘裕，適合趁機把財務結構整理清楚、把能存的留住。"
-        : "財運語境：錢幣牌逆位提醒現金流被某筆固定支出卡住，先盤點數字，找出最大的支出漏洞補起來。";
-    case "wands":
-      return up
-        ? "財運語境：權杖牌帶著開源動能，適合主動為收入做點事（副業、接案、整理可變現的資源），但要量力而為。"
-        : "財運語境：權杖牌逆位提醒衝動花費或想衝的念頭讓錢留不住，先把計畫想清楚，確認真的需要再花。";
-    case "cups":
-      return up
-        ? "財運語境：聖杯牌談金錢的安全感，當下收支讓你心裡踏實，提醒你把花費和情緒分開，先分清需要與想要。"
-        : "財運語境：聖杯牌逆位指向情緒性消費與金錢焦慮，花錢常是在補情緒缺口，看清那份不安來源，壓力會鬆開。";
-    case "swords":
-      return up
-        ? "財運語境：寶劍牌偏向理性檢視，適合把帳單、合約、每一筆固定支出攤開來看清楚，用數字做財務決定。"
-        : "財運語境：寶劍牌逆位提醒帳目或決定有沒算清楚的地方，隱藏費用正增加負擔，先確認細節再付、再簽。";
-    case "major":
-      return up
-        ? "財運語境：大牌指向財務大方向與週期，現在是調整資源配置的階段，看的是長期結構，而不是單筆花費。"
-        : "財運語境：大牌逆位代表財務週期還在低點，大方向未明，先穩住收支，別急著做重大財務承諾。";
-    default:
-      return up
-        ? "財運語境：先把收入與支出的全貌看清楚，把資源放對位置，財務空間才會慢慢打開。"
-        : "財運語境：財務還有些地方沒理清，先守住現金流，把卡住的支出找出來，再決定怎麼動。";
-  }
+  return getFinanceMeaning(card, kind);
 }
 
 function toSpreadPosition(position: TarotCardFaceData["position"]): SpreadPosition | undefined {
@@ -1418,103 +1276,9 @@ function ThreeCardReadingDisplay({
   );
 }
 
+/** 免費基礎解讀（預寫牌義前端組裝，不呼叫 AI），文案邏輯在 lib/readingCopy。 */
 function buildFreeSummary(cards: TarotCardFaceData[], topic?: TarotTopicOption) {
-  // 免費基礎解讀（約 110–170 字）：預寫牌義前端組裝，不呼叫 AI。
-  // 像朋友來信：先貼著這張牌的關鍵字與正逆位說話，再落到主題裡一個
-  // 看得見的觀察點；結尾依牌面不同而不同，不用同一句雞湯收尾，
-  // 也不替第三者讀心、不保證未來。
-  if (!cards.length) return { message: "", reminder: "" };
-  const meaningKey = topic ? toMeaningTopic(topic) : "love";
-  const clean = (t?: string) =>
-    (t || "")
-      .replace(/請確認不是逃避前進/g, "慢下來不等於退開，先看清自己在等什麼")
-      .replace(/對這個問題，牌面傾向是/g, "")
-      .replace(/今晚的信，落在/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-  const sentencesOf = (t?: string) =>
-    clean(t).match(/[^。！？]+[。！？]/g) ?? [];
-  const meaningOf = (card: TarotCardFaceData) => {
-    if (topic === "財運") {
-      // 財運牌義在 cosmicMessage 後半（依牌組的金錢語境），取那一句
-      const financeSentence = sentencesOf(card.cosmicMessage).slice(1).join("");
-      if (financeSentence) return financeSentence;
-    }
-    return clean(
-      card.meanings?.[meaningKey]?.[card.orientation] ||
-        (card.orientation === "reversed" ? card.reversedMeaning : card.uprightMeaning) ||
-        card.cosmicMessage,
-    );
-  };
-  const keywordsOf = (card: TarotCardFaceData) =>
-    ((card.orientation === "reversed" ? card.reversedKeywords : card.uprightKeywords) ??
-      card.keywords ??
-      []).slice(0, 2);
-  // 依牌 id 決定結尾版本：同一張牌穩定、不同牌不重複同一句收尾
-  const seed = cards.reduce(
-    (acc, c) => acc + [...c.id].reduce((a, ch) => a + ch.charCodeAt(0), 0),
-    0,
-  );
-  const pick = (options: string[]) => options[seed % options.length];
-
-  const closings: Record<string, string[]> = {
-    愛情: [
-      "這幾天先看對方實際做了什麼：有沒有主動、有沒有說到做到，比反覆猜他的心意更能幫你判斷。",
-      "先把你最在意的那個小訊號記下來，例如回覆的穩定度或見面的意願，幾天後再一起看，會比今晚猜一整夜清楚。",
-      "想靠近或想退開都可以，先選一個你做得到的小動作，例如把一句真心話說清楚，再看對方怎麼回應。",
-    ],
-    工作: [
-      "這幾天先挑一件最小、能完成的事推進，完成了再決定要不要把力氣放到更大的選項上。",
-      "先把卡住的那一環寫下來：是資訊不夠、人手不夠，還是你還沒決定？分清楚，力氣才不會白花。",
-      "先確認手上真正的籌碼與期限，再決定要衝、要等還是要換方法，別用加班代替判斷。",
-    ],
-    財運: [
-      "先把最近一筆固定支出和手邊可動用的金額看清楚，數字攤開來，下一步就不用靠感覺猜。",
-      "大額決定先放一晚，小額的整理今天就能做：把一筆看不懂的支出找出來，先弄懂它。",
-      "先守住你能承受的範圍，再談要不要往前一步；留一點餘裕，心裡會穩很多。",
-    ],
-    生活: [
-      "今天先挑一件小事收尾就好，例如整理一個角落或回一則拖很久的訊息，節奏會慢慢回來。",
-      "先看看最近最耗你的那件事能不能縮小一半，縮小之後還做不做得動，就是很好的判斷線索。",
-      "這幾天留意自己的睡眠和情緒高低點，什麼時候最穩、什麼時候最亂，答案常藏在那個差別裡。",
-    ],
-  };
-  const closing = pick(closings[topic ?? "生活"] ?? closings["生活"]);
-
-  if (cards.length > 1) {
-    const positionLabels = ["過去", "現在", "接下來"];
-    const lines = cards.slice(0, 3).map((card, i) => {
-      const first = sentencesOf(meaningOf(card))[0] ?? "";
-      return `${positionLabels[i] ?? card.position ?? ""}是${card.name}${card.orientationLabel}${first ? `，${first}` : "。"}`;
-    });
-    const message = `${lines.join("")}${closing}`;
-    return {
-      message,
-      reminder:
-        "完整來信會把三張牌放在一起看：過去怎麼影響現在、現在卡在哪裡、接下來先做哪一小步，也會對照你寫下的問題慢慢說。",
-    };
-  }
-
-  const main = cards[0];
-  const keywords = keywordsOf(main);
-  const lead =
-    main.orientation === "reversed"
-      ? `${main.name}逆位，關鍵字落在「${keywords.join("、") || "停頓"}」。逆位不是壞消息，比較像這股力量現在卡住或用錯了方向。`
-      : `${main.name}正位，關鍵字是「${keywords.join("、") || "方向"}」，這股力量現在是順著走的。`;
-  const topicBody = sentencesOf(meaningOf(main)).slice(0, 2).join("");
-  // 補一句牌面本身的核心牌義（與主題句不同時），讓來信有真牌義、不只是關鍵字
-  const baseSentence =
-    sentencesOf(main.orientation === "reversed" ? main.reversedMeaning : main.uprightMeaning)[0] ?? "";
-  const withBase =
-    baseSentence && !topicBody.includes(baseSentence)
-      ? `${lead}${baseSentence}${topicBody}${closing}`
-      : `${lead}${topicBody}${closing}`;
-  const message = withBase.length > 180 ? `${lead}${topicBody}${closing}` : withBase;
-  return {
-    message,
-    reminder:
-      "完整來信會把這張牌和你的問題對照著看：哪裡是牌面呈現的氛圍、哪裡要看實際行動，還有接下來幾天先做哪一小步。",
-  };
+  return buildFreeSummaryCopy(cards, topic);
 }
 
 /** 分類標籤，用於分享圖 */
@@ -1525,48 +1289,9 @@ function getTopicShareLabel(topic: TarotTopicOption): string {
   return "生活訊息";
 }
 
-/** 分類對應的分享圖吸引力標題 */
+/** 分類對應的分享圖標題（牌名＋正逆位＋關鍵字＋主題立場），文案邏輯在 lib/readingCopy。 */
 function getShareTitle(topic: TarotTopicOption, card: TarotCardFaceData | undefined): string {
-  const cardDesc = card ? `${card.name}（${card.orientationLabel}）` : "";
-  if (topic === "愛情") {
-    const titles = [
-      "這張牌看見了你對這段關係真正的感受。",
-      "不是沒有感覺，而是有些話還沒說清楚。",
-      "關鍵不是誰主動，而是這段關係是否值得繼續消耗。",
-      "你不是放不下，而是還沒看清楚對方真正的態度。",
-    ];
-    return (cardDesc ? `${cardDesc}出現，提示你—— ` : "") +
-      (card ? titles[card.name.length % titles.length] : titles[0]);
-  }
-  if (topic === "工作") {
-    const titles = [
-      "你不是沒有能力，而是方向需要重新確認。",
-      "現在不是硬衝的時候，先看清真正卡住你的點。",
-      "機會有出現，但你需要先整理自己的籌碼。",
-      "這張牌提示你：停下來看清方向，比繼續衝更重要。",
-    ];
-    return (cardDesc ? `${cardDesc}出現，提示你—— ` : "") +
-      (card ? titles[card.name.length % titles.length] : titles[0]);
-  }
-  if (topic === "財運") {
-    const titles = [
-      "現在最重要的不是衝動行動，而是看清手上的資源。",
-      "這張牌提示你：財務決策需要先穩住風險。",
-      "收入與支出的節奏，正在提醒你重新整理優先順序。",
-      "投資或花費之前，先確認自己承受風險的位置。",
-    ];
-    return (cardDesc ? `${cardDesc}出現，提示你—— ` : "") +
-      (card ? titles[card.name.length % titles.length] : titles[0]);
-  }
-  // 生活
-  const titles = [
-    "你正在轉變，只是還沒完全看清下一步。",
-    "現在的混亂，正在逼你看見真正重要的事。",
-    "這不是停滯，而是宇宙要你重新整理內在秩序。",
-    "這張牌提示你：最需要的不是答案，而是先停下來聽自己。",
-  ];
-  return (cardDesc ? `${cardDesc}出現，提示你—— ` : "") +
-    (card ? titles[card.name.length % titles.length] : titles[0]);
+  return getShareTitleCopy(topic, card);
 }
 
 /** 將文字壓縮為指定字數範圍的完整句子（不截斷句子） */
@@ -1957,6 +1682,8 @@ export function TarotDrawClient({
   const readingSectionRef = useRef<HTMLElement | null>(null);
   const operationSectionRef = useRef<HTMLElement | null>(null);
   const savedPaidResultKeyRef = useRef("");
+  /** 結果記錄建立中的 Promise，避免多個 effect／點擊同時建立重複 Firestore 文件 */
+  const lineResultPromiseRef = useRef<Promise<string> | null>(null);
   // Ref for the pending code — avoids React 18 batching overwrite issues.
   // Always reflects the latest value regardless of render cycle.
   const preDrawCodeRef = useRef<string>("");
@@ -1985,7 +1712,7 @@ export function TarotDrawClient({
   const storyCard = isSingleResult ? cards[0] : undefined;
   const storyCopy = useMemo(
     () => buildStoryCopy(storyCard, fullReading, freeSummary, topic),
-    [storyCard, fullReading, freeSummary],
+    [storyCard, fullReading, freeSummary, topic],
   );
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL || "https://universe-whisper.vercel.app";
@@ -2083,7 +1810,12 @@ export function TarotDrawClient({
   // 綠界取消／返回（bfcache 還原）時重置付款狀態，避免卡在「導向付款頁…」且欄位 disabled
   useEffect(() => {
     const reset = () => setPaymentStatus((prev) => (prev === "processing" ? "idle" : prev));
-    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) reset(); };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      // 已導向綠界又返回本站（取消／上一頁）：計一次付款取消
+      if (paymentStatus === "processing") trackEvent("payment_cancelled");
+      reset();
+    };
     const onVisible = () => { if (document.visibilityState === "visible") reset(); };
     window.addEventListener("pageshow", onPageShow);
     document.addEventListener("visibilitychange", onVisible);
@@ -2091,7 +1823,7 @@ export function TarotDrawClient({
       window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+  }, [paymentStatus]);
 
   // Cleanup timers
   useEffect(() => {
@@ -2256,11 +1988,7 @@ export function TarotDrawClient({
   // 付費解鎖後自動建立 Firestore 結果記錄（供 LINE claim code 使用）
   useEffect(() => {
     if (paidUnlocked && readingStatus === "done" && !lineResultId) {
-      console.log("[lookupCode] Starting createOrGetLineResult...");
       void createOrGetLineResult()
-        .then((id) => {
-          console.log("[lookupCode] created result record, resultId:", id);
-        })
         .catch((err: unknown) => {
           console.error("[lookupCode] Failed to create result:", err instanceof Error ? err.message : err);
         });
@@ -2374,7 +2102,7 @@ export function TarotDrawClient({
     try {
       const cached = window.sessionStorage.getItem(cacheKey);
       if (cached) {
-        console.log("[perf] C0: sessionStorage cache HIT — skipping AI call");
+        trackEvent("reading_delivered");
         setFullReading(cached);
         setReadingStatus("done");
         // 免費次數：AI 解讀成功後才扣（cache hit 也算成功）
@@ -2400,7 +2128,6 @@ export function TarotDrawClient({
     // ─────────────────────────────────────────────────────────────────────────
 
     // ── PERF-C: AI reading API ────────────────────────────────────────────────
-    console.time("[perf] C3: tarot-reading API (total)");
     trackEvent("generation_start");
     setReadingStatus("loading");
     setFullReading("");
@@ -2409,29 +2136,24 @@ export function TarotDrawClient({
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (token) headers["x-firebase-id-token"] = token;
 
-    console.time("[perf] C3a: fetch /api/tarot-reading (network+AI)");
     const response = await fetch("/api/tarot-reading", {
       method: "POST",
       headers,
       body: JSON.stringify(buildReadingPayload(targetCards)),
       cache: "no-store",
     });
-    console.timeEnd("[perf] C3a: fetch /api/tarot-reading (network+AI)");
 
     const data = (await response.json().catch(() => ({}))) as {
       reading?: string;
       error?: string;
     };
-    console.log("[tarot-reading] result", data);
 
     if (response.status === 429) {
       trackEvent("generation_failed");
-      console.timeEnd("[perf] C3: tarot-reading API (total)");
       throw new Error(data.error || "解讀暫時無法產生，請稍後再試。");
     }
     if (!response.ok) {
       trackEvent("generation_failed");
-      console.timeEnd("[perf] C3: tarot-reading API (total)");
       throw new Error(data.error || "解讀暫時失敗，請稍後再試。");
     }
 
@@ -2452,7 +2174,6 @@ export function TarotDrawClient({
       /* sessionStorage full — silently skip caching */
     }
 
-    console.timeEnd("[perf] C3: tarot-reading API (total)");
 
     // ── Deduct pre-draw code (if active) ─────────────────────────────────────
     // preDrawCodeRef is a ref — immune to React batching/closure issues.
@@ -2471,6 +2192,17 @@ export function TarotDrawClient({
   // Creates (or returns cached) a Firestore result record for LINE/FB sharing
   async function createOrGetLineResult(): Promise<string> {
     if (lineResultId) return lineResultId;
+    if (lineResultPromiseRef.current) return lineResultPromiseRef.current;
+    const promise = createLineResultRecord();
+    lineResultPromiseRef.current = promise;
+    try {
+      return await promise;
+    } finally {
+      if (lineResultPromiseRef.current === promise) lineResultPromiseRef.current = null;
+    }
+  }
+
+  async function createLineResultRecord(): Promise<string> {
 
     const response = await fetch("/api/results/create", {
       method: "POST",
@@ -2525,14 +2257,12 @@ export function TarotDrawClient({
     targetCards: TarotCardFaceData[],
     reading: string,
   ) {
-    console.log("[redeem] consumeCodeAfterReading start, code:", code);
 
     // Step 1: Create result record with explicit fresh data (not stale state)
     let resultId: string;
     const existingId = lineResultId; // capture closure value
     if (existingId) {
       resultId = existingId;
-      console.log("[redeem] reusing existing resultId:", resultId);
     } else {
       const freshSummary = buildFreeSummary(targetCards, topic);
       const createRes = await fetch("/api/results/create", {
@@ -2564,7 +2294,6 @@ export function TarotDrawClient({
       }
       resultId = createData.resultId;
       setLineResultId(resultId);
-      console.log("[redeem] created result record, resultId:", resultId);
     }
 
     // Step 2: Deduct one use via Firestore transaction
@@ -2580,7 +2309,6 @@ export function TarotDrawClient({
     if (validateData.ok) {
       setCodeDeductResult({ remainingUses: validateData.remainingUses ?? 0 });
       setCodeDeductError("");
-      console.log("[redeem] deducted 1 use, remaining:", validateData.remainingUses);
     } else {
       const msgs: Record<string, string> = {
         ALREADY_USED: "此通行碼已解鎖本次結果",
@@ -2596,11 +2324,10 @@ export function TarotDrawClient({
 
   async function draw(options: { paid?: boolean; pendingCode?: string } = {}) {
     if (status === "drawing" || readingStatus === "loading") return;
+    trackEvent("draw_start");
     const isPaidDraw = Boolean(options.paid);
 
     // ── PERF-A: full draw-to-result timeline ─────────────────────────────────
-    console.time("[perf] A0: total draw-to-result");
-    console.time("[perf] A1: draw API (/api/tarot/draw)");
     // ─────────────────────────────────────────────────────────────────────────
 
     setStatus("drawing");
@@ -2637,7 +2364,6 @@ export function TarotDrawClient({
         }),
         cache: "no-store",
       });
-      console.timeEnd("[perf] A1: draw API (/api/tarot/draw)");
 
       const data = (await response.json().catch(() => ({}))) as {
         cards?: TarotCardFaceData[];
@@ -2650,12 +2376,10 @@ export function TarotDrawClient({
         setStatus("idle");
         setDrawsRemaining(0);
         setError(data.message || "今日免費抽牌已使用完畢。");
-        console.timeEnd("[perf] A0: total draw-to-result");
         return;
       }
 
       if (!response.ok) {
-        console.timeEnd("[perf] A0: total draw-to-result");
         throw new Error(data.error || "抽牌失敗，請稍後再試。");
       }
 
@@ -2666,7 +2390,6 @@ export function TarotDrawClient({
         setStatus("selecting");
       }, 800);
     } catch (err) {
-      console.timeEnd("[perf] A0: total draw-to-result");
       setStatus("idle");
       setError(
         err instanceof Error ? err.message : "解讀暫時失敗，請稍後再試。",
@@ -2718,8 +2441,6 @@ export function TarotDrawClient({
     const capturedCards = pendingCards;
 
     // ── PERF-B ────────────────────────────────────────────────────────────────
-    console.time("[perf] B0: card-pick → reading displayed");
-    console.time("[perf] B1: flip animation (running in parallel with AI)");
 
     setSelectedCardIndex(choiceIndex);
     setCards(capturedCards);
@@ -2728,9 +2449,6 @@ export function TarotDrawClient({
     startReadingForAccess(capturedCards);
 
     window.setTimeout(() => {
-      console.timeEnd("[perf] B1: flip animation (running in parallel with AI)");
-      console.timeEnd("[perf] B0: card-pick → reading displayed");
-      console.timeEnd("[perf] A0: total draw-to-result");
       setStatus("revealed");
     }, 700);
   }
@@ -3207,6 +2925,7 @@ export function TarotDrawClient({
         } catch { /* localStorage 不可用，靜默跳過 */ }
       }
 
+      trackEvent("ecpay_redirect");
       form.submit();
       // form 送出後頁面會跳轉，不需要 cleanup
     } catch {
@@ -3679,10 +3398,12 @@ export function TarotDrawClient({
               {isSingleResult ? (
                 <figure className="reading-fade-in">
                   <div className="overflow-hidden rounded-[8px] ring-1 ring-[#c9a86a]/45">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <NextImage
                       src={cards[0].image}
                       alt={`${cards[0].name}塔羅牌`}
+                      width={520}
+                      height={780}
+                      sizes="(max-width: 640px) 220px, 260px"
                       className={`block aspect-[2/3] w-full object-cover ${cards[0].orientation === "reversed" ? "rotate-180" : ""}`}
                     />
                   </div>
@@ -3706,10 +3427,12 @@ export function TarotDrawClient({
                         {card.position ?? `第 ${index + 1} 張`}
                       </p>
                       <div className="overflow-hidden rounded-[6px] ring-1 ring-[#c9a86a]/45">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <NextImage
                           src={card.image}
                           alt={`${card.name}塔羅牌`}
+                          width={440}
+                          height={660}
+                          sizes="(max-width: 640px) 30vw, 222px"
                           className={`block aspect-[2/3] w-full object-cover ${card.orientation === "reversed" ? "rotate-180" : ""}`}
                         />
                       </div>
@@ -3819,7 +3542,7 @@ export function TarotDrawClient({
 
           {/* 精簡付費入口：情緒標題＋三項重點＋一小段預覽＋NT$49＋按鈕＋付款說明 */}
           {!hasFullAccess ? (
-            <div className="mt-8 border-t border-[#c9a86a]/30 pt-6">
+            <div className="mt-8 border-t border-[#c9a86a]/30 pt-6" data-analytics="paywall">
               <p className="text-sm tracking-[0.18em] text-[#dcc08d]">完整來信 · NT$49</p>
               <h3 className="font-display mt-2 text-2xl font-semibold leading-relaxed text-moon">
                 {isSingleResult

@@ -8,6 +8,9 @@ import { sendGaEvent } from "@/lib/ga";
  */
 export function trackEvent(
   eventType:
+    | "draw_start"
+    | "ecpay_redirect"
+    | "payment_cancelled"
     | "generation_start"
     | "generation_failed"
     | "reading_delivered"

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { SHARE_TEMPLATES, type ShareTemplateKey } from "@/lib/shareStory";
 
 export type { ShareTemplateKey };
@@ -27,8 +28,7 @@ export function ShareTemplatePicker({
               value === tpl.key ? "border-[#c9a86a]" : "border-white/15 hover:border-[#c9a86a]/60"
             }`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={tpl.image} alt="" aria-hidden="true" className="block h-16 w-full object-cover sm:h-20" loading="lazy" />
+            <Image src={tpl.image} alt="" aria-hidden="true" width={240} height={160} sizes="120px" className="block h-16 w-full object-cover sm:h-20" loading="lazy" />
             <span className={`block py-1.5 text-sm font-medium ${value === tpl.key ? "text-[#dcc08d]" : "text-moon/80"}`}>
               {tpl.label}
             </span>
