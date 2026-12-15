@@ -84,10 +84,38 @@ function cleanString(value: unknown, maxLength: number) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
 
-function extractUtmSource(rawUrl: string): string {
+const UTM_PARAM_NAMES = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
+
+/** 從事件 URL 解析四個 UTM 參數（各截斷 64 字，空值為 ""）。 */
+function extractUtmParams(rawUrl: string): Record<(typeof UTM_PARAM_NAMES)[number], string> {
+  const result = { utm_source: "", utm_medium: "", utm_campaign: "", utm_content: "" };
+  if (!rawUrl) return result;
+  try {
+    const params = new URL(rawUrl).searchParams;
+    for (const name of UTM_PARAM_NAMES) {
+      result[name] = params.get(name)?.trim().slice(0, 64) ?? "";
+    }
+  } catch {
+    // 非合法 URL 時四參數皆空
+  }
+  return result;
+}
+
+/**
+ * 伺服器端再清理要存入的 URL：只保留四個 UTM 參數，
+ * 避免前端被竄改時把通行碼等私人 query 寫進 analytics_events。
+ */
+function sanitizeStoredUrl(rawUrl: string): string {
   if (!rawUrl) return "";
   try {
-    return new URL(rawUrl).searchParams.get("utm_source")?.trim().slice(0, 64) ?? "";
+    const url = new URL(rawUrl);
+    const utm = extractUtmParams(rawUrl);
+    url.search = "";
+    for (const name of UTM_PARAM_NAMES) {
+      if (utm[name]) url.searchParams.set(name, utm[name]);
+    }
+    url.hash = "";
+    return url.toString().slice(0, 500);
   } catch {
     return "";
   }
@@ -155,7 +183,7 @@ export async function POST(req: NextRequest) {
     const ip = getIp(req);
     const userAgent = req.headers.get("user-agent") ?? "";
     const referrer = cleanString(body.referrer, 500) || req.headers.get("referer") || "";
-    const utmSource = extractUtmSource(cleanString(body.url, 2000));
+    const utm = extractUtmParams(cleanString(body.url, 2000));
 
     const event: Record<string, unknown> = {
       eventType,
@@ -169,7 +197,10 @@ export async function POST(req: NextRequest) {
       ipHash: hashIp(ip),
       path,
       referrer,
-      utmSource: utmSource || null,
+      utmSource: utm.utm_source || null,
+      utmMedium: utm.utm_medium || null,
+      utmCampaign: utm.utm_campaign || null,
+      utmContent: utm.utm_content || null,
       userAgent: userAgent.slice(0, 500),
       deviceType: getDeviceType(userAgent),
       isTest: isLikelyTest(req, body),
@@ -178,7 +209,7 @@ export async function POST(req: NextRequest) {
 
     if (eventType === "session_start") {
       event.landingPath = normalizePath(body.landingPath ?? path);
-      event.url = cleanString(body.url, 500) || null;
+      event.url = sanitizeStoredUrl(cleanString(body.url, 2000)) || null;
     }
     // 漏斗事件來源（例如 tarot / astro_profile），用來區分不同付費牆；
     // 只接受短字串，其餘欄位一律不存，避免任意 payload 寫入 Firestore。
