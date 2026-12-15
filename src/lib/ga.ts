@@ -27,13 +27,16 @@ export const isGaEnabled = GA_MEASUREMENT_ID.length > 0;
  * 避免與 gtag config 的自動 page_view 重複計算。
  */
 const GA_CONVERSION_EVENTS = new Set([
+  "draw_start",
   "free_draw",
   "tarot_draw_complete",
   "paywall_view",
   "paywall_click",
   "checkout_start",
+  "ecpay_redirect",
   "payment_success",
   "payment_failed",
+  "payment_cancelled",
   "generation_start",
   "generation_failed",
   "reading_delivered",
@@ -83,13 +86,26 @@ export function sendGaEvent(eventType: string, params: GtagParams = {}) {
   }
 }
 
+function sanitizedPageLocation(): string {
+  try {
+    const url = new URL(window.location.href);
+    const utm = url.searchParams.get("utm_source");
+    url.search = utm ? `?utm_source=${encodeURIComponent(utm.slice(0, 64))}` : "";
+    url.hash = "";
+    return url.toString();
+  } catch {
+    return window.location.origin + window.location.pathname;
+  }
+}
+
 /** SPA 路由變化時的手動 page_view（config 已關閉自動 page_view）。 */
 export function sendGaPageView(path: string) {
   try {
     if (!ensureGtagQueue()) return;
     window.gtag?.("event", "page_view", {
       page_path: path,
-      page_location: window.location.href,
+      // 不送完整 query：網址可能帶通行碼（?code=）等私人參數，只保留 utm_source
+      page_location: sanitizedPageLocation(),
       page_title: document.title,
     });
   } catch {

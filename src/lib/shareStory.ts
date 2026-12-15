@@ -93,10 +93,14 @@ const FORMULAIC_PATTERNS = [
   /^(結論是|一句話結論)[，,：:]?\s*/,
 ];
 
-const EMOTIONAL_WORDS = [
-  "心", "等", "放下", "勇氣", "溫柔", "自己", "時間", "答案", "靠近", "離開",
-  "想念", "害怕", "相信", "慢慢", "今晚", "星星", "月亮", "光", "路", "選擇",
-  "值得", "不必", "不用", "允許", "休息", "呼吸", "感受", "在乎", "真心",
+const CONCRETE_WORDS = [
+  "先", "看", "做", "說", "問", "確認", "行動", "回應", "選擇", "決定",
+  "靠近", "離開", "界線", "時間", "數字", "條件", "下一步", "這幾天", "今天",
+];
+
+const SOUP_PHRASES = [
+  "宇宙提醒你", "宇宙想告訴你", "一切都會好", "相信自己", "慢慢來",
+  "答案會慢慢", "把心收回來", "你值得", "歲月靜好", "順其自然",
 ];
 
 /**
@@ -123,7 +127,8 @@ export function extractShareQuote(text: string, fallback = "", minChars = 40, ma
 
   const score = (s: string) => {
     let value = 0;
-    for (const word of EMOTIONAL_WORDS) if (s.includes(word)) value += 2;
+    for (const word of CONCRETE_WORDS) if (s.includes(word)) value += 2;
+    for (const phrase of SOUP_PHRASES) if (s.includes(phrase)) value -= 6;
     if (s.length >= 14 && s.length <= 42) value += 3;
     if (/你/.test(s)) value += 1;
     if (/應該|必須|一定要|保證|注定/.test(s)) value -= 3;
@@ -197,7 +202,7 @@ const MAJOR_MOTIFS: Record<string, [string, string, string[]]> = {
   戀人: ["真心想要的選擇", "誠實選自己願意承擔的", ["love", "choice"]],
   戰車: ["想去的方向", "握穩方向往前走", ["direction"]],
   力量: ["溫柔而堅定的自己", "用耐心安撫心裡的急", ["inner"]],
-  隱者: ["自己的光", "安靜下來找答案", ["inner", "direction"]],
+  隱者: ["安靜想清楚的時間", "先安靜下來想清楚", ["inner", "direction"]],
   命運之輪: ["新的循環", "順著變化換一個節奏", ["change"]],
   正義: ["心安理得的平衡", "誠實面對每個選擇", ["choice", "balance"]],
   吊人: ["換個角度的自己", "先停下來換個角度看", ["pause"]],
@@ -205,11 +210,11 @@ const MAJOR_MOTIFS: Record<string, [string, string, string[]]> = {
   節制: ["剛剛好的節奏", "把生活調回剛剛好", ["balance"]],
   惡魔: ["拿回來的自由", "看清自己被什麼綁住", ["release"]],
   高塔: ["重建後的自己", "讓不穩的先倒下", ["change", "ending"]],
-  星星: ["亮起來的日子", "重新相信日子會亮", ["hope", "direction"]],
+  星星: ["看得見方向的日子", "把日子一點一點過回來", ["hope", "direction"]],
   月亮: ["看清的自己", "在不安裡慢慢分辨真假", ["inner"]],
   太陽: ["明亮坦然的自己", "放心讓自己被看見", ["hope"]],
   審判: ["新的自己", "回應心裡真正的召喚", ["begin", "change"]],
-  世界: ["完整的自己", "把走過的路收成一個圓", ["completion", "direction"]],
+  世界: ["好好收尾的自己", "把這段路好好收尾", ["completion", "direction"]],
 };
 
 /** 大牌 id → 牌名（呼叫端傳 id 時解析用） */
@@ -240,14 +245,14 @@ const MINOR_MOTIFS: Record<string, [string, string][]> = {
     ["守住的位置", "守住重要的界線"], ["快速的進展", "跟上事情流動的速度"],
     ["快抵達的終點", "帶著疲憊也走完最後一段"], ["放下重擔的自己", "把不屬於自己的重量放下"],
     ["好奇的新路", "帶著好奇試一試"], ["熱烈的出發", "熱烈地朝目標出發"],
-    ["閃亮的自己", "放出自己的光"], ["帶方向的自己", "用願景帶自己往前"],
+    ["大方的自己", "大方展現自己的想法"], ["帶方向的自己", "用願景帶自己往前"],
   ],
   聖杯: [
-    ["打開的心", "允許自己被溫柔觸碰"], ["互相靠近的關係", "和重要的人真心交換"],
+    ["打開的心", "接受別人的好意"], ["互相靠近的關係", "和重要的人真心交換"],
     ["被支持的自己", "讓朋友的祝福靠近"], ["重新醒來的心", "重新看見眼前的禮物"],
     ["還在的溫柔", "回頭看見還沒失去的"], ["柔軟的回憶", "溫柔地回望走過的路"],
     ["真正想要的", "分辨夢想與誘惑"], ["更深的滿足", "離開不再滋養自己的地方"],
-    ["心願靠近的日子", "允許自己享受努力後的甜"], ["安心的歸屬", "回到讓自己安心的地方"],
+    ["心願靠近的日子", "好好享受努力後的成果"], ["安心的歸屬", "回到讓自己安心的地方"],
     ["柔軟的訊息", "保留真心與想像"], ["浪漫的邀約", "帶著真心靠近"],
     ["懂自己的心", "相信直覺也保護自己"], ["安穩的溫柔", "讓情緒流動而不失控"],
   ],
@@ -336,7 +341,7 @@ function pickQuote(candidates: string[], seed: number): string {
  */
 export function composeCollectQuote(cards: ShareCardInput[]): string {
   const list = cards.filter(Boolean).slice(0, 3);
-  if (!list.length) return "先深呼吸，把心放回自己身上；今晚的答案，會用溫柔的方式靠近。";
+  if (!list.length) return "先把最在意的那件事寫下來，分清能控制和不能控制的部分，再決定下一步。";
   const motifs = list.map(resolveMotif);
   const reversedCount = list.filter(isReversed).length;
   // 種子只用牌名＋正逆位：呼叫端有無傳 id 都選到同一句
@@ -348,17 +353,16 @@ export function composeCollectQuote(cards: ShareCardInput[]): string {
     const m = m1;
     const candidates = reversedCount
       ? [
-          `先停一停，還沒準備好也沒關係；${m.clause}，可以等你站穩再說。`,
-          `不用急著把${m.noun}想清楚，今晚先讓自己好好休息，答案會慢慢浮現。`,
-          `有些事還沒準備好，不代表走錯了；先停一停，${m.clause}也不遲。`,
-          `慢一點沒有關係，${m.noun}不會因為你休息一晚就消失。`,
+          `${m.noun}還沒準備好，先停一停看卡在哪一環，站穩了再${m.clause}。`,
+          `不用急著把${m.noun}想清楚，先確認手邊的條件，缺的那一塊補上再走。`,
+          `這張牌逆位提醒你：${m.clause}之前，先看清是什麼在拖住你。`,
+          `先把速度放下來，${m.noun}不會因為你休息一晚就消失，明天再處理也來得及。`,
         ]
       : [
-          `${m.clause}，不是為了證明什麼，只是想把日子過回自己手裡。`,
-          `有些答案不用追，${m.clause}的時候，它會自己慢慢靠近你。`,
-          `你想要的${m.noun}，其實從你決定${m.clause}那一刻就開始了。`,
-          `慢一點也沒關係，${m.clause}，本身就是一種往前走的方式。`,
-          `把${m.noun}放在心上，日子會用它自己的速度，慢慢靠近你。`,
+          `${m.clause}，不用等到完全準備好，先做今天做得到的那一步。`,
+          `你想要的${m.noun}，從你決定${m.clause}那一刻就開始有進度了。`,
+          `這張牌的重點很清楚：${m.clause}，方向對了就不用一直回頭確認。`,
+          `把${m.noun}放在心上，這幾天先${m.clause}，看實際變化再調整。`,
         ];
     return pickQuote(candidates, seed);
   }
@@ -366,10 +370,10 @@ export function composeCollectQuote(cards: ShareCardInput[]): string {
   if (reversedCount >= 2) {
     return pickQuote(
       [
-        `先停一停，不急著給答案；把呼吸放慢，${m2.noun}會在安靜裡慢慢鬆開。`,
-        `還沒準備好也沒關係，先${m2.clause}，其餘的等站穩了再慢慢想。`,
-        `有些路要先停下來才看得清；今晚先休息，${m3.noun}不會跑掉。`,
-        `不用把所有事一次想通，先停一停，${m3.clause}可以慢慢來。`,
+        `兩張逆位先別硬推：把卡點拆開看，${m2.noun}這一環先處理就好。`,
+        `還沒準備好的部分不少，先${m2.clause}，其餘的等站穩了再想。`,
+        `這組牌要你先停下來確認條件，${m3.noun}不會因為晚一點就跑掉。`,
+        `不用把所有事一次想通，先處理現在卡住的那一環，再談${m3.clause}。`,
       ],
       seed,
     );
@@ -379,35 +383,35 @@ export function composeCollectQuote(cards: ShareCardInput[]): string {
     const upright = motifs[list.findIndex((c) => !isReversed(c))] ?? m2;
     return pickQuote(
       [
-        `還沒準備好的部分先放著，${upright.clause}這件事，已經悄悄開始了。`,
-        `先停一停也沒關係，${m3.clause}，方向會在你站穩之後慢慢清楚。`,
-        `有些事還在路上，不用催它；你先${upright.clause}，就已經在往前了。`,
-        `從${m1.noun}走到${m3.noun}，慢一點沒關係，重要的是沒有停下太久。`,
+        `還沒準備好的部分先放著，${upright.clause}這件事，已經可以開始了。`,
+        `有一環還卡著，先${m3.clause}，方向在你站穩之後會比較清楚。`,
+        `不用催全部一起好，你先${upright.clause}，進度就開始累積了。`,
+        `從${m1.noun}走到${m3.noun}，中間那個卡點先拆小，一次處理一環。`,
       ],
       seed,
     );
   }
 
   const candidates = [
-    `一邊${m1.clause}，一邊${m2.clause}，原來你一直在往${m3.noun}靠近。`,
-    `從${m1.noun}走到${m3.noun}，你學會的不是忍耐，而是${m2.clause}。`,
-    `${m1.clause}並不容易，但${m3.clause}這件事，已經悄悄開始了。`,
-    `有些改變看起來很慢，其實你已經開始${m2.clause}，也慢慢${m3.clause}。`,
-    `${m1.noun}還沒完全過去，${m2.noun}卻提醒你：${m3.clause}，不用急。`,
-    `你想要的從來不只是${m3.noun}，而是能${m2.clause}，也安心${m3.clause}。`,
-    `不是每一步都要有答案；${m2.clause}的時候，${m3.noun}已經在路上了。`,
-    `把${m1.noun}放回身後，你會發現，${m3.clause}比想像中更接近自己。`,
+    `一邊${m1.clause}，一邊${m2.clause}，你其實一直在往${m3.noun}靠近。`,
+    `從${m1.noun}走到${m3.noun}，關鍵不是忍耐，而是學會${m2.clause}。`,
+    `${m1.clause}並不容易，但${m3.clause}這件事，已經可以開始了。`,
+    `改變看起來不快，但你已經開始${m2.clause}，也準備好${m3.clause}。`,
+    `${m1.noun}還沒完全過去，${m2.noun}卻提醒你：先${m3.clause}再說。`,
+    `你想要的不只是${m3.noun}，還要能${m2.clause}，也安心${m3.clause}。`,
+    `先${m2.clause}，${m3.noun}就會在接下來的日子裡一點一點成形。`,
+    `把${m1.noun}放回身後，${m3.clause}會比你想像中更接近自己。`,
   ];
   // 方向／完成／希望主題的牌陣，加入「走錯路」意象的收藏句（與牌義綁定，非通用雞湯）
   if (themes.has("direction") && (themes.has("completion") || themes.has("hope") || themes.has("begin"))) {
     candidates.unshift("有些改變，不是因為走錯了路，而是你終於知道自己想去哪裡。");
-    candidates.push(`路還沒走完沒關係，${m3.clause}，方向會在腳下慢慢清楚起來。`);
+    candidates.push(`路還沒走完，先${m3.clause}，方向會在實際行動裡變清楚。`);
   }
   if (themes.has("release") || themes.has("ending")) {
-    candidates.push(`放下不是失去，${m3.clause}之後，空出來的地方會長出新的日子。`);
+    candidates.push(`放下不是失去，${m3.clause}之後，空出來的時間可以留給更重要的事。`);
   }
   if (themes.has("love")) {
-    candidates.push(`真心不用用力證明，${m2.clause}的時候，${m3.noun}自然會靠近。`);
+    candidates.push(`真心不用用力證明，先${m2.clause}，再看對方實際怎麼回應你。`);
   }
   return pickQuote(candidates, seed);
 }
@@ -436,15 +440,15 @@ export function composeAstroCollectQuote(cores: AstroShareCore[], summary = ""):
   const seed = seedOf(cores.map((c) => `${c.label}:${c.sign ?? "?"}`));
   const candidates: string[] = [];
   const s = motifOf(sun), mo = motifOf(moon), r = motifOf(rising), v = motifOf(venus);
-  if (s && mo) candidates.push(`外表${s[1]}，心裡卻藏著${mo[0]}；這就是我，慢慢成為喜歡的樣子。`);
+  if (s && mo) candidates.push(`外表${s[1]}，心裡卻藏著${mo[0]}；兩邊都要顧到，才是我。`);
   if (s && r) candidates.push(`別人看見的是${r[0]}，我自己知道，心裡一直想${s[1]}。`);
   if (mo && v) candidates.push(`藏在心裡的是${mo[0]}，愛人的時候，我選擇${v[1]}。`);
   if (s && v) candidates.push(`我想${s[1]}，也想在愛裡${v[1]}；兩件事，我都想好好做到。`);
-  if (s) candidates.push(`有自己的步調，也想${s[1]}；這就是我，不用活成別人的樣子。`);
+  if (s) candidates.push(`有自己的步調，也想${s[1]}；先把自己過好，再談其他。`);
   if (candidates.length) return pickQuote(candidates, seed);
   const fromSummary = extractShareQuote(summary, "", 25, 45);
   if (fromSummary && charLen(fromSummary) >= 20) return fromSummary;
-  return "外表有自己的步調，心裡也有柔軟的角落；這就是我，慢慢成為喜歡的樣子。";
+  return "外表有自己的步調，心裡也有柔軟的角落；兩邊都顧到，才是我。";
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
