@@ -86,31 +86,31 @@ export function TarotShuffleAnimation({
       <button
         type="button"
         onClick={onSkip}
-        className="absolute right-4 top-4 z-10 min-h-[44px] rounded-[6px] border border-[#c9a86a]/40 bg-[#10162e]/70 px-4 py-2 text-xs font-medium tracking-[0.14em] text-[#f2ead8]/80 transition hover:border-[#c9a86a]/70 hover:text-[#f2ead8] active:scale-95"
+        className="absolute right-4 top-4 z-10 min-h-[44px] rounded-[6px] border border-[#c9a86a]/60 bg-[#10162e] px-4 py-2 text-base font-medium text-[#f2ead8] transition hover:border-[#c9a86a] active:scale-95"
       >
         略過動畫
       </button>
 
       {/* Header */}
       <div className="relative z-10 mx-auto max-w-2xl pt-8 sm:pt-4">
-        <p className="text-xs tracking-[0.3em] text-[#c9a86a]/85">來自宇宙的秘密信件</p>
-        <h3 className="font-display mt-3 text-2xl font-bold text-moon sm:text-3xl">{headingText}</h3>
+        <p className="text-sm font-semibold tracking-[0.18em] text-[#dcc08d]">來自宇宙的秘密信件</p>
+        <h3 aria-live="polite" className="font-display mt-3 text-2xl font-bold text-moon sm:text-3xl">{headingText}</h3>
         {stage === "drawing" && (
           <div className="mt-4 space-y-2">
             {ritualLines.map((line, i) => (
-              <p key={line} className="ritual-line-fade text-base leading-7 text-moon/72"
+              <p key={line} className="ritual-line-fade text-base leading-7 text-moon/80"
                 style={{ animationDelay: `${i * 0.8}s` }}>
                 {line}
               </p>
             ))}
           </div>
         )}
-        {subText && <p className="mt-3 text-sm text-moon/56">{subText}</p>}
+        {subText && <p className="mt-3 text-base leading-7 text-moon/80">{subText}</p>}
       </div>
 
       {/* ── Stage: drawing — riffle shuffle ─────────────────────────────── */}
       {stage === "drawing" && (
-        <div className="relative z-10 mx-auto mt-8 h-[260px] max-w-[520px] sm:h-[300px]">
+        <div className="relative z-10 mx-auto mt-6 h-[240px] max-w-[520px] sm:h-[280px]">
           {Array.from({ length: 6 }).map((_, i) => {
             const n = i + 1;
             const isLeft = n % 2 === 1;
@@ -152,7 +152,7 @@ export function TarotShuffleAnimation({
                   {isPicked && (
                     <>
                       <div className="pointer-events-none absolute inset-0 z-10 rounded-[10px] ring-1 ring-[#c9a86a]/70" />
-                      <span className="wax-stamp pointer-events-none absolute -right-1.5 -top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#a9834a,#7d5f2e_72%)] text-sm font-bold text-[#f6ecd2] shadow-[inset_0_0_0_1px_rgba(255,248,225,0.45)]" aria-hidden="true">✓</span>
+                      <span className="wax-stamp pointer-events-none absolute -right-1.5 -top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-[#8a6d3c] text-base font-bold text-[#f6ecd2] shadow-[inset_0_0_0_1px_rgba(255,248,225,0.45)]" aria-hidden="true">✓</span>
                     </>
                   )}
                   <TarotCardBack compact />
@@ -166,8 +166,8 @@ export function TarotShuffleAnimation({
       {/* ── Stage: revealing — flip reveal ──────────────────────────────── */}
       {stage === "revealing" && (
         <>
-        <figure className="relative z-10 mx-auto mt-6 w-full max-w-[420px]">
-          <span aria-hidden="true" className="wax-seal-pulse pointer-events-none absolute left-1/2 top-[46%] z-10 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#a9834a,#7d5f2e_72%)] font-display text-lg text-[#f6ecd2] shadow-[inset_0_0_0_1px_rgba(255,248,225,0.45),0_4px_14px_rgba(3,5,16,0.5)]">☾</span>
+        <figure className="relative z-10 mx-auto mt-6 w-full max-w-[340px]">
+          <span aria-hidden="true" className="wax-seal-pulse pointer-events-none absolute left-1/2 top-[46%] z-10 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#8a6d3c] font-display text-lg text-[#f6ecd2] shadow-[inset_0_0_0_1px_rgba(255,248,225,0.45),0_4px_14px_rgba(3,5,16,0.5)]">☾</span>
           <Image
             src="/images/brand/envelope.webp"
             alt="手繪插畫：封著古金火漆印章的宇宙秘密信件"
@@ -179,7 +179,7 @@ export function TarotShuffleAnimation({
         <div className="relative z-10 mt-8 grid grid-cols-1 items-start gap-8 md:grid-cols-2 xl:grid-cols-3">
           {(revealedCards.length ? revealedCards : [null]).map((card, i) => (
             <article key={card ? `${card.id}-${i}` : i}
-              className="ritual-reveal-card tarot-card-shell mx-auto w-full max-w-[420px]">
+              className="ritual-reveal-card tarot-card-shell mx-auto w-full max-w-[340px]">
               <div className="ritual-stardust" />
               {card ? <TarotCardFace card={card} topic={topic} /> : <TarotCardBack />}
             </article>

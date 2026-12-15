@@ -507,7 +507,7 @@ function ReadingSectionList({ text, limit }: { text: string; limit?: number }) {
         >
           {section.title ? (
             <h4 className="flex items-center gap-2.5 text-lg font-semibold text-[#33241a]">
-              <span className="h-4 w-1 rounded-full bg-gradient-to-b from-[#d8bd70] to-lavender/70" />
+              <span className="h-4 w-1 rounded-[6px] bg-[#c9a86a]" />
               {section.title}
             </h4>
           ) : null}
@@ -741,7 +741,7 @@ function ThreeCardReadingDisplay({
   ];
 
   const baseCard = "reading-fade-in letter-rule pt-5";
-  const baseTitle = "mb-3 text-sm font-semibold tracking-[0.18em] text-[#7a5c2c]";
+  const baseTitle = "mb-3 text-base font-semibold tracking-[0.12em] text-[#7a5c2c]";
   const baseBody  = "letter-body whitespace-pre-line";
 
   return (
@@ -750,28 +750,28 @@ function ThreeCardReadingDisplay({
         <article className="reading-fade-in"
           style={{ animationDelay: "0.1s" }}
         >
-          <p className="mb-3 text-xs tracking-[0.22em] text-[#d8bd70]/75 uppercase">一句話結論</p>
+          <p className="mb-3 text-base tracking-[0.12em] text-[#7a5c2c]">一句話結論</p>
           {oneLineConclusion ? (
             <p className="text-xl font-semibold leading-[1.7] text-[#33241a]">{oneLineConclusion}</p>
           ) : null}
 
-          <div className="mt-4 border-t border-white/10 pt-4">
-            <p className="mb-2 text-xs tracking-[0.22em] text-[#d8bd70]/70 uppercase">整體答案</p>
+          <div className="mt-4 border-t border-[#a9834a]/35 pt-4">
+            <p className="mb-2 text-base tracking-[0.12em] text-[#7a5c2c]">整體答案</p>
             {overall.verdict && overall.reason ? (
               <div className="space-y-4">
                 {overall.verdict && overall.verdict !== oneLineConclusion ? (
                   <div>
-                    <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">核心判斷</p>
+                    <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">核心判斷</p>
                     <p className="letter-body">{overall.verdict}</p>
                   </div>
                 ) : null}
                 <div>
-                  <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">為什麼會這樣</p>
+                  <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">為什麼會這樣</p>
                   <p className="letter-body">{overall.reason}</p>
                 </div>
                 {overall.direction && (
-                  <div className="border-t border-white/10 pt-3">
-                    <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">接下來的方向</p>
+                  <div className="border-t border-[#a9834a]/35 pt-3">
+                    <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">接下來的方向</p>
                     <p className="letter-body">{overall.direction}</p>
                   </div>
                 )}
@@ -783,7 +783,7 @@ function ThreeCardReadingDisplay({
         </article>
       ) : null}
 
-      <p className="px-1 text-xs leading-6 text-lavender/62 sm:text-sm">
+      <p className="px-1 text-base leading-7 text-[#6b543c]">
         點開每張牌，可以查看牌面重點、問題代表與提醒。
       </p>
 
@@ -806,43 +806,43 @@ function ThreeCardReadingDisplay({
               className="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-white/[0.035] sm:px-5"
               aria-expanded={isOpen}
             >
-              <span className="shrink-0 rounded-full border border-[#d8bd70]/35 bg-midnight/60 px-2.5 py-0.5 text-xs font-medium tracking-wide text-[#d8bd70]">
+              <span className="shrink-0 rounded-[6px] border border-[#d8bd70]/35 bg-midnight/60 px-2.5 py-0.5 text-base font-medium tracking-wide text-[#d8bd70]">
                 第 {idx + 1} 張
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-moon">
+                <span className="block truncate text-base font-semibold text-moon">
                   {card?.name ?? data.subtitle ?? `第 ${idx + 1} 張牌`}
                 </span>
                 {(data.subtitle || card?.position || card?.orientationLabel) && (
-                  <span className="mt-1 block truncate text-xs text-moon/48">
+                  <span className="mt-1 block truncate text-base text-[#6b543c]">
                     {[data.subtitle || card?.position, card?.orientationLabel].filter(Boolean).join(" · ")}
                   </span>
                 )}
               </span>
-              <span className="max-w-[5.5rem] shrink-0 text-right text-[11px] font-medium leading-4 tracking-wide text-[#d8bd70]/68 sm:max-w-none sm:text-xs">
+              <span className="max-w-[5.5rem] shrink-0 text-right text-base font-medium leading-6 tracking-wide text-[#7a5c2c] sm:max-w-none sm:text-base">
                 點開查看完整解析
               </span>
-              <span className={`shrink-0 text-lg leading-none text-lavender/70 transition-transform ${isOpen ? "rotate-180" : ""}`}>
+              <span className={`shrink-0 text-lg leading-none text-[#7a5c2c] transition-transform ${isOpen ? "rotate-180" : ""}`}>
                 ▾
               </span>
             </button>
-            <div className={isOpen ? "border-t border-white/8 px-4 py-4 sm:px-5" : "hidden"}>
+            <div className={isOpen ? "border-t border-[#a9834a]/35 px-4 py-4 sm:px-5" : "hidden"}>
             {/* 卡片 header：第N張 + 位置 + 牌名 */}
-            <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-white/8 pb-3">
-              <span className="rounded-full border border-[#d8bd70]/35 bg-midnight/60 px-2.5 py-0.5 text-xs font-medium tracking-wide text-[#d8bd70]">
+            <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-[#a9834a]/35 pb-3">
+              <span className="rounded-[6px] border border-[#d8bd70]/35 bg-midnight/60 px-2.5 py-0.5 text-base font-medium tracking-wide text-[#d8bd70]">
                 第 {idx + 1} 張
               </span>
               {(data.subtitle || card?.position) && (
-                <span className="text-sm text-moon/65">{data.subtitle || card?.position}</span>
+                <span className="text-base text-[#6b543c]">{data.subtitle || card?.position}</span>
               )}
               {card?.name && (
-                <span className="ml-auto text-sm font-semibold text-moon">
+                <span className="ml-auto text-base font-semibold text-moon">
                   {card.name}
                   <span
-                    className={`ml-1.5 rounded-full border px-2 py-0.5 text-xs font-normal ${
+                    className={`ml-1.5 rounded-[6px] border px-2 py-0.5 text-base font-normal ${
                       card.orientation === "upright"
-                        ? "border-aurora/40 text-aurora"
-                        : "border-lavender/44 text-lavender"
+                        ? "border-[#8a6d3c]/60 text-[#5c4423]"
+                        : "border-[#8a6d3c]/60 text-[#5c4423]"
                     }`}
                   >
                     {card.orientationLabel}
@@ -856,20 +856,20 @@ function ThreeCardReadingDisplay({
               <div className="space-y-4">
                 {sub.core && (
                   <div>
-                    <p className="mb-1.5 text-xs font-semibold tracking-wide text-[#d8bd70]/75 uppercase">牌面重點</p>
+                    <p className="mb-1.5 text-base font-semibold tracking-wide text-[#7a5c2c]">牌面重點</p>
                     <p className="letter-body">{sub.core}</p>
                   </div>
                 )}
                 {sub.question && (
                   <div>
-                    <p className="mb-1.5 text-xs font-semibold tracking-wide text-lavender/70 uppercase">對你的問題代表</p>
+                    <p className="mb-1.5 text-base font-semibold tracking-wide text-[#7a5c2c]">對你的問題代表</p>
                     <p className="letter-body">{sub.question}</p>
                   </div>
                 )}
                 {sub.reminder && (
-                  <div className="rounded-xl border border-white/8 bg-midnight/30 p-3">
-                    <p className="mb-1.5 text-xs font-semibold tracking-wide text-aurora/70 uppercase">這張牌提醒你</p>
-                    <p className="text-base leading-[1.85] text-moon/85">{sub.reminder}</p>
+                  <div className="rounded-[6px] border border-[#a9834a]/45 p-3">
+                    <p className="mb-1.5 text-base font-semibold tracking-wide text-[#7a5c2c]">這張牌提醒你</p>
+                    <p className="text-base leading-[1.85] text-[#3d2c1e]">{sub.reminder}</p>
                   </div>
                 )}
               </div>
@@ -892,7 +892,7 @@ function ThreeCardReadingDisplay({
             {groupActionSteps(s.actionSteps).map((step, i) => (
               <li key={i} className="border-l-2 border-[#d8bd70]/30 pl-3">
                 {(step.dayLabel || step.actionLabel) && (
-                  <p className="mb-1 text-xs font-semibold text-[#d8bd70]/80">
+                  <p className="mb-1 text-base font-semibold text-[#7a5c2c]">
                     {step.dayLabel}{step.actionLabel ? `｜${step.actionLabel}` : ""}
                   </p>
                 )}
@@ -908,23 +908,23 @@ function ThreeCardReadingDisplay({
         const parsed = parseOverallSummary(s.overallSummary);
         return (
           <article
-            className="reading-fade-in rounded-2xl border border-[#d8bd70]/30 bg-gradient-to-br from-[#d8bd70]/10 to-midnight/60 p-5 shadow-[0_0_28px_rgba(216,189,112,0.10)]"
+            className="reading-fade-in rounded-[8px] border border-[#d8bd70]/30 bg-transparent p-5"
             style={{ animationDelay: "1.1s" }}
           >
-            <p className="mb-3 text-xs tracking-[0.22em] text-[#d8bd70]/75 uppercase">牌陣總結</p>
+            <p className="mb-3 text-base tracking-[0.12em] text-[#7a5c2c]">牌陣總結</p>
             {parsed.verdict && parsed.reason ? (
               <div className="space-y-4">
                 <div>
-                  <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">整體答案</p>
+                  <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">整體答案</p>
                   <p className="text-xl font-semibold leading-[1.7] text-[#33241a]">{parsed.verdict}</p>
                 </div>
-                <div className="border-t border-white/10 pt-3">
-                  <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">為什麼會這樣</p>
+                <div className="border-t border-[#a9834a]/35 pt-3">
+                  <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">為什麼會這樣</p>
                   <p className="letter-body">{parsed.reason}</p>
                 </div>
                 {parsed.direction && (
-                  <div className="border-t border-white/10 pt-3">
-                    <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">接下來的方向</p>
+                  <div className="border-t border-[#a9834a]/35 pt-3">
+                    <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">接下來的方向</p>
                     <p className="letter-body">{parsed.direction}</p>
                   </div>
                 )}
@@ -939,15 +939,15 @@ function ThreeCardReadingDisplay({
       {/* 心靈收束 / 宇宙給你的最後一句話 — 合併溫柔提醒 + 專屬祝福 */}
       {(s.reminder || s.blessing) ? (
         <article
-          className="reading-fade-in rounded-2xl border border-lavender/25 bg-gradient-to-br from-lavender/8 to-midnight/70 p-5"
+          className="reading-fade-in rounded-[8px] border border-lavender/25 bg-transparent p-5"
           style={{ animationDelay: "1.3s" }}
         >
-          <p className="mb-3 text-xs tracking-[0.22em] text-lavender/65 uppercase">心靈收束</p>
+          <p className="mb-3 text-base tracking-[0.12em] text-[#7a5c2c]">心靈收束</p>
           {s.reminder ? (
             <p className="letter-body">{s.reminder}</p>
           ) : null}
           {s.blessing ? (
-            <p className={`text-base italic leading-8 text-moon/70 text-center ${s.reminder ? "mt-4 border-t border-white/8 pt-4" : ""}`}>
+            <p className={`text-base italic leading-8 text-moon/80 text-center ${s.reminder ? "mt-4 border-t border-[#a9834a]/35 pt-4" : ""}`}>
               {s.blessing}
             </p>
           ) : null}
@@ -957,11 +957,11 @@ function ThreeCardReadingDisplay({
       {/* 健康提醒 */}
       {s.safetyNote ? (
         <article
-          className="reading-fade-in rounded-2xl border border-[#c9a86a]/30 bg-[#c9a86a]/6 p-4"
+          className="reading-fade-in rounded-[8px] border border-[#c9a86a]/30 bg-[#c9a86a]/6 p-4"
           style={{ animationDelay: "1.5s" }}
         >
-          <p className="text-xs tracking-wide text-[#c9a86a]/80 uppercase mb-2">健康提醒</p>
-          <p className="text-sm leading-7 text-moon/70">{s.safetyNote}</p>
+          <p className="text-base tracking-wide text-[#7a5c2c] mb-2">健康提醒</p>
+          <p className="text-base leading-7 text-moon/80">{s.safetyNote}</p>
         </article>
       ) : null}
 
@@ -1453,16 +1453,16 @@ function CopyCodeButton({
       <button
         type="button"
         onClick={doCopy}
-        className={className ?? `inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition active:scale-95 ${
+        className={className ?? `inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-4 py-2 text-base font-medium transition active:scale-95 ${
           copied
-            ? "border-aurora/40 text-aurora/80"
-            : "border-[#d8bd70]/35 text-[#d8bd70]/80 hover:border-[#d8bd70]/60 hover:text-[#d8bd70]"
+            ? "border-[#c9a86a]/70 text-[#dcc08d]"
+            : "border-[#c9a86a]/60 text-[#f2ead8] hover:border-[#c9a86a]"
         }`}
       >
         {copied ? <>✓ {copiedLabel ?? "已複製"}</> : <>{label}</>}
       </button>
       {copied && feedbackText ? (
-        <span className="text-xs text-aurora/70">{feedbackText}</span>
+        <span className="text-base text-[#f2ead8]/85">{feedbackText}</span>
       ) : null}
     </span>
   );
@@ -1516,8 +1516,8 @@ function LineClaimSection({
   // ── 已成功兌換 ─────────────────────────────────────────────────────────────
   if (status === "claimed") {
     return (
-      <p className="mt-2 flex items-center gap-2 text-sm text-aurora/80">
-        <span>✅</span> 已成功傳送到 LINE！
+      <p className="mt-2 flex items-center gap-2 text-base text-[#38600f]">
+        已成功傳送到 LINE！
       </p>
     );
   }
@@ -1526,11 +1526,11 @@ function LineClaimSection({
   if (status === "error") {
     return (
       <div className="mt-2 space-y-2">
-        <p className="text-sm text-[#ffb4b4]">{error}</p>
+        <p className="text-base text-[#9b2c2c]">{error}</p>
         <button
           type="button"
           onClick={onReset}
-          className="text-sm text-moon/50 underline underline-offset-2 transition hover:text-moon/80"
+          className="inline-flex min-h-[44px] items-center text-base text-[#5c4423] underline underline-offset-2 transition hover:text-[#3d2c1e]"
         >
           重新申請驗證碼
         </button>
@@ -1542,21 +1542,21 @@ function LineClaimSection({
   if (status === "ready" || status === "checking") {
     return (
       <div className="mt-2 space-y-3">
-        <p className="text-sm leading-7 text-moon/55">
+        <p className="text-base leading-7 text-[#6b543c]">
           這是 LINE 結果驗證碼，用於將本次抽牌結果傳送至 LINE，1 小時有效。與宇宙通行碼（付費購買）無關。
         </p>
 
         {/* 驗證碼卡片 */}
-        <div className="rounded-2xl border border-[#d8bd70]/30 bg-midnight/70 px-5 py-4 text-center">
-          <p className="text-xs tracking-[0.22em] text-moon/45 mb-2">LINE 結果驗證碼（1 小時有效）</p>
-          <p className="text-3xl font-bold tracking-[0.28em] text-[#d8bd70] select-all">
+        <div className="rounded-[8px] border border-[#c9a86a]/50 bg-[#10162e] px-5 py-4 text-center">
+          <p className="mb-2 text-base tracking-[0.12em] text-[#f2ead8]/85">LINE 結果驗證碼（1 小時有效）</p>
+          <p className="break-all text-2xl font-bold tracking-[0.12em] text-[#dcc08d] select-all sm:text-3xl">
             {claimCode}
           </p>
-          <p className="mt-1 text-xs text-moon/35">開啟 LINE 後，請按送出。</p>
+          <p className="mt-1 text-base text-[#f2ead8]/85">開啟 LINE 後，請按送出。</p>
           <div className="mt-3 flex justify-center">
             <CopyCodeButton
               text={claimCode}
-              label="⎘ 複製驗證碼"
+              label="複製驗證碼"
               copiedLabel={`已複製（@${LINE_OA_ID}）`}
               feedbackText={`已複製驗證碼，請貼到 @${LINE_OA_ID} 聊天室。`}
             />
@@ -1567,23 +1567,23 @@ function LineClaimSection({
         <button
           type="button"
           onClick={copyAndOpenLine}
-          className="flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-[0_0_20px_rgba(6,199,85,0.28)] transition hover:opacity-90 active:scale-95 sm:w-auto sm:min-w-[240px]"
-          style={{ background: "#06C755" }}
+          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[6px] px-5 py-3 text-base font-semibold text-white transition hover:opacity-90 active:scale-95 sm:w-auto sm:min-w-[240px]"
+          style={{ background: "#047a38" }}
         >
           複製驗證碼並開啟 LINE
         </button>
-        <p className="text-xs leading-6 text-moon/45">
+        <p className="text-base leading-6 text-[#6b543c]">
           LINE 開啟後，請貼上驗證碼並送出，系統會自動回覆結果。
         </p>
 
         {/* Fallback：加好友連結 */}
-        <p className="text-xs text-moon/38">
+        <p className="text-base text-[#6b543c]">
           無法開啟？
           <a
             href={LINE_OFFICIAL_ACCOUNT_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-1 underline underline-offset-2 hover:text-moon/60"
+            className="ml-1 inline-flex min-h-[44px] items-center text-[#5c4423] underline underline-offset-4 hover:text-[#3d2c1e]"
           >
             點此加入 @{LINE_OA_ID}
           </a>
@@ -1594,12 +1594,12 @@ function LineClaimSection({
           type="button"
           onClick={onCheck}
           disabled={status === "checking"}
-          className="text-sm text-moon/50 underline underline-offset-2 transition hover:text-moon/80 disabled:cursor-wait disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center text-base text-[#5c4423] underline underline-offset-2 transition hover:text-[#3d2c1e] disabled:cursor-wait disabled:opacity-60"
         >
           {status === "checking" ? "確認中..." : "我已傳送驗證碼，重新檢查狀態"}
         </button>
         {status === "checking" ? null : (
-          <p className="text-xs text-moon/35">
+          <p className="text-base text-[#6b543c]">
             若仍 pending，請確認你已傳到 @{LINE_OA_ID}，且已在 LINE 聊天室按送出。
           </p>
         )}
@@ -1610,15 +1610,15 @@ function LineClaimSection({
   // ── idle / loading：尚未產生驗證碼 ─────────────────────────────────────────
   return (
     <div className="mt-2 space-y-2">
-      <p className="text-sm leading-7 text-moon/55">
+      <p className="text-base leading-7 text-[#6b543c]">
         請加入官方帳號 @{LINE_OA_ID}，並將驗證碼傳到聊天室，系統會自動回覆本次結果。
       </p>
       <button
         type="button"
         onClick={onOpen}
         disabled={status === "loading"}
-        className="flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-[0_0_20px_rgba(6,199,85,0.28)] transition hover:opacity-90 active:scale-95 disabled:cursor-wait disabled:opacity-60 sm:w-auto sm:min-w-[220px]"
-        style={{ background: "#06C755" }}
+        className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[6px] px-5 py-3 text-base font-semibold text-white transition hover:opacity-90 active:scale-95 disabled:cursor-wait disabled:opacity-60 sm:w-auto sm:min-w-[220px]"
+        style={{ background: "#047a38" }}
       >
         {status === "loading" ? "正在產生驗證碼..." : "加入 LINE 並領取結果"}
       </button>
@@ -1699,10 +1699,10 @@ function ThreeCardStoryPortalModal({
             width: "min(92vw, 520px)",
             maxHeight: "92dvh",
             overflowY: "auto",
-            borderRadius: "24px",
+            borderRadius: "8px",
             border: "1px solid rgba(216,189,112,0.22)",
-            background: "#0d0b2a",
-            boxShadow: "0 0 60px rgba(0,0,0,0.65)",
+            background: "#10162e",
+            boxShadow: "0 18px 44px rgba(3,5,16,0.5)",
             WebkitOverflowScrolling: "touch",
             boxSizing: "border-box",
           }}
@@ -1717,15 +1717,15 @@ function ThreeCardStoryPortalModal({
               top: 12,
               right: 12,
               zIndex: 10,
-              width: 32,
-              height: 32,
+              width: 44,
+              height: 44,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              borderRadius: "50%",
+              borderRadius: "6px",
               border: "1px solid rgba(255,255,255,0.14)",
               background: "transparent",
-              color: "rgba(255,247,230,0.55)",
+              color: "rgba(242,234,216,0.9)",
               cursor: "pointer",
               fontSize: 14,
               padding: 0,
@@ -1739,9 +1739,9 @@ function ThreeCardStoryPortalModal({
           <p
             style={{
               textAlign: "center",
-              fontSize: 13,
+              fontSize: 16,
               letterSpacing: "0.22em",
-              color: "rgba(216,189,112,0.78)",
+              color: "#dcc08d",
               paddingTop: 20,
               paddingBottom: 0,
               margin: 0,
@@ -1755,8 +1755,8 @@ function ThreeCardStoryPortalModal({
             style={{
               margin: "12px 20px 0",
               overflow: "hidden",
-              borderRadius: 16,
-              background: "rgba(13,11,42,0.6)",
+              borderRadius: 6,
+              background: "#0d1226",
             }}
           >
             {blobUrl ? (
@@ -1769,7 +1769,7 @@ function ThreeCardStoryPortalModal({
                   width: "min(420px, 100%)",
                   maxHeight: "70vh",
                   objectFit: "contain",
-                  borderRadius: 16,
+                  borderRadius: 6,
                 }}
               />
             ) : null}
@@ -1789,24 +1789,24 @@ function ThreeCardStoryPortalModal({
               onClick={onDownload}
               style={{
                 width: "100%",
-                borderRadius: 9999,
-                background: "#d8bd70",
-                padding: "12px 0",
-                fontSize: 14,
+                borderRadius: 6,
+                background: "#c9a86a",
+                padding: "14px 0",
+                minHeight: 52,
+                fontSize: 16,
                 fontWeight: 600,
-                color: "#0d0b2a",
+                color: "#241d33",
                 border: "none",
                 cursor: "pointer",
-                boxShadow: "0 0 20px rgba(216,189,112,0.24)",
-              }}
+                }}
             >
               下載限動圖
             </button>
             <p
               style={{
                 textAlign: "center",
-                fontSize: 12,
-                color: "rgba(255,247,230,0.38)",
+                fontSize: 16,
+                color: "rgba(242,234,216,0.8)",
                 margin: 0,
                 lineHeight: 1.5,
               }}
@@ -1818,12 +1818,13 @@ function ThreeCardStoryPortalModal({
               onClick={onClose}
               style={{
                 width: "100%",
-                borderRadius: 9999,
+                borderRadius: 6,
                 border: "1px solid rgba(255,247,230,0.20)",
                 background: "transparent",
-                padding: "10px 0",
-                fontSize: 14,
-                color: "rgba(255,247,230,0.55)",
+                padding: "12px 0",
+                minHeight: 48,
+                fontSize: 16,
+                color: "rgba(242,234,216,0.9)",
                 cursor: "pointer",
               }}
             >
@@ -1839,12 +1840,19 @@ function ThreeCardStoryPortalModal({
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | "three" }) {
+export function TarotDrawClient({
+  initialSpread,
+  initialTopic,
+}: {
+  initialSpread?: "single" | "three";
+  /** 主題頁（感情 / 工作 / 財運）帶入的預選主題 */
+  initialTopic?: TarotTopicOption;
+}) {
   const { isAdmin, getIdToken } = useAuth();
   const [mode, setMode] = useState<(typeof modes)[number]["key"]>(
     initialSpread === "three" ? "three_card" : "single_tarot",
   );
-  const [topic, setTopic] = useState<TarotTopicOption>("愛情");
+  const [topic, setTopic] = useState<TarotTopicOption>(initialTopic ?? "愛情");
   const [question, setQuestion] = useState("");
   const [selectedSpreadQuestion, setSelectedSpreadQuestion] = useState("");
   const [cards, setCards] = useState<TarotCardFaceData[]>([]);
@@ -1940,7 +1948,6 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
   const [spreadQuestionsOpen, setSpreadQuestionsOpen] = useState(false);
 
   const cardCount = mode === "three_card" ? 3 : 1;
-  const visibleBacks = useMemo(() => Array.from({ length: cardCount }), [cardCount]);
   const canShowReadings = status === "revealed" && cards.length > 0;
   const hasFullAccess = isAdmin || fbShareUnlocked || paidUnlocked;
   const isOutOfFreeDraws = !isAdmin && drawsRemaining === 0;
@@ -3280,182 +3287,161 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
   // ?????????????????????????????????????????????????????????????????????????
 
   return (
-    <div className="relative mt-4 p-1 sm:mt-6 sm:p-2">
+    <div className="relative mt-5 min-w-0">
+      {/* 操作區：選主題 → 寫問題 → 抽牌，精簡不佔整屏 */}
+      <section aria-label="抽牌操作" className="gold-panel relative z-10 rounded-[10px] p-4 sm:p-6">
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          {["選單張或三張", "選主題", "寫下問題", "抽牌・開信閱讀"].map((step, i) => (
+            <li key={step} className="flex min-w-0 items-center gap-2 text-base font-medium text-moon/85">
+              <span className="step-dot" aria-hidden="true">{i + 1}</span>
+              <span className="min-w-0">{step}</span>
+            </li>
+          ))}
+        </ol>
 
-      {/* ✨ Operation guide ✨ */}
-      <ol className="relative z-10 mb-6 grid grid-cols-3 gap-2 sm:gap-3">
-        {["選主題", "寫下問題", "抽牌看訊息"].map((step, i) => (
-          <li key={i} className="flex min-w-0 items-center justify-center gap-2 px-1 py-2 text-center text-[13px] font-medium text-moon/75 sm:justify-start sm:text-sm">
-            <span className="step-dot">
-              {i + 1}
-            </span>
-            {step}
-          </li>
-        ))}
-      </ol>
+        {/* 第二步：主題 */}
+        <fieldset className="mt-5">
+          <legend className="text-base font-semibold text-moon">第二步・選主題</legend>
+          <div className="mt-3 grid grid-cols-4 gap-2 sm:gap-3" role="group" aria-label="選擇主題">
+            {topics.map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={topic === item}
+                onClick={() => {
+                  setTopic(item);
+                  setSelectedSpreadQuestion("");
+                  setQuestion("");
+                  setStatus("idle");
+                  setCards([]);
+                  resetReading();
+                }}
+                className={`min-h-[52px] min-w-0 rounded-[6px] border px-1 text-base font-bold transition active:scale-95 sm:px-5 sm:text-lg ${
+                  topic === item
+                    ? "border-[#c9a86a] bg-[#c9a86a] text-[#241d33]"
+                    : "border-[#c9a86a]/45 bg-[#121830] text-moon hover:border-[#c9a86a]/80"
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        </fieldset>
 
-      {/* ?? Mode selector ?? */}
-
-      {/* ?? Topic selector ?? */}
-      <div className="relative z-10 mt-2 grid grid-cols-4 gap-2 sm:gap-3" role="group" aria-label="選擇主題">
-        {topics.map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => {
-              setTopic(item);
-              setSelectedSpreadQuestion("");
-              setQuestion("");
-              setStatus("idle");
-              setCards([]);
-              resetReading();
-            }}
-            className={`min-h-[52px] rounded-[6px] border px-2 text-base font-bold transition active:scale-95 sm:px-5 ${
-              topic === item
-                ? "border-[#c9a86a] bg-[#c9a86a] text-midnight"
-                : "border-white/12 bg-white/[0.065] text-moon/76 hover:border-lavender/30 hover:bg-white/12"
-            }`}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
-
-      {/* ?? Three-card spread questions ?? */}
-      <div className="relative z-10 mt-4">
-        <button
-          type="button"
-          onClick={() => setSpreadQuestionsOpen((v) => !v)}
-          className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.045] px-3 py-2 text-sm text-moon/58 transition hover:border-lavender/24 hover:bg-white/8 hover:text-moon/80"
+        {/* 推薦問題：預設收合 */}
+        <details
+          className="mt-4 rounded-[6px] border border-[#c9a86a]/35 bg-[#10162e] px-4"
+          open={spreadQuestionsOpen}
+          onToggle={(event) => setSpreadQuestionsOpen(event.currentTarget.open)}
         >
-          <span>不知道怎麼問？</span>
-          <span className="rounded-full border border-white/14 bg-white/6 px-3 py-1 text-xs">
-            {spreadQuestionsOpen ? "收合推薦問題" : "展開推薦問題"}
-          </span>
-        </button>
-
-        {spreadQuestionsOpen ? (
-          <div className="mt-3 rounded-[1.6rem] border border-lavender/18 bg-midnight/46 p-4 shadow-[0_16px_44px_rgba(4,7,26,0.2)] backdrop-blur-sm">
-            {mode === "three_card" ? (
-              <>
-                <p className="mb-2 text-xs tracking-[0.22em] text-lavender/70">{currentSpreadGroup.title}</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {currentSpreadGroup.questions.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => selectSpreadQuestion(item)}
-                      className={`rounded-2xl border px-4 py-3 text-left text-base leading-6 shadow-[0_10px_24px_rgba(4,7,26,0.12)] transition active:scale-[0.98] ${
-                        selectedSpreadQuestion === item
-                          ? "border-moon bg-moon text-midnight"
-                          : "border-white/12 bg-white/8 text-moon/78 hover:border-white/24 hover:bg-white/12"
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="mb-2 text-xs tracking-[0.22em] text-lavender/70">範例問題</p>
-                <div className="flex flex-wrap gap-2">
-                  {singleCardQuestions[topic].map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => {
-                        setQuestion(item);
-                        setSpreadQuestionsOpen(false);
-                      }}
-                      className={`rounded-full border px-3.5 py-2 text-left text-sm leading-6 shadow-[0_8px_18px_rgba(4,7,26,0.12)] transition active:scale-[0.98] ${
-                        question === item
-                          ? "border-moon bg-moon text-midnight"
-                          : "border-white/12 bg-white/8 text-moon/78 hover:border-white/24 hover:bg-white/12"
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
+          <summary className="flex min-h-[52px] cursor-pointer items-center justify-between gap-3 text-base font-semibold text-moon">
+            <span>不知道怎麼問？看推薦問題</span>
+            <span className="shrink-0 text-base text-[#dcc08d]">
+              {spreadQuestionsOpen ? "收合" : "展開"}
+            </span>
+          </summary>
+          <div className="border-t border-[#c9a86a]/25 pb-4 pt-3">
+            <p className="mb-3 text-base font-semibold text-[#dcc08d]">
+              {mode === "three_card" ? currentSpreadGroup.title : "範例問題"}
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(mode === "three_card" ? currentSpreadGroup.questions : singleCardQuestions[topic]).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => {
+                    if (mode === "three_card") {
+                      selectSpreadQuestion(item);
+                    } else {
+                      setQuestion(item);
+                      setSpreadQuestionsOpen(false);
+                    }
+                  }}
+                  className={`min-h-[52px] rounded-[6px] border px-4 py-3 text-left text-base leading-6 transition active:scale-[0.98] ${
+                    (mode === "three_card" ? selectedSpreadQuestion : question) === item
+                      ? "border-[#f2ead8] bg-[#f2ead8] text-[#241d33]"
+                      : "border-[#c9a86a]/40 bg-[#121830] text-moon hover:border-[#c9a86a]/80"
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
           </div>
+        </details>
+
+        {/* 第三步：問題 */}
+        <div className="mt-5">
+          <label htmlFor="question" className="font-display text-lg font-bold text-moon">
+            第三步・把想問的事交給宇宙
+          </label>
+          <p className="mt-1 text-base leading-7 text-moon/80">
+            {isAdmin
+              ? "管理員模式：不限抽牌次數"
+              : "寫得越具體，解讀越貼近你；也可以把問題放在心裡，直接抽牌。"}
+          </p>
+          <textarea
+            id="question"
+            rows={3}
+            value={question}
+            onChange={(event) => {
+              setQuestion(event.target.value);
+              setSelectedSpreadQuestion("");
+            }}
+            className="mt-3 min-h-[96px] w-full resize-none rounded-[6px] border border-[#c9a86a]/50 bg-[#0d1226] p-4 text-base leading-7 text-moon outline-none transition placeholder:text-moon/75 focus:border-[#c9a86a]"
+            placeholder={textareaPlaceholders[topic]}
+          />
+        </div>
+
+        {/* 抽牌入口與免費 / 付費規則（只在 idle 時顯示，避免與抽牌動畫衝突） */}
+        {status === "idle" ? (
+          isLoadingDraws ? (
+            <div className="mt-5 rounded-[6px] border border-[#c9a86a]/35 bg-[#10162e] px-4 py-4">
+              <p className="text-base text-moon/85">正在確認今日免費次數…</p>
+              <p className="mt-1 text-base leading-7 text-moon/75">
+                每日免費抽牌一次（台灣時間午夜重置），先看牌面與基礎解讀；完整解讀 NT$49，付款後自動解鎖。
+              </p>
+            </div>
+          ) : isBlockedState ? (
+            <div className="mt-5 rounded-[6px] border border-[#c9a86a]/35 bg-[#10162e] px-4 py-4">
+              <p className="text-base font-semibold text-moon">今日免費次數已使用完畢</p>
+              <p className="mt-1 text-base leading-7 text-moon/80">
+                每日免費抽牌一次，明天台灣時間 00:00 重置。想今天繼續抽，可以在下方輸入通行碼或購買通行碼；完整解讀 NT$49，付款後自動解鎖。
+              </p>
+            </div>
+          ) : isOutOfFreeDraws && hasActivePass ? (
+            <div className="mt-5 rounded-[6px] border border-[#c9a86a]/50 bg-[#10162e] px-4 py-4">
+              <p className="text-base font-semibold text-moon">已啟用通行碼</p>
+              <p className="mt-1 text-base leading-7 text-moon/80">
+                今日免費次數已用完，這次用通行碼抽牌；解鎖完整解讀時扣除 1 次。
+              </p>
+              <button
+                type="button"
+                onClick={handleDrawButtonClick}
+                className="btn-primary mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                開始抽牌
+              </button>
+            </div>
+          ) : (
+            <div className="mt-5 rounded-[6px] border border-[#c9a86a]/50 bg-[#10162e] px-4 py-4">
+              <p className="text-base font-semibold text-moon">
+                今日免費抽牌{isAdmin ? "（管理員不限次數）" : `・還剩 ${drawsRemaining ?? 1} 次`}
+              </p>
+              <p className="mt-1 text-base leading-7 text-moon/80">
+                每日免費一次（台灣時間午夜重置），免費看牌面與基礎解讀；完整解讀 NT$49，付款後自動解鎖，不必另外輸入通行碼。
+              </p>
+              <button
+                type="button"
+                onClick={handleFreeDrawButtonClick}
+                className="btn-primary mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                使用今日免費次數抽牌
+              </button>
+            </div>
+          )
         ) : null}
-      </div>
-
-      {/* ✨ Single-card example questions ✨ */}
-
-      {/* ?? Question input ?? */}
-      <div className="relative z-10 mt-6">
-        <p className="font-display text-lg font-bold text-moon">把想問的事交給宇宙</p>
-        <p className="mt-1 text-sm text-moon/52">
-          {isAdmin
-            ? "管理員模式：不限抽牌次數"
-            : "把想問的事寫下來，越具體，宇宙給你的解讀越貼近你。"}
-        </p>
-        <textarea
-          id="question"
-          value={question}
-          onChange={(event) => {
-            setQuestion(event.target.value);
-            setSelectedSpreadQuestion("");
-          }}
-          className="mt-4 min-h-28 w-full resize-none rounded-[6px] border border-[#c9a86a]/35 bg-[#0d1226] p-4 text-[17px] leading-[1.8] text-moon outline-none transition placeholder:text-moon/45 focus:border-[#c9a86a]"
-          placeholder={textareaPlaceholders[topic]}
-        />
-      </div>
-
-      {/* ── Draw CTA 區（只在 idle 時顯示，避免與抽牌動畫衝突） ── */}
-      {status === "idle" ? (
-        isLoadingDraws ? (
-          /* ── 載入中：API 尚未回應，不顯示「0 次」或付費方案 ── */
-          <div className="relative z-10 mt-5 rounded-[1.5rem] border border-white/10 bg-midnight/48 px-5 py-4 shadow-[0_14px_36px_rgba(4,7,26,0.18)]">
-            <p className="text-sm text-moon/45">正在確認今日免費次數…</p>
-          </div>
-
-        ) : isBlockedState ? (
-          /* ── 狀態 B：次數用完 + 無有效通行碼（只顯示提示，通行碼/購買在卡牌區下方）── */
-          <div className="relative z-10 mt-5 rounded-[1.5rem] border border-white/10 bg-midnight/52 px-4 py-3.5 shadow-[0_14px_36px_rgba(4,7,26,0.18)]">
-            <p className="text-sm font-semibold text-moon">今日免費次數已使用完畢</p>
-            <p className="mt-1 text-xs leading-5 text-moon/55">
-              你可以明天再回來免費抽牌，或使用通行碼繼續抽牌。
-            </p>
-          </div>
-
-        ) : isOutOfFreeDraws && hasActivePass ? (
-          /* ── 狀態 C：次數用完但有效通行碼已啟用 ── */
-          <div className="relative z-10 mt-5 rounded-[1.5rem] border border-aurora/26 bg-aurora/8 px-5 py-4 shadow-[0_18px_44px_rgba(4,7,26,0.2)]">
-            <p className="text-sm font-semibold text-aurora">✓ 已啟用通行碼</p>
-            <p className="mt-1 text-xs leading-5 text-moon/60">
-              通行碼已啟用，請開始選牌。
-            </p>
-            <button
-              type="button"
-              onClick={handleDrawButtonClick}
-              className="mt-4 w-full rounded-full bg-moon px-6 py-3.5 font-semibold text-midnight shadow-[0_0_30px_rgba(247,241,223,0.30)] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              ✦ 開始抽牌
-            </button>
-          </div>
-
-        ) : (
-          /* ── 狀態 A：今日免費次數還有（或管理員） ── */
-          <div className="relative z-10 mt-5 rounded-[1.5rem] border border-[#d8bd70]/28 bg-gradient-to-br from-[#d8bd70]/10 via-midnight/58 to-lavender/[0.06] px-5 py-4 shadow-[0_20px_52px_rgba(4,7,26,0.24)]">
-            <p className="text-sm font-semibold text-moon">今日免費抽牌</p>
-            <p className="mt-1 text-xs leading-6 text-moon/60">
-              你今天還有 {isAdmin ? "無限" : (drawsRemaining ?? 1)} 次免費抽牌機會，可以先免費體驗一次。
-            </p>
-            <button
-              type="button"
-              onClick={handleFreeDrawButtonClick}
-              className="btn-primary cosmic-cta-primary mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              ✦ 使用今日免費次數抽牌
-            </button>
-          </div>
-        )
-      ) : null}
+      </section>
 
       {/* ?? Error notice ?? */}
       {/* 恢復上次付費結果（僅在 idle 且 localStorage 有資料時顯示） */}
@@ -3464,11 +3450,11 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
           <button
             type="button"
             onClick={restoreLastPaidResult}
-            className="rounded-full border border-moon/22 bg-white/5 px-4 py-2 text-xs text-moon/60 transition hover:bg-white/10 hover:text-moon/85"
+            className="min-h-[48px] rounded-[6px] border border-moon/22 bg-white/5 px-4 py-2 text-base text-moon/75 transition hover:bg-white/10 hover:text-moon/85"
           >
-            ↩ 恢復上次結果
+            恢復上次結果
           </button>
-          <span className="text-xs text-moon/38">
+          <span className="text-base text-moon/75">
             {new Date(lastPaidResult.createdAt).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
           </span>
         </div>
@@ -3476,17 +3462,17 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
       {/* Toast：恢復成功提示 */}
       {restoredToastVisible ? (
-        <div className="relative z-10 mt-3 flex items-center gap-2 rounded-2xl border border-aurora/30 bg-aurora/10 px-4 py-2.5 text-sm text-aurora/90 reading-fade-in">
+        <div className="min-h-[48px] relative z-10 mt-3 flex items-center gap-2 rounded-[8px] border border-aurora/30 bg-aurora/10 px-4 py-2.5 text-base text-aurora/90 reading-fade-in">
           <span>✓</span>
           <span>已恢復上次抽牌結果</span>
         </div>
       ) : null}
 
       {error ? (
-        <div className="relative z-10 mt-4 rounded-2xl border border-lavender/30 bg-nebula/20 p-4 text-sm text-moon">
+        <div className="relative z-10 mt-4 rounded-[8px] border border-lavender/30 bg-nebula/20 p-4 text-base text-moon">
           <p>{error}</p>
           {!isAdmin && drawsRemaining === 0 ? (
-            <p className="mt-2 text-moon/72">
+            <p className="mt-2 text-moon/80">
               今日免費抽牌已使用完畢。你可以購買宇宙通行碼，繼續抽牌並解鎖完整解讀。
             </p>
           ) : null}
@@ -3508,88 +3494,43 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
         />
       ) : null}
 
-      {/* ── 卡牌區（C）── */}
-      <div ref={cardAreaRef}>
-        {/* 尚未開始抽牌且有免費次數：提示使用者先點按鈕 */}
-        {status === "idle" && !isBlockedState && !isLoadingDraws && drawAccessMode === null && !hasActivePass ? (
-          <div className="relative z-10 mt-6 rounded-[1.5rem] border border-white/10 bg-midnight/38 px-5 py-4 text-center shadow-[0_14px_34px_rgba(4,7,26,0.16)]">
-            <p className="text-sm text-moon/55">請先使用今日免費次數，或輸入通行碼開始抽牌。</p>
-          </div>
+      {/* 卡牌區：翻牌後才顯示牌面，操作區不被大牌背佔滿 */}
+      <div ref={cardAreaRef} className="min-w-0">
+        {status === "revealed" && cards.length > 0 ? (
+          cards.length === 1 ? (
+            <article className="reading-fade-in tarot-card-shell relative z-10 mx-auto mt-6 w-full max-w-[340px]">
+              {cards[0].position ? (
+                <p className="min-h-[48px] mb-3 rounded-[6px] border border-[#c9a86a]/50 bg-[#10162e] px-4 py-2 text-center text-base font-medium text-moon">
+                  {cards[0].position}
+                </p>
+              ) : null}
+              <TarotCardFace card={cards[0]} topic={topic} />
+            </article>
+          ) : (
+            <div className="glass-panel relative z-10 mt-6 rounded-[10px] p-4 sm:p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-base font-semibold text-moon">三張牌・過去、現在、接下來</p>
+                <p className="text-base text-moon/75 sm:hidden">左右滑動查看三張牌</p>
+              </div>
+              <div className="scrollbar-hide flex max-w-full snap-x snap-mandatory gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:pb-0">
+                {cards.map((card, index) => (
+                  <article
+                    key={`${card.id}-${index}`}
+                    className="reading-fade-in three-card-carousel-item w-[68vw] max-w-[260px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink"
+                  >
+                    <TarotCardFaceCompact card={card} topic={topic} cardIndex={index} />
+                  </article>
+                ))}
+              </div>
+            </div>
+          )
         ) : null}
       </div>
 
-      {/* Card display */}
-      {/* 狀態 B（次數用完 + 無通行碼）在 idle 時，卡牌區保持空白；通行碼/購買在下方 */}
-      {status === "idle" && isBlockedState ? null
-      : !isSingleResult && (status === "idle" || status === "revealed") ? (
-        <>
-          {/* Single-card: 置中單張牌卡，避免孤單靠左、右側大留白 */}
-          {isSingleResult ? (
-            <div className="relative z-10 mt-8 rounded-[2rem] border border-[#d8bd70]/18 bg-[radial-gradient(circle_at_50%_0%,rgba(216,189,112,0.10),transparent_34%),rgba(255,255,255,0.035)] p-4 shadow-[0_22px_68px_rgba(4,7,26,0.28)] sm:p-6">
-              <p className="mb-4 text-center text-xs tracking-[0.22em] text-[#d8bd70]/62">SINGLE CARD MESSAGE</p>
-              <div className="flex justify-center">
-              {status === "revealed" && cards.length
-                ? cards.map((card, index) => (
-                    <article
-                      key={`${card.id}-${index}`}
-                      className="reading-fade-in tarot-card-shell mx-auto w-full max-w-[430px]"
-                    >
-                      {card.position ? (
-                        <p className="mb-3 rounded-full border border-moon/20 bg-midnight/54 px-4 py-2 text-center text-base font-medium text-moon shadow-glow">
-                          第 {index + 1} 張｜{card.position}
-                        </p>
-                      ) : null}
-                      <TarotCardFace card={card} topic={topic} />
-                    </article>
-                  ))
-                : visibleBacks.map((_, index) => (
-                    <div key={`back-${index}`} className="tarot-card-shell mx-auto w-full max-w-[420px]">
-                      <TarotCardBack />
-                    </div>
-                  ))}
-              </div>
-            </div>
-          ) : (
-            /* Three-card: horizontal scroll carousel on mobile, 3-col on desktop */
-            <div className="relative z-10 mt-8 rounded-[2rem] border border-lavender/18 bg-[radial-gradient(circle_at_50%_0%,rgba(203,184,255,0.12),transparent_34%),rgba(255,255,255,0.035)] p-4 shadow-[0_22px_68px_rgba(4,7,26,0.28)] sm:p-5">
-              <div className="mb-3 flex flex-col items-center gap-1 sm:flex-row sm:justify-between">
-                <p className="text-xs tracking-[0.22em] text-lavender/62">THREE CARD SPREAD</p>
-                {/* Mobile hint — hidden on sm+ */}
-                <p className="text-[11px] text-lavender/50 sm:hidden">← 左右滑動查看三張牌 →</p>
-              </div>
-              {/* Mobile: horizontal snap carousel; Desktop: 3-col grid */}
-              <div className="flex gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory scrollbar-hide pb-2 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:pb-0">
-                {status === "revealed" && cards.length
-                  ? cards.map((card, index) => (
-                      <article
-                        key={`${card.id}-${index}`}
-                        className="reading-fade-in three-card-carousel-item w-[75vw] shrink-0 snap-center sm:w-auto sm:shrink sm:snap-align-none"
-                      >
-                        <TarotCardFaceCompact card={card} topic={topic} cardIndex={index} />
-                      </article>
-                    ))
-                  : visibleBacks.map((_, index) => (
-                      <div
-                        key={`back-${index}`}
-                        className="w-[75vw] shrink-0 snap-center sm:w-auto sm:shrink sm:snap-align-none"
-                      >
-                        <TarotCardBack compact />
-                      </div>
-                    ))}
-              </div>
-            </div>
-          )}
-        </>
-      ) : null}
-
-
-      {/* ????????????????????????????????????????????????????????????????????
-          Reading area ??only shown after cards are revealed
-          ???????????????????????????????????????????????????????????????????? */}
       {/* ── D：已有通行碼輸入區（卡牌區下方，僅在次數用完且無有效通行碼時顯示）── */}
       {isOutOfFreeDraws && !hasActivePass && status === "idle" ? (
-        <div className="relative z-10 mt-5 rounded-2xl border border-lavender/28 bg-midnight/50 p-4 sm:p-5">
-          <p className="text-sm font-semibold text-moon">已有通行碼？</p>
+        <div className="glass-panel relative z-10 mt-5 rounded-[8px] p-4 sm:p-5">
+          <p className="text-base font-semibold text-moon">已有通行碼？</p>
           <div className="mt-3 flex flex-col gap-2">
             <input
               type="text"
@@ -3599,32 +3540,32 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
               placeholder="輸入你的宇宙通行碼"
               maxLength={12}
               disabled={preDrawCodeChecking}
-              className="w-full rounded-xl border border-white/14 bg-white/6 px-4 py-3 font-mono text-sm tracking-[0.12em] text-moon placeholder-moon/30 outline-none transition focus:border-lavender/50"
+              className="min-h-[52px] w-full rounded-[6px] border border-[#c9a86a]/50 bg-[#0d1226] px-4 py-3 font-mono text-base tracking-[0.12em] text-moon placeholder:text-moon/65 outline-none transition focus:border-[#c9a86a]"
               aria-label="宇宙通行碼"
             />
             <button
               type="button"
               onClick={() => void handlePreDrawCode()}
               disabled={preDrawCodeChecking || !preDrawCode.trim()}
-              className="w-full rounded-xl bg-lavender px-5 py-3 text-sm font-medium text-midnight transition hover:bg-lavender/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-[52px] w-full rounded-[6px] border border-[#8f713c] bg-[#c3a468] px-5 py-3 text-base font-bold text-[#241d33] transition hover:bg-[#cbb07a] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {preDrawCodeChecking ? "驗證中…" : "啟用通行碼並開始抽牌"}
             </button>
           </div>
           {preDrawCodeError && (
-            <p className="mt-2 text-xs text-red-300/90" role="alert">✕ {preDrawCodeError}</p>
+            <p className="mt-2 text-base text-red-300/90" role="alert">{preDrawCodeError}</p>
           )}
-          <p className="mt-2 text-xs text-moon/35">
-            <a href="/redeem/check" className="underline underline-offset-2 transition hover:text-moon/55">查詢剩餘次數</a>
+          <p className="mt-2 text-base text-moon/75">
+            <a href="/redeem/check" className="inline-flex min-h-[44px] items-center text-[#dcc08d] underline underline-offset-4 transition hover:text-moon">查詢剩餘次數</a>
           </p>
         </div>
       ) : null}
 
       {/* ── E：購買通行碼方案（卡牌區下方，僅在次數用完且無有效通行碼時顯示）── */}
       {isOutOfFreeDraws && !hasActivePass && status === "idle" ? (
-        <div className="relative z-10 mt-4 rounded-2xl border border-white/8 bg-midnight/38 p-4">
-          <p className="text-sm font-semibold text-moon/80">想今天繼續抽？</p>
-          <p className="mt-1 text-xs leading-5 text-moon/48">
+        <div className="glass-panel relative z-10 mt-4 rounded-[8px] p-4">
+          <p className="text-base font-semibold text-moon/80">想今天繼續抽？</p>
+          <p className="mt-1 text-base leading-7 text-moon/75">
             如果想今天繼續抽牌，可以購買通行碼；不急的話，明天也會恢復免費次數。
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -3633,15 +3574,15 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 key={plan.key}
                 type="button"
                 onClick={() => { setSelectedPlan(plan); openPaidDrawModal(); }}
-                className="rounded-2xl border border-white/12 bg-midnight/50 p-3 text-left transition hover:border-[#d8bd70]/40 hover:bg-white/5 active:scale-[0.98]"
+                className="min-h-[76px] rounded-[8px] border border-[#c9a86a]/40 bg-[#0d1226] p-4 text-left transition hover:border-[#c9a86a]/80 active:scale-[0.98]"
               >
-                <p className="text-xs text-[#d8bd70]/80">{plan.label}</p>
+                <p className="text-base text-[#dcc08d]">{plan.label}</p>
                 <p className="mt-0.5 text-xl font-bold text-moon">{plan.price} 元</p>
-                <p className="mt-1 text-[11px] leading-4 text-moon/45">{plan.desc}</p>
+                <p className="mt-1 text-base leading-6 text-moon/75">{plan.desc}</p>
               </button>
             ))}
           </div>
-          <p className="mt-2 text-center text-xs text-moon/32">支付後可立即使用，次數有效期 30 天</p>
+          <p className="mt-2 text-center text-base text-moon/75">付款後可立即使用，次數有效期 60 天</p>
         </div>
       ) : null}
 
@@ -3653,13 +3594,13 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
           {/* 通行碼扣次成功提示 */}
           {codeDeductResult !== null && (
-            <div className="rounded-2xl border border-aurora/30 bg-aurora/8 px-4 py-3 text-sm text-aurora/90">
+            <div className="rounded-[8px] border border-aurora/30 bg-aurora/8 px-4 py-3 text-base text-aurora/90">
               ✓ 解鎖成功，本通行碼剩餘 {codeDeductResult.remainingUses} 次。
             </div>
           )}
           {codeDeductError && (
-            <div className="rounded-2xl border border-red-300/25 bg-red-300/6 px-4 py-3 text-sm text-red-300/90">
-              ⚠ {codeDeductError}
+            <div className="rounded-[8px] border border-red-300/25 bg-red-300/6 px-4 py-3 text-base text-red-300/90">
+              {codeDeductError}
             </div>
           )}
 
@@ -3667,14 +3608,14 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
           {/* ?? 1. Single-card story image (always shown for download/share) ?? */}
           {isSingleResult && storyCard ? (
             readingStatus === "done" ? (
-            <div className="cosmic-reading-card mx-auto max-w-[460px] rounded-[2rem] border border-[#d8bd70]/24 bg-midnight/58 p-4 text-center shadow-glow sm:p-6">
-              <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.045] px-4 py-3 text-left">
-                <p className="text-[11px] font-medium tracking-[0.18em] text-[#d8bd70]/70">本次宇宙訊息</p>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-moon/72">
+            <div className="glass-panel mx-auto max-w-[460px] rounded-[8px] p-4 text-center sm:p-6">
+              <div className="mb-4 rounded-[8px] border border-white/10 bg-white/[0.045] px-4 py-3 text-left">
+                <p className="text-base font-medium tracking-[0.12em] text-[#dcc08d]">本次宇宙訊息</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-base text-moon/80">
                   <span>抽到：<span className="font-semibold text-moon">{storyCard.nameZh ?? storyCard.name}</span></span>
-                  <span className="text-moon/28">/</span>
+                  <span className="text-moon/75">/</span>
                   <span>牌位：{storyCard.orientationLabel}</span>
-                  <span className="text-moon/28">/</span>
+                  <span className="text-moon/75">/</span>
                   <span>分類：{topic}</span>
                 </div>
               </div>
@@ -3698,10 +3639,10 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                   {storyDownloadStatus === "working" ? "正在產生圖片..." : "下載限動圖片"}
                 </button>
                 {storyDownloadStatus === "done" ? (
-                  <p className="text-sm text-moon/72">圖片已下載，可以分享限動。</p>
+                  <p className="text-base text-moon/80">圖片已下載，可以分享限動。</p>
                 ) : null}
                 {storyDownloadStatus === "error" ? (
-                  <p className="text-sm text-[#ffb4b4]">
+                  <p className="text-base text-[#ffb4b4]">
                     {storyError || "圖片產生失敗，請稍後再試。"}
                   </p>
                 ) : null}
@@ -3709,18 +3650,18 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
             </div>
             ) : readingStatus === "loading" ? (
             /* 生成中：只顯示牌面圖片、牌名、關鍵字、固定等待文案（不洩漏任何 AI 內容/摘要/限動圖文字）*/
-            <div className="cosmic-reading-card mx-auto max-w-[460px] rounded-[2rem] border border-[#d8bd70]/24 bg-midnight/58 p-6 text-center shadow-glow">
-              <p className="text-[11px] font-medium tracking-[0.18em] text-[#d8bd70]/70">宇宙想對你說...</p>
+            <div className="glass-panel mx-auto max-w-[460px] rounded-[8px] p-6 text-center">
+              <p className="text-base font-medium tracking-[0.12em] text-[#dcc08d]">宇宙想對你說...</p>
               <div className="mt-4 flex justify-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={storyCard.image}
                   alt={storyCard.nameZh ?? storyCard.name}
-                  className="h-auto w-36 rounded-2xl border border-white/12 shadow-glow sm:w-40"
+                  className="h-auto w-36 rounded-[8px] border border-white/12 shadow-glow sm:w-40"
                 />
               </div>
               <h3 className="mt-4 text-2xl font-semibold text-moon">{storyCard.nameZh ?? storyCard.name}</h3>
-              <p className="mt-1 text-sm text-moon/55">{storyCard.orientationLabel}</p>
+              <p className="mt-1 text-base text-moon/75">{storyCard.orientationLabel}</p>
               {(() => {
                 const previewKeywords = (
                   (storyCard.orientation === "reversed"
@@ -3729,12 +3670,12 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 ).slice(0, 5);
                 return previewKeywords.length ? (
                   <div className="mt-4">
-                    <p className="text-xs tracking-[0.18em] text-[#d8bd70]/70">關鍵字</p>
+                    <p className="text-base tracking-[0.12em] text-[#dcc08d]">關鍵字</p>
                     <div className="mt-2 flex flex-wrap justify-center gap-2">
                       {previewKeywords.map((kw) => (
                         <span
                           key={kw}
-                          className="rounded-full border border-[#d8bd70]/30 bg-midnight/60 px-3 py-1 text-xs text-moon/80"
+                          className="rounded-[6px] border border-[#d8bd70]/30 bg-midnight/60 px-3 py-1 text-base text-moon/80"
                         >
                           {kw}
                         </span>
@@ -3743,9 +3684,9 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                   </div>
                 ) : null;
               })()}
-              <div className="mt-6 rounded-2xl border border-white/8 bg-white/[0.04] px-4 py-4">
-                <p className="text-sm text-moon/72">🌙 宇宙正在整理你的訊息...</p>
-                <p className="mt-1 text-xs text-moon/45">請稍候幾秒</p>
+              <div className="mt-6 rounded-[8px] border border-white/8 bg-white/[0.04] px-4 py-4">
+                <p className="text-base text-moon/80">宇宙正在整理你的訊息…</p>
+                <p className="mt-1 text-base text-moon/75">請稍候幾秒</p>
               </div>
             </div>
             ) : null
@@ -3753,8 +3694,8 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
           {/* 三張牌限動圖產生按鈕（cards revealed + three-card mode）*/}
           {!isSingleResult && cards.length === 3 ? (
-            <div className="cosmic-reading-card rounded-[1.75rem] border border-[#d8bd70]/20 bg-midnight/50 p-5 shadow-glow sm:p-6 text-center">
-              <p className="text-sm tracking-[0.22em] text-[#d8bd70]/70 mb-3">你的三張牌限動圖</p>
+            <div className="glass-panel rounded-[8px] p-5 text-center sm:p-6">
+              <p className="text-base tracking-[0.12em] text-[#dcc08d] mb-3">你的三張牌限動圖</p>
               <button
                 type="button"
                 onClick={() => void openThreeCardStoryModal()}
@@ -3764,15 +3705,15 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 {threeCardStoryStatus === "working" ? "正在產生圖片..." : "產生限動圖"}
               </button>
               {threeCardStoryStatus === "error" ? (
-                <p className="mt-2 text-xs text-[#ffb4b4]">{threeCardStoryError || "圖片產生失敗，請稍後再試。"}</p>
+                <p className="mt-2 text-base text-[#ffb4b4]">{threeCardStoryError || "圖片產生失敗，請稍後再試。"}</p>
               ) : null}
-              <p className="mt-2 text-xs text-moon/40">9:16 直式圖，適合 IG / FB / Threads 限動分享。</p>
+              <p className="mt-2 text-base text-moon/75">9:16 直式圖，適合 IG / FB / Threads 限動分享。</p>
               <div className="mt-4 flex justify-center gap-2">
                 <a
                   href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(`${siteUrl}/tarot?spread=three`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-full border border-[#06C755]/45 px-4 py-2 text-xs font-semibold text-[#06C755] transition hover:bg-[#06C755]/10 active:scale-95"
+                  className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[#06C755]/60 px-4 py-2 text-base font-semibold text-[#06C755] transition hover:bg-[#06C755]/10 active:scale-95"
                 >
                   分享到 LINE
                 </a>
@@ -3780,7 +3721,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                   href={`https://www.threads.net/intent/post?text=${encodeURIComponent(`我抽到了${cards.map((c) => c.name).join("、")}，宇宙偷偷話正在提醒我一件事。免費抽牌：${siteUrl}/tarot?spread=three`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-full border border-white/25 px-4 py-2 text-xs font-semibold text-moon/80 transition hover:bg-white/8 active:scale-95"
+                  className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[#c9a86a]/50 px-4 py-2 text-base font-semibold text-moon/80 transition hover:bg-white/8 active:scale-95"
                 >
                   分享到 Threads
                 </a>
@@ -3797,7 +3738,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 height={667}
                 className="block h-auto w-full rounded-[6px] ring-1 ring-[#c9a86a]/35"
               />
-              <figcaption className="mt-3 text-center text-xs tracking-[0.22em] text-moon/45">
+              <figcaption className="mt-3 text-center text-base tracking-[0.12em] text-moon/75">
                 這封信，今晚拆給你看
               </figcaption>
             </figure>
@@ -3826,15 +3767,15 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                     <li key={card.id} className="letter-rule pt-4 first:border-t-0 first:pt-0">
                       {/* 牌 header */}
                       <div className="flex items-center gap-2">
-                        <span className="shrink-0 rounded-full border border-[#d8bd70]/35 bg-midnight/60 px-2.5 py-0.5 text-xs font-medium text-[#d8bd70]">
+                        <span className="shrink-0 rounded-[6px] border border-[#d8bd70]/35 bg-midnight/60 px-2.5 py-0.5 text-base font-medium text-[#d8bd70]">
                           {card.position ?? `第 ${idx + 1} 張`}
                         </span>
                         <span className="font-semibold text-moon">{card.name}</span>
                         <span
-                          className={`ml-auto shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${
+                          className={`ml-auto shrink-0 rounded-[6px] border px-2.5 py-0.5 text-base ${
                             card.orientation === "upright"
-                              ? "border-aurora/40 text-aurora"
-                              : "border-lavender/44 text-lavender"
+                              ? "border-[#8a6d3c]/60 text-[#5c4423]"
+                              : "border-[#8a6d3c]/60 text-[#5c4423]"
                           }`}
                         >
                           {card.orientationLabel}
@@ -3858,7 +3799,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 )}
               </div>
 
-              <p className="letter-muted mt-5 text-[15px] leading-[1.8]">
+              <p className="letter-muted mt-5 text-base leading-[1.8]">
                 完整解讀將帶你看見三張牌真正指向的原因、你目前最該避開的風險，以及接下來 3～7 天的具體建議。
               </p>
             </div>
@@ -3888,16 +3829,16 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
             <div className="gold-panel paywall-card relative overflow-hidden rounded-[10px] p-6 sm:p-8 lg:p-10">
 
               {/* 標題 */}
-              <p className="text-xs tracking-[0.28em] text-[#c9a86a]/90">完整解讀</p>
+              <p className="text-base tracking-[0.12em] text-[#dcc08d]">完整解讀</p>
               <h3 className="font-display mt-3 text-2xl font-semibold leading-relaxed text-moon sm:text-3xl">
                 想把這段心事，<span className="gold-text">看得更清楚嗎？</span>
               </h3>
-              <p className="mt-3 max-w-[34em] text-sm leading-7 text-moon/62">
+              <p className="mt-3 max-w-[34em] text-base leading-7 text-moon/75">
                 免費的基礎解讀先陪你到這裡。深度占卜會依你的問題，把多張牌串起來，陪你看清關係的走向與下一步。
               </p>
 
               {/* 完整解讀包含內容條列 */}
-              <p className="mt-4 text-sm font-semibold text-moon/80">
+              <p className="mt-4 text-base font-semibold text-moon/80">
                 NT$49 的完整解讀裡，你會讀到（約 300–500 字）：
               </p>
               <ul className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
@@ -3919,8 +3860,8 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                       "宇宙給你的收束祝福",
                     ]
                 ).map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-sm leading-[1.8] text-moon/72">
-                    <span className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-[#d8bd70]/55" />
+                  <li key={item} className="flex items-start gap-2 text-base leading-[1.8] text-moon/80">
+                    <span className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-[#c9a86a]" />
                     {item}
                   </li>
                 ))}
@@ -3928,20 +3869,20 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
               {/* 完整解讀預覽：前段清晰、後段模糊，讓客人先看到品質 */}
               <div className="relative mt-6 overflow-hidden rounded-[8px] border border-[#c9a86a]/25 bg-[#0d1226]/60 px-5 py-4">
-                <p className="text-xs tracking-[0.24em] text-[#c9a86a]/85">完整解讀，先讀一小段</p>
-                <p className="mt-2 text-sm leading-7 text-moon/80">
+                <p className="text-base tracking-[0.12em] text-[#dcc08d]">完整解讀，先讀一小段</p>
+                <p className="mt-2 text-base leading-7 text-moon/80">
                   {cards[0]
                     ? `${cards[0].name}${cards[0].orientationLabel}出現在這個位置，代表你其實已經握有一個可行的起點，只是還沒決定先往哪裡用力……`
                     : "這組牌代表你其實已經握有一個可行的起點，只是還沒決定先往哪裡用力……"}
                 </p>
-                <p aria-hidden="true" className="mt-1 select-none text-sm leading-7 text-moon/70 blur-[5px]">
+                <p aria-hidden="true" className="mt-1 text-base leading-7 text-moon/75">
                   真正卡住你的不是機會不夠，而是你同時接了太多事。接下來三天，先放下其中一件，答案會自己浮現。是否適合立刻行動，牌面給的建議是……
                 </p>
-                <p className="mt-2 text-xs text-moon/45">後面的結論、盲點與 3～7 天提醒，會在完整解讀裡慢慢展開。</p>
+                <p className="mt-2 text-base text-moon/75">後面的結論、盲點與 3～7 天提醒，會在完整解讀裡慢慢展開。</p>
               </div>
 
               {/* 每日免費一次說明 */}
-              <p className="mt-5 border-t border-[#c9a86a]/22 pt-4 text-sm leading-7 text-moon/60">
+              <p className="mt-5 border-t border-[#c9a86a]/22 pt-4 text-base leading-7 text-moon/75">
                 免費版提供牌面與基礎解讀；深度占卜 NT$49，付款後自動解鎖，不需另外輸入通行碼。
               </p>
 
@@ -3950,21 +3891,21 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 <button
                   type="button"
                   onClick={() => { setSelectedPlan(PASS_PLANS[0]); openPaidDrawModal(); }}
-                  className="btn-primary cosmic-cta-primary w-full sm:w-auto sm:min-w-[320px]"
+                  className="btn-primary w-full sm:w-auto sm:min-w-[320px]"
                 >
                   NT$49，看完整解讀
                 </button>
-                <p className="mt-2 text-xs leading-6 text-moon/45">
+                <p className="mt-2 text-base leading-6 text-moon/75">
                   付款後立即解鎖本次結果。系統異常或重複扣款，24 小時內聯繫
-                  <a href="mailto:ciut0000@gmail.com" className="underline underline-offset-2 hover:text-moon/70">客服信箱</a>
+                  <a href="mailto:ciut0000@gmail.com" className="inline-flex min-h-[44px] items-center text-[#dcc08d] underline underline-offset-4 hover:text-moon">客服信箱</a>
                   可補發或退款。
                 </p>
-                <p className="mt-3 text-xs text-moon/45">
+                <p className="mt-3 text-base text-moon/75">
                   <a
                     href={LINE_OFFICIAL_ACCOUNT_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="underline underline-offset-2 transition hover:text-moon/70"
+                    className="inline-flex min-h-[44px] items-center text-[#dcc08d] underline underline-offset-4 transition hover:text-moon"
                   >
                     加入 LINE 官方帳號
                   </a>
@@ -3982,14 +3923,14 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                       setReadingStatus("done");
                     }}
                   />
-                  <p className="mt-3 text-xs text-moon/38 text-center"><a href="/redeem/check" className="underline underline-offset-2 transition hover:text-moon/60">查詢我的宇宙通行碼剩餘次數</a></p>
+                  <p className="mt-3 text-base text-moon/75 text-center"><a href="/redeem/check" className="inline-flex min-h-[44px] items-center text-[#dcc08d] underline underline-offset-4 transition hover:text-moon">查詢我的宇宙通行碼剩餘次數</a></p>
                 </div>
               ) : null}
 
               {/* 購買宇宙通行碼方案 */}
               <div className="mt-5 border-t border-white/8 pt-5">
-                <p className="text-sm font-semibold text-moon">購買宇宙通行碼</p>
-                <p className="mt-1.5 text-xs leading-6 text-moon/55">
+                <p className="text-base font-semibold text-moon">購買宇宙通行碼</p>
+                <p className="mt-1.5 text-base leading-6 text-moon/75">
                   可自行使用，也可分享給朋友共同使用。每解鎖一次完整版扣除 1 次，購買後 60 天內使用完畢。
                 </p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -4000,9 +3941,9 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                       onClick={() => { setSelectedPlan(plan); openPaidDrawModal(); }}
                       className="min-h-[76px] rounded-[8px] border border-[#c9a86a]/35 bg-[#0d1226]/55 p-4 text-left transition hover:border-[#c9a86a]/70 hover:bg-white/[0.04] active:scale-[0.98]"
                     >
-                      <p className="text-xs text-[#d8bd70]">{plan.label}</p>
+                      <p className="text-base text-[#d8bd70]">{plan.label}</p>
                       <p className="mt-0.5 text-lg font-bold text-moon">{plan.price} 元</p>
-                      <p className="mt-1 text-[11px] leading-4 text-moon/50">{plan.desc}</p>
+                      <p className="mt-1 text-base leading-6 text-moon/75">{plan.desc}</p>
                     </button>
                   ))}
                 </div>
@@ -4016,14 +3957,14 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
               <h3 className="letter-title mt-2">完整宇宙訊息</h3>
               {/* 三張牌版專屬副標題 */}
               {!isSingleResult && (
-                <p className="letter-muted mt-2 text-[15px] leading-[1.8]">
+                <p className="letter-muted mt-2 text-base leading-[1.8]">
                   三張牌會從背景、現在狀態與接下來的方向，替你整理出更完整的訊息。
                 </p>
               )}
               <div className="mt-5">
                 {readingStatus === "loading" ? (
                   <div className="mb-5">
-                    <p className="mb-2 text-xs tracking-[0.18em] text-lavender/58">
+                    <p className="mb-2 text-base tracking-[0.12em] text-[#7a5c2c]">
                       專屬解讀撰寫中…
                     </p>
                     <div>
@@ -4041,15 +3982,15 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 ) : null}
               </div>
               {/* 保存結果區塊 */}
-              {readingStatus === "done" && fullReading ? <div className="mt-6 border-t border-white/10 pt-5">
-                <p className="mb-1 text-sm font-semibold text-moon/80">將本次結果保存起來</p>
-                <p className="mb-4 text-xs leading-6 text-moon/50">
+              {readingStatus === "done" && fullReading ? <div className="mt-6 border-t border-[#a9834a]/35 pt-5">
+                <p className="mb-1 text-base font-semibold text-moon/80">將本次結果保存起來</p>
+                <p className="mb-4 text-base leading-6 text-[#6b543c]">
                   你可以把本次完整解讀傳送到 LINE，或寄到 Email 收藏，之後想回來看也找得到。
                 </p>
 
                 {/* LINE 子區塊 */}
-                <div className="mb-4 border-b border-white/8 pb-4">
-                  <p className="mb-1 text-xs font-medium tracking-[0.16em] text-moon/55 uppercase">
+                <div className="mb-4 border-b border-[#a9834a]/35 pb-4">
+                  <p className="mb-1 text-base font-medium tracking-[0.12em] text-[#6b543c]">
                     傳送到 LINE
                   </p>
                   <LineClaimSection
@@ -4065,7 +4006,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 {/* Email 子區塊 */}
                 {lineResultId && (
                   <div>
-                    <p className="mb-1 text-xs font-medium tracking-[0.16em] text-moon/55 uppercase">
+                    <p className="mb-1 text-base font-medium tracking-[0.12em] text-[#6b543c]">
                       寄送到 Email
                     </p>
                     <EmailResultBlock resultId={lineResultId} />
@@ -4081,24 +4022,24 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
       {/* Payment modal */}
       {paymentModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-4 backdrop-blur-sm">
-          <div className="cosmic-reading-card max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-[1.75rem] border border-[#d8bd70]/30 bg-midnight p-5 shadow-glow sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-4">
+          <div className="gold-panel max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-[8px] p-5 sm:p-6">
             {paymentStatus === "success" && purchasedCode ? (
               /* 購買成功畫面 */
               <div>
                 {/* 未保存防呆確認彈窗 */}
                 {showUnsavedWarning && (
                   <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-5">
-                    <div className="w-full max-w-xs rounded-2xl border border-white/15 bg-midnight p-5 shadow-glow">
-                      <p className="text-sm font-semibold text-moon">你還沒有保存通行碼</p>
-                      <p className="mt-2 text-xs leading-6 text-moon/65">
+                    <div className="w-full max-w-xs rounded-[8px] border border-white/15 bg-midnight p-5 shadow-glow">
+                      <p className="text-base font-semibold text-moon">你還沒有保存通行碼</p>
+                      <p className="mt-2 text-base leading-6 text-[#6b543c]">
                         你還沒有複製或寄送通行碼，之後可能會找不到剩餘次數。確定要直接開始抽牌嗎？
                       </p>
                       <div className="mt-4 flex gap-2">
                         <button
                           type="button"
                           onClick={() => setShowUnsavedWarning(false)}
-                          className="flex-1 rounded-xl border border-[#d8bd70]/50 px-3 py-2.5 text-xs font-semibold text-[#d8bd70] transition hover:border-[#d8bd70]/80 active:scale-95"
+                          className="min-h-[48px] flex-1 rounded-[6px] border border-[#d8bd70]/50 px-3 py-2.5 text-base font-semibold text-[#d8bd70] transition hover:border-[#d8bd70]/80 active:scale-95"
                         >
                           先返回保存
                         </button>
@@ -4111,7 +4052,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                             setPaidUnlocked(true);
                             void draw({ paid: true });
                           }}
-                          className="flex-1 rounded-xl border border-white/15 px-3 py-2.5 text-xs text-moon/60 transition hover:border-white/30 hover:text-moon/85 active:scale-95"
+                          className="min-h-[48px] flex-1 rounded-[6px] border border-white/15 px-3 py-2.5 text-base text-[#6b543c] transition hover:border-white/30 hover:text-[#3d2c1e] active:scale-95"
                         >
                           確定開始抽牌
                         </button>
@@ -4122,14 +4063,14 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
                 {/* 通行碼顯示 */}
                 <div className="text-center">
-                  <p className="text-sm tracking-[0.22em] text-aurora/80">購買成功！</p>
+                  <p className="text-base tracking-[0.12em] text-aurora/80">購買成功！</p>
                   <h3 className="mt-3 text-xl font-semibold text-moon">你的宇宙通行碼</h3>
-                  <div className="mt-4 rounded-2xl border border-[#d8bd70]/40 bg-[#d8bd70]/8 px-5 py-4">
-                    <p className="font-mono text-2xl font-bold tracking-[0.22em] text-[#d8bd70] select-all">
+                  <div className="mt-4 rounded-[8px] border border-[#d8bd70]/40 bg-[#d8bd70]/8 px-5 py-4">
+                    <p className="break-all font-mono text-2xl font-bold tracking-[0.12em] text-[#dcc08d] select-all">
                       {purchasedCode.code}
                     </p>
                   </div>
-                  <div className="mt-4 space-y-1 text-sm text-moon/70 text-left">
+                  <div className="mt-4 space-y-1 text-base text-moon/80 text-left">
                     <p>方案：{purchasedCode.displayName}</p>
                     <p>可解鎖次數：{purchasedCode.totalUses} 次</p>
                     <p>有效期限：購買後 60 天內使用完畢</p>
@@ -4137,9 +4078,9 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 </div>
 
                 {/* 保存提醒 + 複製按鈕 + Email 區塊 */}
-                <div className="mt-4 rounded-xl border border-[#d8bd70]/25 bg-[#d8bd70]/6 px-4 py-4">
-                  <p className="text-xs font-semibold text-[#d8bd70]">先保存你的通行碼</p>
-                  <p className="mt-1 mb-3 text-xs leading-5 text-moon/60">
+                <div className="mt-4 rounded-[6px] border border-[#d8bd70]/25 bg-[#d8bd70]/6 px-4 py-4">
+                  <p className="text-base font-semibold text-[#d8bd70]">先保存你的通行碼</p>
+                  <p className="mt-1 mb-3 text-base leading-7 text-moon/75">
                     通行碼是查詢剩餘次數與再次使用的憑證，建議先複製或寄到 Email 後再開始抽牌。
                   </p>
 
@@ -4152,16 +4093,16 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                         window.setTimeout(() => setCodeCopied(false), 3000);
                       }).catch(() => {});
                     }}
-                    className="mb-3 w-full rounded-xl border border-[#d8bd70]/60 bg-[#d8bd70]/12 px-4 py-2.5 text-sm font-semibold text-[#d8bd70] transition hover:bg-[#d8bd70]/22 hover:border-[#d8bd70]/80 active:scale-95"
+                    className="min-h-[48px] mb-3 w-full rounded-[6px] border border-[#d8bd70]/60 bg-[#d8bd70]/12 px-4 py-2.5 text-base font-semibold text-[#d8bd70] transition hover:bg-[#d8bd70]/22 hover:border-[#d8bd70]/80 active:scale-95"
                   >
                     {codeCopied ? "✓ 已複製通行碼，請妥善保存。" : "複製通行碼"}
                   </button>
 
                   {/* Email 保存 */}
                   {codeEmailStatus === "not_configured" ? (
-                    <p className="text-xs text-moon/44">📭 Email 服務尚未啟用，請先複製通行碼保存。</p>
+                    <p className="text-base text-moon/75">Email 服務尚未啟用，請先複製通行碼保存。</p>
                   ) : codeEmailStatus === "sent" ? (
-                    <p className="text-xs font-medium text-aurora">✓ 已寄出通行碼，請到信箱確認。</p>
+                    <p className="text-base font-medium text-aurora">✓ 已寄出通行碼，請到信箱確認。</p>
                   ) : (
                     <>
                       <input
@@ -4170,7 +4111,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                         onChange={(e) => { setCodeEmailInput(e.target.value); if (codeEmailStatus === "error") setCodeEmailStatus("idle"); }}
                         placeholder="請輸入你的 Email"
                         disabled={codeEmailStatus === "sending"}
-                        className="mb-2 w-full rounded-xl border border-white/14 bg-white/6 px-3 py-2.5 text-xs text-moon placeholder-moon/30 outline-none transition focus:border-[#d8bd70]/40"
+                        className="mb-2 min-h-[52px] w-full rounded-[6px] border border-[#c9a86a]/50 bg-[#0d1226] px-3 py-2.5 text-base text-moon placeholder:text-moon/65 outline-none transition focus:border-[#c9a86a]"
                         aria-label="Email"
                       />
                       <button
@@ -4196,14 +4137,14 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                             .then((d) => setCodeEmailStatus(d.ok ? "sent" : d.error === "EMAIL_NOT_CONFIGURED" ? "not_configured" : "error"))
                             .catch(() => setCodeEmailStatus("error"));
                         }}
-                        className="w-full rounded-xl bg-[#d8bd70]/18 px-4 py-2.5 text-sm font-semibold text-[#d8bd70] transition hover:bg-[#d8bd70]/28 disabled:opacity-50 active:scale-95"
+                        className="min-h-[48px] w-full rounded-[6px] bg-[#d8bd70]/18 px-4 py-2.5 text-base font-semibold text-[#d8bd70] transition hover:bg-[#d8bd70]/28 disabled:opacity-50 active:scale-95"
                       >
                         {codeEmailStatus === "sending" ? "寄送中…" : "寄送通行碼到 Email"}
                       </button>
                     </>
                   )}
                   {codeEmailStatus === "error" && (
-                    <p className="mt-1.5 text-xs text-red-300/90">
+                    <p className="mt-1.5 text-base text-red-300/90">
                       寄送失敗，請確認 Email 是否正確，或先複製通行碼保存。
                     </p>
                   )}
@@ -4215,7 +4156,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                     href={`/redeem/check?code=${encodeURIComponent(purchasedCode.code)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-moon/40 underline underline-offset-2 transition hover:text-moon/65"
+                    className="inline-flex min-h-[44px] items-center text-base text-[#dcc08d] underline underline-offset-4 transition hover:text-moon"
                   >
                     查詢剩餘次數
                   </a>
@@ -4236,11 +4177,11 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                         void draw({ paid: true });
                       }
                     }}
-                    className="w-full rounded-xl border border-white/18 px-5 py-2.5 text-sm text-moon/60 transition hover:border-white/35 hover:text-moon/90 active:scale-95"
+                    className="min-h-[48px] w-full rounded-[6px] border border-white/18 px-5 py-2.5 text-base text-moon/75 transition hover:border-white/35 hover:text-moon/90 active:scale-95"
                   >
                     我已保存通行碼，立即抽牌
                   </button>
-                  <p className="mt-2 text-xs text-moon/38">
+                  <p className="mt-2 text-base text-moon/75">
                     稍後也可以用此通行碼查詢剩餘次數或再次使用。
                   </p>
                 </div>
@@ -4248,30 +4189,31 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
             ) : (
               /* 付款前確認畫面（導向綠界信用卡付款頁） */
               <div className="text-center">
-                <p className="text-sm tracking-[0.22em] text-[#d8bd70]/78">購買宇宙通行碼</p>
+                <p className="text-base tracking-[0.12em] text-[#dcc08d]">購買宇宙通行碼</p>
                 <h3 className="mt-2 text-xl font-semibold text-moon">
                   {selectedPlan ? selectedPlan.label : "宇宙通行碼 單次"}
                 </h3>
-                <div className="mt-3 rounded-2xl border border-white/10 bg-white/6 p-3">
-                  <p className="text-sm text-moon/58">費用</p>
+                <div className="mt-3 rounded-[8px] border border-white/10 bg-white/6 p-3">
+                  <p className="text-base text-moon/75">費用</p>
                   <p className="mt-0.5 text-2xl font-semibold text-moon">NT$ {selectedPlan ? selectedPlan.price : 49}</p>
-                  <p className="mt-1 text-xs text-moon/40">購買後 60 天有效 · 可解鎖 {selectedPlan ? (selectedPlan.key === "single" ? 1 : selectedPlan.key === "five" ? 5 : 10) : 1} 次完整版</p>
+                  <p className="mt-1 text-base text-moon/75">購買後 60 天有效 · 可解鎖 {selectedPlan ? (selectedPlan.key === "single" ? 1 : selectedPlan.key === "five" ? 5 : 10) : 1} 次完整版</p>
                 </div>
 
                 {/* Email 輸入（選填，付款後寄送通行碼） */}
                 <div className="mt-4 text-left">
-                  <label className="text-xs font-medium text-moon/60">
+                  <label htmlFor="checkout-email" className="text-base font-medium text-moon/80">
                     Email（用來接收通行碼備份）
                   </label>
                   <input
+                    id="checkout-email"
                     type="email"
                     value={checkoutEmail}
                     onChange={(e) => setCheckoutEmail(e.target.value)}
                     placeholder="請輸入你的 Email"
-                    className="mt-1.5 w-full rounded-xl border border-white/14 bg-white/6 px-4 py-2.5 text-sm text-moon placeholder-moon/30 outline-none transition focus:border-lavender/40"
+                    className="mt-1.5 min-h-[52px] w-full rounded-[6px] border border-[#c9a86a]/50 bg-[#0d1226] px-4 py-2.5 text-base text-moon placeholder:text-moon/65 outline-none transition focus:border-[#c9a86a]"
                     disabled={paymentStatus === "processing"}
                   />
-                  <p className="mt-1.5 text-[11px] leading-5 text-moon/38">
+                  <p className="mt-1.5 text-base leading-7 text-moon/75">
                     只用來寄送通行碼備份與收據，不寄廣告。付款完成頁也會直接顯示通行碼。
                   </p>
                 </div>
@@ -4282,20 +4224,20 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                   disabled={paymentStatus === "processing"}
                 />
                 {!arePaidConsentsAccepted(paymentConsents) && (
-                  <p className="mt-2 text-[11px] leading-5 text-moon/40">
+                  <p className="mt-2 text-base leading-7 text-moon/75">
                     勾選上方確認後，即可前往付款。
                   </p>
                 )}
 
                 {paymentError && (
-                  <p className="mt-3 text-xs text-red-300/80" role="alert">{paymentError}</p>
+                  <p className="mt-3 text-base text-red-300/80" role="alert">{paymentError}</p>
                 )}
 
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                   <button
                     type="button"
                     onClick={() => { setPaymentModalOpen(false); setPaymentError(""); }}
-                    className="rounded-full border border-moon/25 px-5 py-3 text-sm font-semibold text-moon transition hover:bg-white/10"
+                    className="min-h-[52px] rounded-[6px] border border-[#c9a86a]/60 px-5 py-3 text-base font-semibold text-moon transition hover:bg-white/10"
                   >
                     取消
                   </button>
@@ -4303,16 +4245,16 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                     type="button"
                     onClick={() => void startEcpayPayment()}
                     disabled={paymentStatus === "processing" || !arePaidConsentsAccepted(paymentConsents)}
-                    className="flex-1 rounded-full bg-[#d8bd70] px-5 py-3 text-sm font-semibold text-midnight shadow-[0_0_28px_rgba(216,189,112,0.28)] transition hover:bg-moon disabled:opacity-55"
+                    className="min-h-[52px] flex-1 rounded-[6px] border border-[#8f713c] bg-[#c3a468] px-5 py-3 text-base font-bold text-[#241d33] transition hover:bg-[#cbb07a] disabled:opacity-55"
                   >
                     {paymentStatus === "processing" ? "導向付款頁…" : "前往綠界安全付款"}
                   </button>
                 </div>
-                <p className="mt-4 text-xs leading-6 text-moon/38 text-center px-2">
+                <p className="mt-4 text-base leading-6 text-moon/75 text-center px-2">
                   付款將前往綠界金流安全頁面完成刷卡，本站不會保存你的完整信用卡資料。<br />
                   本服務為即時產生之數位內容，付款成功並取得通行碼後恕不退費。
                   若付款成功但未收到通行碼，請於 24 小時內聯繫
-                  <a href="mailto:ciut0000@gmail.com" className="underline underline-offset-2 hover:text-moon/70">客服信箱</a>。
+                  <a href="mailto:ciut0000@gmail.com" className="inline-flex min-h-[44px] items-center text-[#dcc08d] underline underline-offset-4 hover:text-moon">客服信箱</a>。
                 </p>
               </div>
             )}
