@@ -39,7 +39,7 @@ function PlaceholderCard() {
 
 function DetailBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <article className="glass-panel rounded-lg p-5">
+    <article className="border-t border-[#c9a86a]/35 pt-4">
       <h3 className="border-b border-[#c9a86a]/25 pb-2 text-base font-semibold tracking-[0.14em] text-[#dcc08d]">
         {title}
       </h3>
@@ -99,7 +99,7 @@ export function TarotCardsClient({ cards }: { cards: TarotCard[] }) {
         </div>
 
         {/* 分類與搜尋 */}
-        <div className="mt-6 flex flex-col gap-3">
+        <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2" role="group" aria-label="依牌組分類">
             {filters.map((f) => (
               <button
@@ -119,7 +119,7 @@ export function TarotCardsClient({ cards }: { cards: TarotCard[] }) {
               </button>
             ))}
           </div>
-          <label className="block">
+          <label className="block lg:w-80 lg:shrink-0">
             <span className="sr-only">搜尋牌名（中文或英文）</span>
             <input
               type="search"
@@ -132,7 +132,7 @@ export function TarotCardsClient({ cards }: { cards: TarotCard[] }) {
         </div>
 
         {visibleCards.length === 0 ? (
-          <div className="gold-panel mt-6 rounded-lg px-6 py-10 text-center">
+          <div className="mt-6 border-y border-[#c9a86a]/30 px-4 py-8 text-center">
             <p className="font-display text-xl text-[#f2ead8]">找不到符合的牌</p>
             <p className="mx-auto mt-2 max-w-md text-base leading-8 text-[#f2ead8]/82">
               換個牌名試試，或清除搜尋回到全部七十八張。
@@ -210,7 +210,7 @@ export function TarotCardsClient({ cards }: { cards: TarotCard[] }) {
             role="dialog"
             aria-modal="true"
             aria-label={`${selectedCard.nameZh}牌義`}
-            className="gold-panel relative max-h-[100svh] w-full overflow-y-auto sm:max-h-[92vh] sm:max-w-5xl sm:rounded-lg"
+            className="relative max-h-[100svh] w-full overflow-y-auto border border-[#c9a86a]/45 bg-[#121830] sm:max-h-[92vh] sm:max-w-5xl sm:rounded-md"
           >
             <div className="grid gap-7 p-5 pb-8 pt-16 sm:p-8 sm:pt-8 lg:grid-cols-[minmax(240px,320px)_1fr] lg:gap-10">
               <div>
@@ -251,7 +251,7 @@ export function TarotCardsClient({ cards }: { cards: TarotCard[] }) {
                   ))}
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
                   <DetailBlock title="正位意思">{selectedCard.upright}</DetailBlock>
                   <DetailBlock title="逆位意思">{selectedCard.reversed}</DetailBlock>
                 </div>
@@ -259,7 +259,7 @@ export function TarotCardsClient({ cards }: { cards: TarotCard[] }) {
                 <DetailBlock title="牌卡象徵">{selectedCard.symbolism}</DetailBlock>
 
                 {(selectedCard.love || selectedCard.career || selectedCard.advice) && (
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
                     {selectedCard.love && (
                       <DetailBlock title="愛情面向">{selectedCard.love}</DetailBlock>
                     )}
