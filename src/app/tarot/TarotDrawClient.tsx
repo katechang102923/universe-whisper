@@ -3732,7 +3732,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
   // ?????????????????????????????????????????????????????????????????????????
 
   return (
-    <div className="cosmic-tool-panel relative mt-8 overflow-hidden rounded-[2rem] border border-white/10 p-4 shadow-[0_24px_70px_rgba(4,7,26,0.28)] sm:p-7">
+    <div className="cosmic-tool-panel relative mt-6 overflow-hidden rounded-[2rem] border border-gold/15 p-4 shadow-[0_24px_70px_rgba(4,7,26,0.32)] sm:mt-8 sm:p-7 lg:p-9">
       <div className="pointer-events-none absolute inset-0 opacity-70">
         <span className="floating-star left-[7%] top-[8%]" />
         <span className="floating-star left-[88%] top-[20%] animation-delay-150" />
@@ -3740,10 +3740,10 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
       </div>
 
       {/* ✨ Operation guide ✨ */}
-      <ol className="relative z-10 mb-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
-        {["選擇愛情、工作、生活或財運", "寫下你想問的問題", "抽牌後查看宇宙訊息"].map((step, i) => (
-          <li key={i} className="flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.055] px-3.5 py-2 text-xs text-moon/58 shadow-[0_10px_24px_rgba(4,7,26,0.14)] sm:text-sm">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-lavender/45 bg-lavender/12 text-[10px] font-semibold text-lavender">
+      <ol className="relative z-10 mb-6 grid grid-cols-3 gap-2 sm:gap-3">
+        {["選主題", "寫下問題", "抽牌看訊息"].map((step, i) => (
+          <li key={i} className="flex min-w-0 items-center justify-center gap-2 rounded-full border border-gold/20 bg-white/[0.055] px-2 py-2 text-center text-xs font-medium text-moon/78 shadow-[0_10px_24px_rgba(4,7,26,0.14)] sm:justify-start sm:px-4 sm:text-sm">
+            <span className="step-dot">
               {i + 1}
             </span>
             {step}
@@ -3754,7 +3754,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
       {/* ?? Mode selector ?? */}
 
       {/* ?? Topic selector ?? */}
-      <div className="relative z-10 mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:grid sm:grid-cols-4 sm:overflow-visible">
+      <div className="relative z-10 mt-2 grid grid-cols-4 gap-2 sm:gap-3" role="group" aria-label="選擇主題">
         {topics.map((item) => (
           <button
             key={item}
@@ -3767,7 +3767,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
               setCards([]);
               resetReading();
             }}
-            className={`min-h-11 shrink-0 rounded-full border px-5 text-sm font-semibold shadow-[0_10px_24px_rgba(4,7,26,0.14)] transition active:scale-95 sm:shrink ${
+            className={`min-h-[52px] rounded-2xl border px-2 text-base font-bold shadow-[0_10px_24px_rgba(4,7,26,0.14)] transition active:scale-95 sm:rounded-full sm:px-5 ${
               topic === item
                 ? "border-[#d8bd70]/70 bg-[#d8bd70] text-midnight shadow-[0_0_24px_rgba(216,189,112,0.22)]"
                 : "border-white/12 bg-white/[0.065] text-moon/76 hover:border-lavender/30 hover:bg-white/12"
@@ -3844,8 +3844,8 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
       {/* ✨ Single-card example questions ✨ */}
 
       {/* ?? Question input ?? */}
-      <div className="relative z-10 mt-6 rounded-[1.6rem] border border-white/10 bg-white/[0.045] p-4 shadow-[0_16px_44px_rgba(4,7,26,0.18)]">
-        <p className="text-base font-medium text-moon">把想問的事交給宇宙</p>
+      <div className="glass-panel relative z-10 mt-6 rounded-[1.6rem] p-4 sm:p-6">
+        <p className="font-display text-lg font-bold text-moon">把想問的事交給宇宙</p>
         <p className="mt-1 text-sm text-moon/52">
           {isAdmin
             ? "管理員模式：不限抽牌次數"
@@ -3858,7 +3858,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
             setQuestion(event.target.value);
             setSelectedSpreadQuestion("");
           }}
-          className="mt-4 min-h-32 w-full resize-none rounded-[1.35rem] border border-white/12 bg-midnight/70 p-4 text-base leading-7 text-moon shadow-inner outline-none transition placeholder:text-moon/36 focus:border-lavender/70 focus:ring-2 focus:ring-lavender/15"
+          className="mt-4 min-h-32 w-full resize-none rounded-[1.35rem] border border-white/14 bg-midnight/75 p-4 text-base leading-7 text-moon shadow-inner outline-none transition placeholder:text-moon/36 focus:border-gold/70 focus:ring-2 focus:ring-gold/20 sm:min-h-28"
           placeholder={textareaPlaceholders[topic]}
         />
       </div>
@@ -3906,8 +3906,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
             <button
               type="button"
               onClick={handleFreeDrawButtonClick}
-              className="mt-4 w-full rounded-full px-6 py-3.5 font-semibold text-midnight shadow-[0_16px_38px_rgba(216,189,112,0.24),0_0_26px_rgba(247,241,223,0.16)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-              style={{ background: "linear-gradient(135deg, #f7d987 0%, #d8bd70 48%, #cbb8ff 100%)" }}
+              className="btn-primary cosmic-cta-primary mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60"
             >
               ✦ 使用今日免費次數抽牌
             </button>
@@ -4333,19 +4332,19 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
           {/* 3. Unlock CTA — shown when NOT fully unlocked, mode-aware copy */}
           {!hasFullAccess ? (
-            <div className="cosmic-reading-card rounded-[1.75rem] border border-[#d8bd70]/24 bg-midnight/58 p-5 shadow-glow sm:p-6">
+            <div className="gold-panel paywall-card relative overflow-hidden rounded-[1.75rem] p-5 sm:p-7 lg:p-8">
 
               {/* 標題 */}
               <p className="text-sm tracking-[0.22em] text-[#d8bd70]/78">解鎖完整牌陣解讀</p>
-              <h3 className="mt-2 text-2xl font-semibold text-moon">
-                解鎖完整牌陣解讀
+              <h3 className="font-display mt-2 text-2xl font-bold leading-snug text-moon sm:text-3xl">
+                解鎖完整解讀，<span className="gold-text">看清下一步</span>
               </h3>
 
               {/* 完整解讀包含內容條列 */}
               <p className="mt-4 text-sm font-semibold text-moon/80">
                 NT$49 解鎖後，你會看到（約 300–500 字完整解讀）：
               </p>
-              <ul className="mt-2 space-y-2">
+              <ul className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
                 {(isSingleResult
                   ? [
                       "綜合結論：這張牌對你的問題給出的明確答案",
@@ -4395,7 +4394,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 <button
                   type="button"
                   onClick={() => { setSelectedPlan(PASS_PLANS[0]); openPaidDrawModal(); }}
-                  className="w-full rounded-full bg-[#d8bd70] px-6 py-4 text-base font-semibold text-midnight shadow-[0_0_28px_rgba(216,189,112,0.28)] transition hover:bg-moon active:scale-95 sm:w-auto sm:min-w-[280px]"
+                  className="btn-primary cosmic-cta-primary w-full sm:w-auto sm:min-w-[320px]"
                 >
                   NT$49 解鎖完整解讀
                 </button>
@@ -4443,7 +4442,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                       key={plan.key}
                       type="button"
                       onClick={() => { setSelectedPlan(plan); openPaidDrawModal(); }}
-                      className="rounded-2xl border border-[#d8bd70]/30 bg-midnight/40 p-3 text-left transition hover:border-[#d8bd70]/60 hover:bg-white/6 active:scale-[0.98]"
+                      className="min-h-[76px] rounded-2xl border border-gold/30 bg-midnight/45 p-4 text-left transition hover:-translate-y-0.5 hover:border-gold/65 hover:bg-white/[0.07] active:scale-[0.98]"
                     >
                       <p className="text-xs text-[#d8bd70]">{plan.label}</p>
                       <p className="mt-0.5 text-lg font-bold text-moon">{plan.price} 元</p>

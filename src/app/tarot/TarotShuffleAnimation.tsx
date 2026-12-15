@@ -78,7 +78,7 @@ export function TarotShuffleAnimation({
 
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
-    <section className="relative z-10 mt-7 overflow-hidden rounded-[2rem] border border-[#d8bd70]/24 bg-midnight/54 p-5 text-center shadow-glow sm:p-7">
+    <section className="gold-panel relative z-10 mt-7 overflow-hidden rounded-[2rem] p-4 text-center sm:p-7 lg:p-9">
 
       {/* Gold dust particles */}
       <div className="pointer-events-none absolute inset-0 opacity-70">
@@ -91,15 +91,15 @@ export function TarotShuffleAnimation({
       <button
         type="button"
         onClick={onSkip}
-        className="absolute right-4 top-4 z-10 rounded-full border border-white/12 bg-white/8 px-4 py-2 text-xs font-medium text-moon/72 transition hover:bg-white/12 hover:text-moon"
+        className="absolute right-4 top-4 z-10 min-h-[44px] rounded-full border border-white/14 bg-white/8 px-4 py-2 text-xs font-medium text-moon/75 backdrop-blur-sm transition hover:border-gold/45 hover:bg-white/12 hover:text-moon active:scale-95"
       >
         略過動畫
       </button>
 
       {/* Header */}
       <div className="relative z-10 mx-auto max-w-2xl pt-8 sm:pt-4">
-        <p className="text-xs uppercase tracking-[0.3em] text-[#d8bd70]/78">cosmic ritual</p>
-        <h3 className="mt-3 text-2xl font-semibold text-moon sm:text-3xl">{headingText}</h3>
+        <p className="eyebrow">Cosmic Ritual</p>
+        <h3 className="font-display mt-3 text-2xl font-bold text-moon sm:text-3xl">{headingText}</h3>
         {stage === "drawing" && (
           <div className="mt-4 space-y-2">
             {ritualLines.map((line, i) => (
@@ -130,7 +130,7 @@ export function TarotShuffleAnimation({
 
       {/* ── Stage: selecting — 3×3 grid ─────────────────────────────────── */}
       {stage === "selecting" && (
-        <div className="relative z-10 mx-auto mt-6 w-full max-w-[320px] sm:max-w-[460px]">
+        <div className="relative z-10 mx-auto mt-6 w-full max-w-[340px] sm:max-w-[500px] lg:max-w-[560px]">
           <div className="grid grid-cols-3 gap-3 sm:gap-4">
             {Array.from({ length: 9 }).map((_, idx) => {
               const isPicked = pickedIndices.includes(idx);
@@ -155,7 +155,10 @@ export function TarotShuffleAnimation({
                   style={{ minHeight: 132 }}
                 >
                   {isPicked && (
-                    <div className="pointer-events-none absolute inset-0 z-10 rounded-[1.2rem] shadow-[0_0_22px_rgba(216,189,112,0.9)]" />
+                    <>
+                      <div className="pointer-events-none absolute inset-0 z-10 rounded-[1.2rem] shadow-[0_0_26px_rgba(216,189,112,0.95)]" />
+                      <span className="pointer-events-none absolute -right-1.5 -top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#f7d987] to-gold text-sm font-extrabold text-midnight shadow-[0_0_16px_rgba(216,189,112,0.8)]" aria-hidden="true">✓</span>
+                    </>
                   )}
                   <TarotCardBack compact />
                 </button>

@@ -49,10 +49,10 @@ export function TarotModeClient({
       <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
         {/* 左：目前模式標題 */}
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-[0.32em] text-aurora/80">
+          <p className="eyebrow">
             cosmic tarot · 星夜牌陣
           </p>
-          <h2 className="mt-3 text-4xl font-semibold text-moon sm:text-5xl">
+          <h2 className="font-display mt-3 text-4xl font-bold text-moon sm:text-5xl">
             {current.label}
           </h2>
           <div className="mt-1.5 h-px w-24 bg-gradient-to-r from-aurora/60 to-transparent" />
@@ -77,7 +77,7 @@ export function TarotModeClient({
                   "group relative min-h-[112px] overflow-hidden rounded-[1.5rem] border px-4 py-3 text-left text-sm transition active:scale-[0.98]",
                   "sm:flex-none sm:min-w-[190px] sm:min-h-[112px] sm:px-4 sm:py-3",
                   isActive
-                    ? "border-[#d8bd70]/64 bg-[#d8bd70]/14 text-moon shadow-[0_0_28px_rgba(216,189,112,0.18)]"
+                    ? "border-gold/70 bg-gold/15 text-moon shadow-[0_0_32px_rgba(216,189,112,0.25)]"
                     : "border-white/10 bg-white/[0.045] text-moon/60 shadow-[0_14px_34px_rgba(4,7,26,0.18)] hover:border-white/22 hover:bg-white/8 hover:text-moon/82",
                 ].join(" ")}
               >

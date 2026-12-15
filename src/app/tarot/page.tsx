@@ -23,11 +23,12 @@ export default async function TarotPage({
 
   return (
     <AppShell>
-      <section className="mx-auto w-full max-w-5xl py-8 sm:py-12">
+      <section className="mx-auto w-full max-w-5xl py-6 sm:py-10 lg:py-12">
         {/* SEO 標題區：穩定的 H1 與說明，給搜尋引擎理解頁面用途 */}
         <header className="mb-6 text-center sm:text-left">
-          <h1 className="text-3xl font-semibold leading-tight text-moon sm:text-4xl">
-            免費塔羅抽牌
+          <p className="eyebrow">Cosmic Tarot</p>
+          <h1 className="font-display mt-2 text-3xl font-bold leading-tight text-moon sm:text-4xl">
+            免費塔羅抽牌，<span className="gold-text">聽宇宙偷偷說</span>
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-moon/72 sm:mx-0 sm:text-base">
             免費線上塔羅占卜，每日可以免費抽一張牌，也可以選擇三張牌占卜，查看感情、工作、財運與生活方向。
