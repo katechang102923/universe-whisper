@@ -10,6 +10,20 @@ import { readJsonResponse } from "@/lib/readJsonResponse";
 
 type BreakdownRow = { label: string; count: number; ratio: string };
 type PaymentBreakdownRow = { label: string; count: number; ratio: string; revenue: number };
+type UtmContentRow = {
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+  utmContent: string;
+  visitors: number;
+  sessions: number;
+  pageViews: number;
+  freeDraws: number;
+  astroProfilePageViews: number;
+  paywallClicks: number;
+  checkoutStarts: number;
+  paymentSuccess: number;
+};
 type ConversionRates = { visitorToDraw: string; drawToPaid: string; visitorToPaid: string };
 
 type DayMetrics = {
@@ -33,6 +47,7 @@ type DayMetrics = {
   sourceStats: BreakdownRow[];
   popularFeatureStats: BreakdownRow[];
   paymentSourceStats: PaymentBreakdownRow[];
+  utmContentStats?: UtmContentRow[];
 };
 
 type DayResult = { date: string; isToday: boolean; hasRawData: boolean; metrics: DayMetrics | null };
@@ -231,6 +246,44 @@ function PaymentTable({ rows }: { rows: PaymentBreakdownRow[] }) {
   );
 }
 
+function UtmContentTable({ rows }: { rows: UtmContentRow[] }) {
+  if (!rows.length) return <EmptyBox text="此區間沒有 UTM 導入資料" />;
+  const headers = ["貼文編號 (utm_content)", "來源", "活動", "訪客", "免費抽牌", "四核心瀏覽", "付費點擊", "結帳啟動", "付款成功"];
+  return (
+    <div className="overflow-hidden rounded-2xl border border-white/10 bg-midnight/50">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-max text-sm">
+          <thead>
+            <tr className="border-b border-white/8 text-left">
+              {headers.map((h) => (
+                <th key={h} className="whitespace-nowrap px-4 py-3 text-xs font-medium uppercase tracking-wider text-moon/42">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr
+                key={[row.utmSource, row.utmMedium, row.utmCampaign, row.utmContent].join("|")}
+                className="border-b border-white/6 last:border-b-0"
+              >
+                <td className="whitespace-nowrap px-4 py-3 font-medium text-moon">{row.utmContent || "（無編號）"}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.utmSource || "—"}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.utmCampaign || "—"}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.visitors}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.freeDraws}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.astroProfilePageViews}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.paywallClicks}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.checkoutStarts}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.paymentSuccess}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 function DayTable({ days }: { days: DayResult[] }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-midnight/50">
@@ -406,6 +459,30 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
     return Array.from(counts.entries())
       .map(([label, r]) => ({ label, count: r.count, ratio: total ? `${Math.round((r.count / total) * 1000) / 10}%` : "0%", revenue: r.revenue }))
       .sort((a, b) => b.count - a.count);
+  })();
+
+  // UTM 貼文明細跨日合併（訪客為各日去重後加總，跨日同一訪客可能重複計）
+  const mergedUtmContent = (() => {
+    const rows = new Map<string, UtmContentRow>();
+    for (const m of withMetrics) {
+      for (const row of m.utmContentStats ?? []) {
+        const key = [row.utmSource, row.utmMedium, row.utmCampaign, row.utmContent].join("|");
+        const cur = rows.get(key);
+        if (!cur) {
+          rows.set(key, { ...row });
+        } else {
+          cur.visitors += row.visitors;
+          cur.sessions += row.sessions;
+          cur.pageViews += row.pageViews;
+          cur.freeDraws += row.freeDraws;
+          cur.astroProfilePageViews += row.astroProfilePageViews;
+          cur.paywallClicks += row.paywallClicks;
+          cur.checkoutStarts += row.checkoutStarts;
+          cur.paymentSuccess += row.paymentSuccess;
+        }
+      }
+    }
+    return Array.from(rows.values()).sort((a, b) => b.visitors - a.visitors || b.pageViews - a.pageViews);
   })();
 
   // 組裝保存 / Email 用的統計結果（與畫面一致）
@@ -713,6 +790,12 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
           {mergedPayments.some((r) => r.count > 0 || r.revenue > 0) ? (
             <Panel title="7. 付費來源排行" subtitle={`${data.start} ～ ${data.end}`}>
               <PaymentTable rows={mergedPayments} />
+            </Panel>
+          ) : null}
+
+          {mergedUtmContent.length ? (
+            <Panel title="8. UTM 貼文明細" subtitle="依 utm_source + utm_content（貼文編號）彙整社群導入與漏斗">
+              <UtmContentTable rows={mergedUtmContent} />
             </Panel>
           ) : null}
 
