@@ -971,23 +971,10 @@ function ThreeCardReadingDisplay({
   );
 }
 
-function buildFreeSummary(cards: TarotCardFaceData[], fullReading: string) {
-  // 免費版只取第一個有意義的段落（不洩漏完整結論）
-  // 跳過「本次問題焦點」「一句話結論」「總結」等可能直接給出完整答案的段落
-  const SKIP_TITLES = new Set(["本次問題焦點", "一句話結論", "總結", "核心判斷", "行動建議"]);
-  const sections = fullReading.trim()
-    ? parseReadingSectionsForDisplay(fullReading)
-        .filter(
-          (s) =>
-            !SKIP_TITLES.has(s.title) &&
-            s.body.length > 10 &&
-            !/^(你在問|你問的是|你想問|本次問題)/.test(s.body.trim()),
-        )
-        .slice(0, 1)   // 只取第一段，保留懸念
-    : [];
-  const firstLines = sections.map((s) => s.body).join(" ");
+function buildFreeSummary(cards: TarotCardFaceData[]) {
+  // 免費版即時組裝：只用牌面資料（cosmicMessage），不呼叫 AI、不讀完整解讀
   const fallback = cards.map((c) => c.cosmicMessage).filter(Boolean).join(" ");
-  const source = (firstLines || fallback || "").replace(/\s+/g, " ").trim();
+  const source = (fallback || "").replace(/\s+/g, " ").trim();
 
   // 免費鉤子：一句有結論感的話（取第一句完整句子），不複述問題、不給完整結論
   const firstSentence = (() => {
@@ -2431,7 +2418,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
   /** 狀態 B：次數用完且無有效通行碼 → 選牌區應鎖定 */
   const isBlockedState = isOutOfFreeDraws && !hasActivePass;
   const currentSpreadGroup = spreadQuestionGroups[topic];
-  const freeSummary = useMemo(() => buildFreeSummary(cards, fullReading), [cards, fullReading]);
+  const freeSummary = useMemo(() => buildFreeSummary(cards), [cards]);
   const isSingleResult = mode === "single_tarot" && cards.length === 1;
   const storyCard = isSingleResult ? cards[0] : undefined;
   const storyCopy = useMemo(
@@ -2636,11 +2623,11 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
   // 當解讀完成但未解鎖時，預先建立 resultId，讓兌換碼區塊可用
   useEffect(() => {
-    if (canShowReadings && !hasFullAccess && readingStatus === "done" && !lineResultId && fullReading) {
+    if (canShowReadings && !hasFullAccess && readingStatus === "done" && !lineResultId) {
       void createOrGetLineResult().catch(() => {});
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canShowReadings, hasFullAccess, readingStatus, lineResultId, fullReading]);
+  }, [canShowReadings, hasFullAccess, readingStatus, lineResultId]);
 
   // NOTE: Code deduction is now handled inline inside requestFullReading()
   // after a successful AI reading, using preDrawCodeRef to avoid React batching
@@ -2876,7 +2863,11 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
         // fullText：永遠存完整 AI 解讀，供 LINE 建立精簡訊息用
         // unlocked：建立當時是否已解鎖，供分享頁決定是否展示完整版
         shortText: freeSummary.message,
+        // 免費階段 fullText 為空；付費兌換時後端才用 readingPayload 生成
         fullText: fullReading,
+        topic: toReadingTopic(topic),
+        mode,
+        readingPayload: buildReadingPayload(cards),
         unlocked: hasFullAccess,
       }),
     });
@@ -2916,7 +2907,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
       resultId = existingId;
       console.log("[redeem] reusing existing resultId:", resultId);
     } else {
-      const freshSummary = buildFreeSummary(targetCards, reading);
+      const freshSummary = buildFreeSummary(targetCards);
       const createRes = await fetch("/api/results/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2932,6 +2923,9 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
           })),
           shortText: freshSummary.message,
           fullText: reading,
+          topic: toReadingTopic(topic),
+          mode,
+          readingPayload: buildReadingPayload(targetCards),
           unlocked: true,
         }),
       });
@@ -3040,13 +3034,10 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
       // 免費次數不在此處扣除，等 AI 解讀完成後才扣（requestFullReading 裡處理）
 
-      // ── PERF note: 1500 ms fixed animation delay before "selecting" shows ──
-      console.log("[perf] A2: waiting 1500 ms shuffle animation…");
       window.setTimeout(() => {
-        console.log("[perf] A2: shuffle done → selecting stage");
         setPendingCards(data.cards ?? []);
         setStatus("selecting");
-      }, 1500);
+      }, 800);
     } catch (err) {
       console.timeEnd("[perf] A0: total draw-to-result");
       setStatus("idle");
@@ -3074,6 +3065,25 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
     }, 200);
   }
 
+  // 免費抽牌不呼叫 AI：即時用牌面資料顯示提示，完整解讀付費後才生成。
+  // 已付費抽牌／啟用通行碼／管理員才在此觸發 AI 生成。
+  function startReadingForAccess(targetCards: TarotCardFaceData[]) {
+    const willUnlock = isAdmin || paidDrawMode || Boolean(preDrawCodeRef.current);
+    if (!willUnlock) {
+      setFullReading("");
+      setReadingStatus("done");
+      if (isFreeDrawRef.current) {
+        isFreeDrawRef.current = false;
+        setDrawsRemaining((prev) => (typeof prev === "number" && prev > 0 ? prev - 1 : 0));
+      }
+      return;
+    }
+    void requestFullReading(targetCards).catch((err) => {
+      setReadingStatus("error");
+      setError(err instanceof Error ? err.message : "解讀暫時失敗，請稍後再試。");
+    });
+  }
+
   function revealCards(choiceIndex: number) {
     if (!pendingCards.length) return;
 
@@ -3088,30 +3098,14 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
     setCards(capturedCards);
     setStatus("revealing");
 
-    // ── 立即開始 AI 解讀，與翻牌動畫並行 ────────────────────────────────────
-    // Previously called AFTER the 1500 ms setTimeout — now called immediately.
-    // This saves ~1.5 s off the total wait for the reading to appear.
-    // skipRitual() already guards against duplicate calls via readingStatus.
-    void requestFullReading(capturedCards)
-      .then(() => {
-        console.timeEnd("[perf] B0: card-pick → reading displayed");
-        console.timeEnd("[perf] A0: total draw-to-result");
-      })
-      .catch((err) => {
-        console.timeEnd("[perf] B0: card-pick → reading displayed");
-        console.timeEnd("[perf] A0: total draw-to-result");
-        setReadingStatus("error");
-        setError(
-          err instanceof Error ? err.message : "解讀暫時失敗，請稍後再試。",
-        );
-      });
+    startReadingForAccess(capturedCards);
 
-    // Flip animation: runs concurrently with the AI call above
     window.setTimeout(() => {
       console.timeEnd("[perf] B1: flip animation (running in parallel with AI)");
-      console.log("[perf] B2: status=revealed — cards visible; reading may already be ready");
+      console.timeEnd("[perf] B0: card-pick → reading displayed");
+      console.timeEnd("[perf] A0: total draw-to-result");
       setStatus("revealed");
-    }, 1500);
+    }, 700);
   }
 
   function skipRitual() {
@@ -3120,13 +3114,8 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
       setSelectedCardIndex(0);
       setCards(targetCards);
       setStatus("revealed");
-      if (!fullReading && readingStatus !== "loading") {
-        void requestFullReading(targetCards).catch((err) => {
-          setReadingStatus("error");
-          setError(
-            err instanceof Error ? err.message : "解讀暫時失敗，請稍後再試。",
-          );
-        });
+      if (!fullReading && readingStatus !== "loading" && readingStatus !== "done") {
+        startReadingForAccess(targetCards);
       }
       return;
     }
@@ -3451,6 +3440,13 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
     // Fail open: always unlock locally regardless of server response
     markFbShareUnlockLocalStorage();
     setFbShareUnlocked(true);
+    // 免費階段未生成完整解讀，分享解鎖後才生成
+    if (cards.length && !fullReading && readingStatus !== "loading") {
+      void requestFullReading(cards).catch((err) => {
+        setReadingStatus("error");
+        setError(err instanceof Error ? err.message : "解讀暫時失敗，請稍後再試。");
+      });
+    }
     setFbShareUnlockUsedToday(true);
     setFbSharePending(false);
     // 清除快取 resultId，讓下次 createOrGetLineResult() 重新建立帶 unlocked:true 的結果
@@ -4128,7 +4124,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
           {/* ?? 1. Single-card story image (always shown for download/share) ?? */}
           {isSingleResult && storyCard ? (
-            readingStatus === "done" && fullReading ? (
+            readingStatus === "done" ? (
             <div className="cosmic-reading-card mx-auto max-w-[460px] rounded-[2rem] border border-[#d8bd70]/24 bg-midnight/58 p-4 text-center shadow-glow sm:p-6">
               <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.045] px-4 py-3 text-left">
                 <p className="text-[11px] font-medium tracking-[0.18em] text-[#d8bd70]/70">本次宇宙訊息</p>
@@ -4428,6 +4424,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                     onUnlocked={(fullText, _remaining) => {
                       setFullReading(fullText);
                       setPaidUnlocked(true);
+                      setReadingStatus("done");
                     }}
                   />
                   <p className="mt-3 text-xs text-moon/38 text-center"><a href="/redeem/check" className="underline underline-offset-2 transition hover:text-moon/60">查詢我的宇宙通行碼剩餘次數</a></p>
@@ -4472,11 +4469,11 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 {readingStatus === "loading" ? (
                   <div className="mb-5">
                     <p className="mb-2 text-xs tracking-[0.18em] text-lavender/58">
-                      完整版整理中…
+                      專屬解讀撰寫中…
                     </p>
                     <div className="rounded-2xl border border-white/8 bg-white/[0.04] p-4">
                       <p className="text-base leading-8 text-moon/68">
-                        正在讀取完整宇宙訊息中...
+                        正在為你撰寫專屬解讀…
                       </p>
                     </div>
                   </div>
