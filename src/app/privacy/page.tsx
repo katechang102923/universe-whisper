@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { PageNavActions } from "@/components/PageNavActions";
 
@@ -15,9 +16,27 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <AppShell>
-      <section className="reading-container py-8 sm:py-12">
-        <PageNavActions className="mb-6" />
-        <article className="paper-sheet legal-prose">
+      <section className="mx-auto w-full max-w-[1120px] py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
+        <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
+          <aside className="lg:sticky lg:top-24">
+            <p className="eyebrow">宇宙偷偷話</p>
+            <nav aria-label="客服與法律頁面" className="mt-3 flex flex-wrap gap-x-5 lg:flex-col lg:gap-y-1">
+              {[
+                { href: "/payment-info", label: "付款說明" },
+                { href: "/terms", label: "服務條款" },
+                { href: "/privacy", label: "隱私政策" },
+                { href: "/disclaimer", label: "娛樂聲明" },
+                { href: "/contact", label: "聯絡我們" },
+              ].map((item) => (
+                <Link key={item.href} href={item.href}
+                  className="inline-flex min-h-[44px] items-center border-b border-[#c9a86a]/20 text-base text-[#f2ead8]/84 transition hover:text-[#dcc08d] lg:w-full">
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </aside>
+          <article className="paper-sheet legal-prose min-w-0">
           <p className="legal-eyebrow">資料與隱私</p>
           <h1 className="mt-3">隱私政策</h1>
 
@@ -55,6 +74,7 @@ export default function PrivacyPage() {
             <a href="mailto:ciut0000@gmail.com">ciut0000@gmail.com</a>
           </p>
         </article>
+        </div>
       </section>
     </AppShell>
   );
