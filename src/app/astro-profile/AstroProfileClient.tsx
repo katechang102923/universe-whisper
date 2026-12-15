@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback, useMemo, startTransition } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo, startTransition, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -20,7 +20,8 @@ import type { BirthCity } from "@/lib/birthCities";
 import { calcVenusSign, calcRisingSign, calcMoonSign, calcFullChart } from "@/lib/astroCalc";
 import type { PlanetPosition } from "@/lib/astroCalc";
 import { useAuth } from "@/contexts/AuthContext";
-import { generateAstroStoryImage } from "@/lib/astroProfileStoryImage";
+import { generateAstroShareImage } from "@/lib/shareStory";
+import { ShareImageModal } from "@/components/ShareImageModal";
 import {
   arePaidConsentsAccepted,
   EMPTY_PAID_CONSENTS,
@@ -684,44 +685,31 @@ function ResultView({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1120px] py-5 sm:py-8">
-      {/* Header */}
-      <div className="mb-5">
-        <p className="eyebrow">
-          {isUnlocked ? "完整星盤人格解析" : "四核心星座解析"}
-        </p>
+    <div className="mx-auto w-full max-w-[980px] py-5 sm:py-8">
+      {/* 頁首：先給小冊，不先給報告 */}
+      <div className="mb-6">
+        <p className="eyebrow">{isUnlocked ? "你的靈魂使用說明書" : "免費四核心小冊"}</p>
         <h1 className="font-display mt-3 text-3xl font-semibold text-[#f2ead8] sm:text-4xl">
-          {ZODIAC_SYMBOLS[sunSign]} {sunSign}
+          太陽{sunSign}的你
         </h1>
-        <p className="mt-2 text-base text-[#c9bce4]">
-          {isUnlocked ? "完整星盤・十大行星與上升" : "太陽・月亮・上升・金星"}
-        </p>
-      </div>
-
-      {/* 資料來源說明：讓使用者清楚知道分析依據，避免誤會為命定預測 */}
-      <div className="mb-6 border-l-2 border-[#c9a86a]/50 pl-4">
-        <p className="max-w-3xl text-base leading-8 text-[#f2ead8]/84">
+        <p className="mt-3 max-w-2xl text-base leading-8 text-[#f2ead8]/80">
           {isUnlocked
-            ? "完整星盤人格解析依據你的十大行星與上升星座，結合現代心理占星的星座象徵、人格傾向與互動模式，從核心個性、情緒需求、外在表現與感情模式進行分析。內容適合做自我了解與娛樂參考，並非絕對命定結果。"
-            : "四核心星座解析依據你的太陽、月亮、上升與金星四個核心，從核心個性、情緒需求、外在第一印象與感情吸引力進行分析。內容適合做自我了解與娛樂參考，並非絕對命定結果。"}
+            ? "先看四核心小冊，再依章節慢慢讀完整解析；內容供自我了解與娛樂參考，並非命定結果。"
+            : "先看你的四個核心，再往下讀免費章節；內容供自我了解與娛樂參考，並非命定結果。"}
         </p>
       </div>
 
-      <div className="space-y-8">
+      <div className="space-y-10">
+        {/* 四核心小冊（免費與已購都先看）＋一句有共鳴的總結 */}
+        <div>
+          <StarChartSummary result={result} variant={isUnlocked ? "full" : "four"} />
+          <SummaryResonance result={result} />
+        </div>
 
         {isUnlocked ? (
           <>
-            {/* 已解鎖付費版順序：解鎖提示 → 星盤摘要 → 主打整合 → 精華卡 → 核心四星體
-                → 付費限定行星 → 人生面向延伸 → 收合式完整星盤表 → 保存功能 */}
             <PaidUnlockBanner />
-            <StarChartSummary result={result} variant="full" />
-            <FullChartIntegrationHero result={result} planets={result.planets} />
-            <PaidEssenceCards result={result} planets={result.planets} />
-            <ResultTabs result={result} isUnlocked />
-            {result.planets && result.planets.length > 0 && (
-              <PaidPlanetSections result={result} planets={result.planets} />
-            )}
-            <LifeAreasSection result={result} />
+            <PaidChapters result={result} />
             {result.planets && result.planets.length > 0 && (
               <CollapsibleChartTable planets={result.planets} />
             )}
@@ -734,12 +722,7 @@ function ResultView({
           </>
         ) : (
           <>
-            {/* ── 免費版：四核心概覽 → 四核心解析 → 解鎖區（提前）→ 解鎖後還會看見 ── */}
-            <StarChartSummary result={result} variant="four" />
-            {/* 四核心星座解析：標題 → 一句話總結 → 四星體短解讀 → 核心輪廓 → 免費提醒 */}
             <FreeResultSections result={result} />
-
-            {/* 付費解鎖區：緊接在免費重點解析之後，手機版才不會滑很久才看到 */}
             <UnlockGate
               result={result}
               unlockState={unlockState}
@@ -751,26 +734,16 @@ function ResultView({
               onAdminTestUnlock={onAdminTestUnlock}
               onDirectUnlock={onDirectUnlock}
             />
-
-            {/* 解鎖後還會看見（短預告，補充說明完整版內容）*/}
-            <UnlockPreviewCards />
           </>
         )}
-
       </div>
 
       {/* Bottom actions */}
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <button
-          onClick={onReset}
-          className="btn-ghost flex-1 text-base"
-        >
+      <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+        <button onClick={onReset} className="btn-ghost flex-1 text-base">
           重新輸入
         </button>
-        <Link
-          href="/"
-          className="btn-ghost flex-1 text-base"
-        >
+        <Link href="/" className="btn-ghost flex-1 text-base">
           ← 返回首頁
         </Link>
       </div>
@@ -810,48 +783,176 @@ function IncompleteResultView({ onReset }: { onReset: () => void }) {
 // ── 星盤摘要 ─────────────────────────────────────────────────────────────────────
 
 /**
- * 星盤摘要。
- * - variant="four"（免費版）：太陽 / 月亮 / 上升 / 金星「四核心」概覽（金星已正式列入免費核心）。
- * - variant="full"（已解鎖）：同樣四核心摘要，下方另有完整星盤資料。
- * 目前無宮位資料 → 不顯示宮位欄，不留空白。
+ * 四核心小冊（P6）：奶油白紙面，太陽／月亮／上升／金星四格，
+ * 手機 2×2、桌機四欄。星座皆為實際計算／已選結果，不補造。
+ * 缺出生時間星盤參數（手動選擇或舊資料、無 planets）時明確標示上升與宮位
+ * 無法由本頁精確判定；自動計算則沿用 risingCalcNote 的估算提醒。
  */
+const CORE_BOOKLET: {
+  core: CoreKey;
+  planet: string;
+  role: string;
+  signOf: (r: CalcResult) => ZodiacSign | null;
+}[] = [
+  { core: "sun", planet: "太陽", role: "我的核心個性", signOf: (r) => r.sunSign },
+  { core: "moon", planet: "月亮", role: "藏在心裡的我", signOf: (r) => r.moonSign },
+  { core: "rising", planet: "上升", role: "別人眼中的我", signOf: (r) => r.risingSign },
+  { core: "venus", planet: "金星", role: "我愛人的方式", signOf: (r) => r.venusSign },
+];
+
 function StarChartSummary({ result, variant }: { result: CalcResult; variant: "four" | "full" }) {
-  const { sunSign, moonSign, risingSign, venusSign, risingCalcNote } = result;
-  const isFull = variant === "full";
+  const { risingCalcNote } = result;
+  const hasChartParams = !!(result.planets && result.planets.length > 0);
   return (
-    <section className="border-t-2 border-[#c9a86a]/60 pt-5" aria-label="四核心星座摘要">
-      <div className="mb-4 flex items-center gap-4">
+    <section className="paper-panel rounded-md px-5 py-6 sm:px-8 sm:py-8" aria-label="四核心星座小冊">
+      <div className="flex items-center gap-4">
         <div className="plate-frame shrink-0 rounded-md p-1">
           <Image
             src="/images/brand/astro-core.webp"
             alt=""
             width={480}
             height={480}
-            className="h-16 w-16 rounded-sm object-cover sm:h-20 sm:w-20"
+            className="h-14 w-14 rounded-sm object-cover sm:h-16 sm:w-16"
           />
         </div>
         <div className="min-w-0">
-          <h2 className="font-display text-xl font-semibold text-[#f2ead8] sm:text-2xl">
-            {isFull ? "你的完整星盤摘要" : "你的四核心星座"}
+          <h2 className="font-display text-xl font-semibold text-[#2b2440] sm:text-2xl">
+            {variant === "full" ? "你的四核心小冊" : "先認識這四個你"}
           </h2>
-          <p className="mt-1 text-base text-[#c9bce4]">太陽・月亮・上升・金星</p>
+          <p className="mt-1 text-base text-[#5c4a2e]">太陽・月亮・上升・金星</p>
         </div>
-        <ChartDeco className="ml-auto hidden h-12 w-12 shrink-0 text-[#9a8bb8] sm:block" />
+        <ChartDeco className="ml-auto hidden h-12 w-12 shrink-0 text-[#8a6d3c] sm:block" />
       </div>
-      <div className="grid grid-cols-2 gap-x-5 gap-y-5 lg:grid-cols-4">
-        <SignRow label="太陽星座" sublabel="核心自我・你的本質與人生主調" sign={sunSign} accentColor="text-[#dcc08d]" />
-        <SignRow label="月亮星座" sublabel="情緒內在・你的安全感與真實需求" sign={moonSign} accentColor="text-[#c9bce4]" />
-        <SignRow label="上升星座" sublabel="外在面具・你給世界的第一印象" sign={risingSign} accentColor="text-[#dcc08d]" />
-        <SignRow label="金星星座" sublabel="感情吸引力・你的愛情模式與審美偏好" sign={venusSign} accentColor="text-[#c9bce4]" />
+
+      <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-4">
+        {CORE_BOOKLET.map((c) => {
+          const sign = c.signOf(result);
+          return (
+            <div key={c.core} className="min-w-0 border-t border-[#8a6d3c]/40 pt-4">
+              <CoreGlyph core={c.core} className="h-8 w-8 text-[#8a6d3c]" />
+              <p className="font-display mt-2 text-base font-semibold text-[#5c4a2e]">{c.role}</p>
+              {sign ? (
+                <>
+                  <p className="font-display mt-1 text-2xl font-semibold text-[#2b2440]">
+                    {c.planet}・{sign}
+                    {c.core === "rising" && risingCalcNote ? <span aria-hidden="true">＊</span> : null}
+                  </p>
+                  <p className="mt-1.5 text-base leading-7 text-[#3d2c1e]">
+                    {ASTRO_PROFILE_TEXTS[sign].shortSummary}
+                  </p>
+                  <p className="mt-1 text-base leading-7 text-[#5c4a2e]">
+                    {ZODIAC_TRAITS[sign].strengths.slice(0, 3).join("・")}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-base leading-7 text-[#5c4a2e]">尚無資料，無法判定</p>
+              )}
+            </div>
+          );
+        })}
       </div>
+
       {risingCalcNote && (
-        <p className="mt-4 text-base leading-7 text-[#f2ead8]/76">{risingCalcNote}</p>
+        <p className="mt-6 border-t border-[#8a6d3c]/30 pt-4 text-base leading-7 text-[#5c4a2e]">
+          ＊{risingCalcNote}
+        </p>
+      )}
+      {!hasChartParams && (
+        <p className="mt-6 border-t border-[#8a6d3c]/30 pt-4 text-base leading-7 text-[#5c4a2e]">
+          這份結果沒有完整的出生時間星盤參數（手動選擇或舊資料）：上升與宮位無法由本頁精確判定，
+          以下依已選／已存的星座呈現，也不顯示宮位。想算準上升，請重新填寫出生時間與出生城市。
+        </p>
       )}
     </section>
   );
 }
 
-// ── 星體分頁（tabs）────────────────────────────────────────────────────────────
+/** 小冊下方的一句總結：擷取既有 overallSummary，不另編造。 */
+function SummaryResonance({ result }: { result: CalcResult }) {
+  const line = clampSentences(ASTRO_PROFILE_TEXTS[result.sunSign].overallSummary, 90);
+  if (!line) return null;
+  return (
+    <p className="mx-auto mt-7 max-w-2xl text-center">
+      <span className="block text-sm font-semibold tracking-[0.14em] text-[#dcc08d]">先說結論</span>
+      <span className="font-display mt-2 block text-lg font-medium leading-9 text-[#f2ead8]">{line}</span>
+    </p>
+  );
+}
+
+// ── 詳細章節（免費與已購共用同一套章序與錨點）──────────────────────────────────
+
+const CHAPTERS = [
+  { id: "astro-inner", no: "第一章", title: "我的內在人格" },
+  { id: "astro-love", no: "第二章", title: "感情與人際" },
+  { id: "astro-work", no: "第三章", title: "工作與生活" },
+  { id: "astro-planets", no: "第四章", title: "行星深度分析" },
+  { id: "astro-reminder", no: "第五章", title: "給自己的提醒" },
+] as const;
+
+function ChapterNav() {
+  return (
+    <nav aria-label="章節導覽" className="border-y border-[#c9a86a]/30 py-3">
+      <ul className="flex flex-wrap gap-x-5 gap-y-1">
+        {CHAPTERS.map((c) => (
+          <li key={c.id}>
+            <a
+              href={`#${c.id}`}
+              className="inline-flex min-h-[44px] items-center text-base text-[#f2ead8]/84 underline-offset-4 transition hover:text-[#dcc08d] hover:underline"
+            >
+              {c.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function ChapterSection({
+  chapter,
+  intro,
+  children,
+}: {
+  chapter: (typeof CHAPTERS)[number];
+  intro?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section id={chapter.id} aria-label={chapter.title} className="scroll-mt-24 border-t border-[#c9a86a]/30 pt-8">
+      <p className="text-sm font-semibold tracking-[0.14em] text-[#dcc08d]">{chapter.no}</p>
+      <h2 className="font-display mt-1.5 text-2xl font-semibold text-[#f2ead8] sm:text-3xl">{chapter.title}</h2>
+      {intro && <p className="mt-2 max-w-2xl text-base leading-8 text-[#f2ead8]/78">{intro}</p>}
+      <div className="mt-6 max-w-3xl space-y-8">{children}</div>
+    </section>
+  );
+}
+
+/** 免費版尚未解鎖的章節：只說解鎖後看得到什麼，不放假內容。 */
+function LockedChapterNote({ text }: { text: string }) {
+  return (
+    <p className="border-l-2 border-[#c9a86a]/50 pl-4 text-base leading-8 text-[#f2ead8]/84">
+      {text}
+      <a href="#astro-unlock" className="ml-2 font-semibold text-[#dcc08d] underline underline-offset-4">
+        看解鎖內容
+      </a>
+    </p>
+  );
+}
+
+/** 付費精華段落（原精華卡，改為章節內的細線段落，不再是卡片牆）。 */
+function EssenceNote({ card }: { card: EssenceCard }) {
+  return (
+    <article className="border-t border-[#c9a86a]/25 pt-4">
+      <h3 className="font-display flex items-center gap-2 text-lg font-semibold text-[#f2ead8]">
+        <span className="text-[#dcc08d]" aria-hidden="true">{card.icon}</span>
+        {card.title}
+      </h3>
+      <p className="mt-2 text-base leading-8 text-[#f2ead8]/86">{card.body}</p>
+    </article>
+  );
+}
+
+// ── 核心星體文章（依章節呈現）──────────────────────────────────────────────────
 
 type BodyTabKey = "sun" | "moon" | "rising" | "venus";
 
@@ -887,127 +988,73 @@ function buildInnerTension(result: CalcResult): string {
   return parts.join("");
 }
 
-function ResultTabs({ result, isUnlocked }: { result: CalcResult; isUnlocked: boolean }) {
-  const [active, setActive] = useState<BodyTabKey>("sun");
+/** 四核心星體的呈現設定（內容來源不變，僅供章節分流使用） */
+function buildBodyConfigs(result: CalcResult, isUnlocked: boolean): Record<BodyTabKey, BodyTabConfig> {
   const { sunSign, moonSign, risingSign, venusSign, planets } = result;
-
   const houseLabelFor = (key: string) => houseDomainLabel(planetHouseOf(planets, key));
   const houseNoteFor = (key: string) => buildHouseFlavor(key, planetHouseOf(planets, key));
-
-  const bodyConfig: Record<BodyTabKey, BodyTabConfig> = {
-    sun:    { label: "太陽", role: "你展現出來的自己", sign: sunSign, accent: "text-[#dcc08d]", deep: ASTRO_PROFILE_TEXTS[sunSign].sunCoreText, brief: "代表你的核心個性與人生主軸——你想成為什麼樣的人。", houseLabel: houseLabelFor("sun"), notes: [houseNoteFor("sun")] },
-    moon:   { label: "月亮", role: "你真正需要的安全感", sign: moonSign, accent: "text-[#c9bce4]", deep: moonSign ? ASTRO_PROFILE_TEXTS[moonSign].moonInnerText : "", brief: "代表你的情緒反應與內在需求——你私底下真正在意的。", houseLabel: houseLabelFor("moon"), notes: [houseNoteFor("moon")] },
-    rising: { label: "上升", role: "別人第一眼看到的你", sign: risingSign, accent: "text-[#dcc08d]", deep: risingSign ? ASTRO_PROFILE_TEXTS[risingSign].risingOuterText : "", brief: "代表你的外在人設與氣質——別人對你的第一印象。", houseLabel: houseLabelFor("rising"), notes: [houseNoteFor("rising")] },
-    venus:  { label: "金星", role: "你的感情吸引力", sign: venusSign, accent: "text-[#c9bce4]", deep: venusSign ? ASTRO_PROFILE_TEXTS[venusSign].venusLoveText : "", brief: "代表你喜歡的關係模式與被吸引的類型。", paidSubtitle: isUnlocked ? "你在戀愛中最容易吸引到誰" : undefined, houseLabel: houseLabelFor("venus"), notes: [venusSign ? buildVenusAttraction(venusSign) : "", houseNoteFor("venus")] },
+  return {
+    sun:    { label: "太陽", role: "我的核心個性", sign: sunSign, accent: "text-[#dcc08d]", deep: ASTRO_PROFILE_TEXTS[sunSign].sunCoreText, brief: "代表你的核心個性與人生主軸——你想成為什麼樣的人。", houseLabel: houseLabelFor("sun"), notes: [houseNoteFor("sun")] },
+    moon:   { label: "月亮", role: "藏在心裡的我", sign: moonSign, accent: "text-[#c9bce4]", deep: moonSign ? ASTRO_PROFILE_TEXTS[moonSign].moonInnerText : "", brief: "代表你的情緒反應與內在需求——你私底下真正在意的。", houseLabel: houseLabelFor("moon"), notes: [houseNoteFor("moon")] },
+    rising: { label: "上升", role: "別人眼中的我", sign: risingSign, accent: "text-[#dcc08d]", deep: risingSign ? ASTRO_PROFILE_TEXTS[risingSign].risingOuterText : "", brief: "代表你的外在人設與氣質——別人對你的第一印象。", houseLabel: houseLabelFor("rising"), notes: [houseNoteFor("rising")] },
+    venus:  { label: "金星", role: "我愛人的方式", sign: venusSign, accent: "text-[#c9bce4]", deep: venusSign ? ASTRO_PROFILE_TEXTS[venusSign].venusLoveText : "", brief: "代表你喜歡的關係模式與被吸引的類型。", paidSubtitle: isUnlocked ? "你在戀愛中最容易吸引到誰" : undefined, houseLabel: houseLabelFor("venus"), notes: [venusSign ? buildVenusAttraction(venusSign) : "", houseNoteFor("venus")] },
   };
+}
 
-  const tabs: { key: BodyTabKey; label: string }[] = [
-    { key: "sun", label: "太陽" },
-    { key: "moon", label: "月亮" },
-    { key: "rising", label: "上升" },
-    { key: "venus", label: "金星" },
-  ];
-
+/** 依章節需要，依序呈現指定核心星體（取代舊分頁，讀起來像小冊而非報告）。 */
+function CoreBodyArticles({ result, cores }: { result: CalcResult; cores: BodyTabKey[] }) {
+  const configs = buildBodyConfigs(result, true);
   return (
-    <section aria-label="核心四星體深度解析">
-      <h2 className="font-display border-t border-[#c9a86a]/30 pt-6 text-xl font-semibold text-[#f2ead8] sm:text-2xl">
-        核心四星體深度解析
-      </h2>
-      <div className="sticky top-2 z-20 mt-4 grid grid-cols-4 border border-[#c9a86a]/35 bg-[#0d1226]" role="group" aria-label="選擇星體">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setActive(t.key)}
-            aria-pressed={active === t.key}
-            className={`flex min-h-[52px] items-center justify-center gap-2 px-2 text-base font-semibold transition ${
-              active === t.key ? "bg-[#c3a468] text-[#241d33]" : "text-[#f2ead8]/80 hover:bg-[#151b36] hover:text-[#f2ead8]"
-            }`}
-          >
-            <CoreGlyph core={t.key} className="h-5 w-5 shrink-0" />
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div className="border border-t-0 border-[#c9a86a]/35 bg-[#121830] p-5 sm:p-7">
-        <BodyTab cfg={bodyConfig[active]} isUnlocked={isUnlocked} />
-      </div>
-    </section>
+    <>
+      {cores.map((core) => (
+        <BodyTab key={core} cfg={configs[core]} isUnlocked />
+      ))}
+    </>
   );
 }
 
 function BodyTab({ cfg, isUnlocked }: { cfg: BodyTabConfig; isUnlocked: boolean }) {
   const { label, role, sign, accent, deep, brief, paidSubtitle, houseLabel, notes } = cfg;
   if (!sign) {
-    return <p className="text-base leading-7 text-[#f2ead8]/82">這個星體尚無資料，請回到上一步補齊出生資料。</p>;
+    return <p className="text-base leading-7 text-[#f2ead8]/82">這個星體尚無資料，無法判定，請回到上一步補齊出生資料。</p>;
   }
   const traits = ZODIAC_TRAITS[sign];
   const tagline = ASTRO_PROFILE_TEXTS[sign].shortSummary;
   const deepParagraphs = splitToParagraphs(deep);
   const extraNotes = (notes ?? []).filter(Boolean);
   return (
-    <div>
-      <p className="text-sm tracking-[0.14em] text-[#c9bce4]">{label}星座 · {role}</p>
+    <article className="border-t border-[#c9a86a]/25 pt-5">
+      <p className="text-sm tracking-[0.14em] text-[#c9bce4]">{role}</p>
       <h3 className={`font-display mt-1 text-2xl font-semibold ${accent}`}>{label}在{sign}的你</h3>
       {isUnlocked && (houseLabel || paidSubtitle) && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          {houseLabel && <span className="text-sm text-[#f2ead8]/82">落入{houseLabel}</span>}
-          {paidSubtitle && (
-            <span className="rounded-md bg-[#151b36] px-2.5 py-0.5 text-sm font-medium text-[#dcc08d]">
-              {paidSubtitle}
-            </span>
-          )}
-        </div>
+        <p className="mt-1.5 text-base leading-7 text-[#f2ead8]/78">
+          {[houseLabel ? `落入${houseLabel}` : null, paidSubtitle ?? null].filter(Boolean).join("・")}
+        </p>
       )}
-
-      {/* 區塊 1：核心定位（免費） */}
-      <p className="mt-2 text-base leading-7 text-[#f2ead8]/82">
+      <p className="mt-3 text-base leading-8 text-[#f2ead8]/84">
         <span className="font-semibold text-[#f2ead8]">{tagline}</span>——{brief}
       </p>
-
-      {/* 區塊 2：兩張小卡（免費） */}
-      <div className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-        <div className="border-t border-[#c9a86a]/30 pt-3">
-          <p className="mb-2.5 text-sm font-semibold tracking-wide text-[#dcc08d]">讓人稱羨的長處</p>
-          <div className="flex flex-wrap gap-1.5">
-            {traits.strengths.map((s) => (
-              <span key={s} className="rounded-sm border border-[#c9a86a]/35 px-2.5 py-1 text-sm text-[#f2ead8]/86">{s}</span>
-            ))}
-          </div>
-        </div>
-        <div className="border-t border-[#c9a86a]/30 pt-3">
-          <p className="mb-2.5 text-sm font-semibold tracking-wide text-[#c9bce4]">藏在長處裡的盲點</p>
-          <div className="flex flex-wrap gap-1.5">
-            {traits.blindspots.map((s) => (
-              <span key={s} className="rounded-sm border border-[#c9a86a]/35 px-2.5 py-1 text-sm text-[#f2ead8]/86">{s}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 區塊 3：星體解讀（免費顯示提示，完整版顯示深度內容＋宮位補充，拆短段好讀） */}
-      <div className="mt-5">
-        <p className="mb-2 text-sm font-semibold tracking-[0.14em] text-[#dcc08d]">星體解讀</p>
-        {isUnlocked ? (
-          <div className="space-y-3">
-            {deepParagraphs.map((p, i) => (
-              <p key={i} className="text-base leading-8 text-[#f2ead8]/88">{p}</p>
-            ))}
-            {extraNotes.map((n, i) => (
-              <p key={`note-${i}`} className="rounded-md border border-[#c9a86a]/15 bg-[#151b36] px-4 py-3 text-base leading-7 text-[#f2ead8]/82">
-                {n}
-              </p>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-md border border-[#c9a86a]/25 bg-[#151b36] p-4">
-            <p className="text-base leading-7 text-[#f2ead8]/82">
-              {label}的完整深度解讀（性格傾向、日常與感情中的具體表現）已收錄在解鎖內容，於下方解鎖後展開。
+      <p className="mt-2 text-base leading-8 text-[#f2ead8]/84">
+        <span className="font-semibold text-[#dcc08d]">長處</span>：{traits.strengths.join("、")}；
+        <span className="font-semibold text-[#c9bce4]">要留意</span>：{traits.blindspots.join("、")}。
+      </p>
+      {isUnlocked ? (
+        <div className="mt-3 space-y-3">
+          {deepParagraphs.map((p, i) => (
+            <p key={i} className="text-base leading-8 text-[#f2ead8]/88">{p}</p>
+          ))}
+          {extraNotes.map((n, i) => (
+            <p key={`note-${i}`} className="border-l-2 border-[#c9a86a]/40 pl-4 text-base leading-8 text-[#f2ead8]/82">
+              {n}
             </p>
-          </div>
-        )}
-      </div>
-    </div>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-3 border-l-2 border-[#c9a86a]/40 pl-4 text-base leading-8 text-[#f2ead8]/82">
+          {label}的完整深度解讀（性格傾向、日常與感情中的具體表現）收錄在解鎖內容裡。
+        </p>
+      )}
+    </article>
   );
 }
 
@@ -1427,21 +1474,16 @@ function PlanetDeepBlock({
       </div>
       <h3 className={`font-display text-xl font-semibold ${accent}`}>{title}在{sign}的你</h3>
       {(houseLabel || subtitle) && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          {houseLabel && <span className="text-sm text-[#f2ead8]/82">落入{houseLabel}</span>}
-          {subtitle && (
-            <span className="rounded-md bg-[#151b36] px-2.5 py-0.5 text-sm font-medium text-[#dcc08d]">
-              {subtitle}
-            </span>
-          )}
-        </div>
+        <p className="mt-1.5 text-base leading-7 text-[#f2ead8]/78">
+          {[houseLabel ? `落入${houseLabel}` : null, subtitle ?? null].filter(Boolean).join("・")}
+        </p>
       )}
       <div className="mt-3 space-y-3">
         {paragraphs.map((p, i) => (
           <p key={i} className="text-base leading-8 text-[#f2ead8]/88">{p}</p>
         ))}
         {extraNotes.map((n, i) => (
-          <p key={`note-${i}`} className="rounded-md border border-[#c9a86a]/15 bg-[#151b36] px-4 py-3 text-base leading-7 text-[#f2ead8]/82">
+          <p key={`note-${i}`} className="border-l-2 border-[#c9a86a]/40 pl-4 text-base leading-8 text-[#f2ead8]/82">
             {n}
           </p>
         ))}
@@ -1467,9 +1509,7 @@ function PaidPlanetSections({ result, planets }: { result: CalcResult; planets: 
   const outerText = buildOuterPlanetText(uranus, neptune, pluto);
 
   return (
-    <section aria-label="行星深度解析">
-      <h2 className="font-display border-t border-[#c9a86a]/30 pt-6 text-xl font-semibold text-[#f2ead8] sm:text-2xl">行星深度解析</h2>
-      <div className="mt-5 grid items-start gap-x-8 gap-y-7 lg:grid-cols-2">
+    <div className="space-y-8">
 
       {mercury && (
         <PlanetDeepBlock
@@ -1511,90 +1551,89 @@ function PaidPlanetSections({ result, planets }: { result: CalcResult; planets: 
           </div>
         </article>
       )}
-      </div>
-    </section>
+    </div>
   );
 }
 
-// ── 付費版主打與精華卡 ──────────────────────────────────────────────────────────
+// ── 付費版五章（已購內容重排）──────────────────────────────────────────────────
 
-/** 付費解鎖完成提示 / 付費版標題 */
+/** 付費解鎖完成提示（精簡，不再是大卡片） */
 function PaidUnlockBanner() {
   return (
-    <div className="border-l-2 border-[#c9a86a]/60 bg-[#121830]">
-      <div className="p-5 sm:p-6">
-        <p className="text-sm tracking-[0.14em] text-[#dcc08d]">✓ 已解鎖 · NT$149 完整星盤人格解析</p>
-        <h2 className="mt-1.5 text-xl font-semibold text-[#f2ead8]">完整星盤人格解析已開啟</h2>
-        <p className="mt-2 text-base leading-7 text-[#f2ead8]/82">
-          先帶你看整張星盤合起來是個什麼樣的你，再一顆一顆深入，最後附上可收合的完整星盤參數。
-        </p>
-      </div>
-    </div>
+    <p className="border-l-2 border-[#c9a86a]/60 pl-4 text-base leading-8 text-[#f2ead8]/84">
+      <span className="font-semibold text-[#dcc08d]">✓ 已解鎖 NT$149 完整解析。</span>
+      以下依章節慢慢讀：先看整張星盤合起來是個什麼樣的你，再一顆一顆深入。
+    </p>
   );
 }
 
-/** 主打卡：把整張星盤合成一個你（比一般卡更醒目，紫金漸層邊框） */
-function FullChartIntegrationHero({ result, planets }: { result: CalcResult; planets: PlanetPosition[] | undefined }) {
-  const mercury  = planets ? planetSignOf(planets, "mercury") : null;
-  const mars     = planets ? planetSignOf(planets, "mars")    : null;
-  const sunHouse  = planetHouseOf(planets, "sun");
-  const moonHouse = planetHouseOf(planets, "moon");
-  const paras = buildIntegrationHeroParagraphs(result, mercury, mars, sunHouse, moonHouse);
-
-  return (
-    <div className="border-t-2 border-[#c9a86a]/60 bg-[#121830]">
-      <div className="relative p-6 sm:p-7">
-        <p className="text-sm tracking-[0.14em] text-[#dcc08d]">完整星盤整合分析 · 付費限定</p>
-        <h2 className="mt-2 text-2xl font-semibold leading-snug">
-          <span className="text-[#dcc08d]">
-            把整張星盤合成一個你
-          </span>
-        </h2>
-        <p className="mt-3 text-base leading-7 text-[#f2ead8]/82">
-          這不是單看某一個星座，而是把你的核心個性、情緒需求、外在人設、感情模式與行動方式放在一起看。
-        </p>
-        <div className="mt-5 space-y-3.5">
-          {paras.map((p, i) => (
-            <p key={i} className="text-base leading-8 text-[#f2ead8]">{p}</p>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** 付費版生活化精華卡（3～4 張） */
-function PaidEssenceCards({ result, planets }: { result: CalcResult; planets: PlanetPosition[] | undefined }) {
-  const cards = buildEssenceCards(result, planets);
-  if (!cards.length) return null;
-  return (
-    <div>
-      <h2 className="font-display border-t border-[#c9a86a]/30 pt-6 text-xl font-semibold text-[#f2ead8] sm:text-2xl">為你而寫的重點</h2>
-      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
-        {cards.map((c) => (
-          <article key={c.title} className="border-t border-[#c9a86a]/30 pt-4">
-            <p className="flex items-center gap-2 text-sm font-semibold text-[#f2ead8]">
-              <span aria-hidden="true">{c.icon}</span>{c.title}
-            </p>
-            <p className="mt-2.5 text-base leading-8 text-[#f2ead8]/86">{c.body}</p>
-          </article>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** 人生面向延伸（感情 / 內在 / 職涯 / 行動建議）— 沿用既有解析文字 */
-function LifeAreasSection({ result }: { result: CalcResult }) {
+/**
+ * 已購付費內容依五章重排（內容全保留）：
+ * 一 內在人格＝整合分析＋太陽/月亮/上升深度＋內在拉扯＋壓力反應精華
+ * 二 感情與人際＝金星深度＋感情模式＋關係需求/溫柔邊界精華
+ * 三 工作與生活＝職涯財富＋發力方向精華
+ * 四 行星深度＝水星/火星/木星/土星/外行星（無星盤參數時誠實標示）
+ * 五 給自己的提醒＝近期提醒＋靈魂課題＋宇宙提醒/建議
+ */
+function PaidChapters({ result }: { result: CalcResult }) {
+  const planets = result.planets;
+  const hasPlanets = !!(planets && planets.length > 0);
   const t = ASTRO_PROFILE_TEXTS[result.sunSign];
-  const tension = buildInnerTension(result);
+  const essence = buildEssenceCards(result, planets);
+  const essenceByTitle = (title: string) => essence.find((c) => c.title === title);
+  const pressure = essenceByTitle("你的壓力反應模式");
+  const relationship = essenceByTitle("你的關係核心需求");
+  const boundary = essenceByTitle("你需要練習的溫柔邊界");
+  const direction = essenceByTitle("你最適合發力的方向");
+  const mercury = planets ? planetSignOf(planets, "mercury") : null;
+  const mars = planets ? planetSignOf(planets, "mars") : null;
+  const integrationParas = buildIntegrationHeroParagraphs(
+    result, mercury, mars, planetHouseOf(planets, "sun"), planetHouseOf(planets, "moon"),
+  );
+
   return (
-    <div>
-      <h2 className="font-display border-t border-[#c9a86a]/30 pt-6 text-xl font-semibold text-[#f2ead8] sm:text-2xl">人生面向延伸</h2>
-      <div className="mt-5 grid items-start gap-x-8 gap-y-7 lg:grid-cols-2">
+    <div className="space-y-10">
+      <ChapterNav />
+
+      <ChapterSection chapter={CHAPTERS[0]} intro="把核心個性、情緒需求與外在人設放在一起看，你會比較懂自己為什麼這樣。">
+        <article>
+          <h3 className="font-display text-xl font-semibold text-[#dcc08d]">把整張星盤合成一個你</h3>
+          <div className="mt-3 space-y-3">
+            {integrationParas.map((para, i) => (
+              <p key={i} className="text-base leading-8 text-[#f2ead8]">{para}</p>
+            ))}
+          </div>
+        </article>
+        <CoreBodyArticles result={result} cores={["sun", "moon", "rising"]} />
+        <IntegrationBlock title="你的內在拉扯" icon="◐" text={buildInnerTension(result)} />
+        {pressure && <EssenceNote card={pressure} />}
+      </ChapterSection>
+
+      <ChapterSection chapter={CHAPTERS[1]} intro="你怎麼愛人、需要什麼樣的安全感，以及在關係裡容易卡住的地方。">
+        <CoreBodyArticles result={result} cores={["venus"]} />
         <IntegrationBlock title="你的感情與吸引力模式" icon="♀" text={t.loveRelationshipText} />
-        <IntegrationBlock title="你的內在拉扯" icon="◐" text={tension} />
+        {relationship && <EssenceNote card={relationship} />}
+        {boundary && <EssenceNote card={boundary} />}
+      </ChapterSection>
+
+      <ChapterSection chapter={CHAPTERS[2]} intro="適合你的做事方式、職涯與金錢傾向，以及最值得發力的方向。">
         <IntegrationBlock title="職涯天賦與財富傾向" icon="♄" text={t.careerWealthText} />
+        {direction && <EssenceNote card={direction} />}
+      </ChapterSection>
+
+      <ChapterSection chapter={CHAPTERS[3]} intro="水星、火星、木星、土星與外行星，逐顆看你的思考、行動、成長與課題。">
+        {hasPlanets ? (
+          <PaidPlanetSections result={result} planets={planets} />
+        ) : (
+          <p className="border-l-2 border-[#c9a86a]/50 pl-4 text-base leading-8 text-[#f2ead8]/84">
+            這份結果沒有完整的出生時間星盤參數（手動選擇或舊資料），無法精確判定各行星星座與宮位，
+            因此這一章不硬湊內容；你的完整解析以四核心交叉與前後章節為主。
+            想補上行星深度，請重新填寫出生時間與出生城市再產生一份。
+          </p>
+        )}
+      </ChapterSection>
+
+      <ChapterSection chapter={CHAPTERS[4]} intro="讀完前面，最後留幾句話給自己。">
         <IntegrationBlock title="近期能量提醒" icon="☽" text={t.yearlyFortuneText} />
         <IntegrationBlock title="靈魂課題與人生方向" icon="✦" text={t.soulLessonText} />
         <article className="border-t border-[#c9a86a]/35 pt-4">
@@ -1602,37 +1641,29 @@ function LifeAreasSection({ result }: { result: CalcResult }) {
           <p className="mt-2 whitespace-pre-line text-base leading-8 text-[#f2ead8]/88">{t.whisper}</p>
           <p className="mt-3 whitespace-pre-line border-t border-[#c9a86a]/25 pt-3 text-base leading-8 text-[#f2ead8]/84">{t.advice}</p>
         </article>
-      </div>
+      </ChapterSection>
     </div>
   );
 }
 
-/** 收納式完整星盤資料表（預設收合；資料是專業參數，視覺權重低於整合分析） */
+/** 技術星盤參數（預設收合；專業參數，視覺權重低於解析本身） */
 function CollapsibleChartTable({ planets }: { planets: PlanetPosition[] }) {
-  const [open, setOpen] = useState(false);
   if (!planets || planets.length === 0) return null;
   return (
-    <div className="overflow-hidden rounded-md border border-[#c9a86a]/25 bg-[#121830]">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 p-5 text-left transition hover:bg-[#151b36] sm:p-6"
-      >
-        <div className="min-w-0">
-          <p className="font-display text-lg font-semibold text-[#f2ead8]">展開查看我的詳細星盤參數</p>
-          <p className="mt-1 text-base leading-7 text-[#f2ead8]/82">
-            包含星體、星座度數與 Whole Sign 整宮制落宮，可作為完整解析的參考資料。
-          </p>
-        </div>
-        <span className={`shrink-0 text-[#f2ead8]/82 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">▼</span>
-      </button>
-      {open && (
-        <div className="px-5 pb-5 sm:px-6 sm:pb-6">
-          <FullChartTable planets={planets} embedded />
-        </div>
-      )}
-    </div>
+    <details className="border-y border-[#c9a86a]/30 py-2">
+      <summary className="flex min-h-[52px] cursor-pointer items-center justify-between gap-3 text-left">
+        <span>
+          <span className="font-display block text-lg font-semibold text-[#f2ead8]">詳細星盤參數（技術資料）</span>
+          <span className="mt-0.5 block text-base leading-7 text-[#f2ead8]/76">
+            星體、星座度數與 Whole Sign 整宮制落宮，需要時再展開。
+          </span>
+        </span>
+        <span className="shrink-0 text-[#dcc08d]" aria-hidden="true">▾</span>
+      </summary>
+      <div className="pb-4">
+        <FullChartTable planets={planets} embedded />
+      </div>
+    </details>
   );
 }
 
@@ -1672,79 +1703,72 @@ function buildFreeReminder(result: CalcResult): string {
   return `近期可以先觀察自己在哪些關係裡最容易委屈，那通常不是你太敏感，而是${focus}的你已經忍了一段時間。先看見自己的需求，比急著配合別人更重要——把你真正在意的事說出口，關係才會慢慢回到對的節奏。`;
 }
 
-/** 免費四核心星座解析：標題 + 一句話總結 + 四星體短解讀（含金星）+ 核心輪廓 + 免費提醒 */
+/**
+ * 免費版五章：第一、二、五章給免費短解讀與提醒；
+ * 第三、四章為解鎖內容，只標示解鎖後看得到什麼（依是否有星盤參數誠實調整）。
+ */
 function FreeResultSections({ result }: { result: CalcResult }) {
   const { sunSign, moonSign, risingSign, venusSign } = result;
-  const oneLiner = clampSentences(ASTRO_PROFILE_TEXTS[sunSign].overallSummary, 70);
+  const hasPlanets = !!(result.planets && result.planets.length > 0);
   // 完整資料才會進到此畫面（isCompleteResult 守衛），月亮 / 上升 / 金星皆非空。
-  // 免費版四核心 = 太陽、月亮、上升、金星（金星已正式列入免費核心，不再是延伸參考）。
-  const bodies: { core: CoreKey; label: string; sign: ZodiacSign; accent: string; deep: string }[] = [
-    { core: "sun", label: "太陽", sign: sunSign, accent: "text-[#dcc08d]", deep: ASTRO_PROFILE_TEXTS[sunSign].sunCoreText },
-    { core: "moon", label: "月亮", sign: moonSign as ZodiacSign, accent: "text-[#c9bce4]", deep: ASTRO_PROFILE_TEXTS[(moonSign ?? sunSign)].moonInnerText },
-    { core: "rising", label: "上升", sign: risingSign as ZodiacSign, accent: "text-[#dcc08d]", deep: ASTRO_PROFILE_TEXTS[(risingSign ?? sunSign)].risingOuterText },
-    { core: "venus", label: "金星", sign: venusSign as ZodiacSign, accent: "text-[#c9bce4]", deep: ASTRO_PROFILE_TEXTS[(venusSign ?? sunSign)].venusLoveText },
-  ];
+  const bodies: Record<CoreKey, { label: string; role: string; sign: ZodiacSign; accent: string; deep: string }> = {
+    sun: { label: "太陽", role: "我的核心個性", sign: sunSign, accent: "text-[#dcc08d]", deep: ASTRO_PROFILE_TEXTS[sunSign].sunCoreText },
+    moon: { label: "月亮", role: "藏在心裡的我", sign: moonSign as ZodiacSign, accent: "text-[#c9bce4]", deep: ASTRO_PROFILE_TEXTS[(moonSign ?? sunSign)].moonInnerText },
+    rising: { label: "上升", role: "別人眼中的我", sign: risingSign as ZodiacSign, accent: "text-[#dcc08d]", deep: ASTRO_PROFILE_TEXTS[(risingSign ?? sunSign)].risingOuterText },
+    venus: { label: "金星", role: "我愛人的方式", sign: venusSign as ZodiacSign, accent: "text-[#c9bce4]", deep: ASTRO_PROFILE_TEXTS[(venusSign ?? sunSign)].venusLoveText },
+  };
+  const shortArticle = (core: CoreKey) => {
+    const b = bodies[core];
+    return (
+      <article key={core} className="border-t border-[#c9a86a]/25 pt-5">
+        <p className="text-sm tracking-[0.14em] text-[#c9bce4]">{b.role}</p>
+        <h3 className={`font-display mt-1 flex items-center gap-2 text-xl font-semibold ${b.accent}`}>
+          <CoreGlyph core={core} className="h-6 w-6 shrink-0" />
+          {b.label}在{b.sign}
+        </h3>
+        <p className="mt-2 text-base leading-7 text-[#c9bce4]">
+          {ZODIAC_TRAITS[b.sign].strengths.slice(0, 3).join("・")}
+        </p>
+        <p className="mt-2 text-base leading-8 text-[#f2ead8]/86">{clampSentences(b.deep, 95)}</p>
+      </article>
+    );
+  };
 
   return (
-    <>
-      <section aria-label="四核心星座解析">
-        <h2 className="font-display border-t border-[#c9a86a]/30 pt-6 text-xl font-semibold text-[#f2ead8] sm:text-2xl">
-          你的四核心星座解析
-        </h2>
-        <p className="mt-2 max-w-3xl text-base leading-8 text-[#f2ead8]/84">
-          免費帶你看太陽、月亮、上升與金星四個核心，了解你的本質、情緒需求、第一印象與感情吸引力。
-        </p>
-        <p className="mt-4 border-l-2 border-[#c9a86a]/60 pl-4">
-          <span className="block text-sm font-semibold tracking-[0.14em] text-[#dcc08d]">你的四核心一句話</span>
-          <span className="mt-1 block max-w-3xl text-lg font-medium leading-9 text-[#f2ead8]">{oneLiner}</span>
-        </p>
+    <div className="space-y-10">
+      <ChapterNav />
 
-        {/* 四個核心區塊：細線分隔，桌機四欄、手機兩欄 */}
-        <div className="mt-7 grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
-          {bodies.map((b) => (
-            <article key={b.label} className="min-w-0 border-t border-[#c9a86a]/35 pt-4">
-              <h3 className={`font-display flex items-center gap-2 text-lg font-semibold ${b.accent}`}>
-                <CoreGlyph core={b.core} className="h-6 w-6 shrink-0" />
-                {b.label}在{b.sign}
-              </h3>
-              <p className="mt-2 text-base leading-7 text-[#c9bce4]">
-                {ZODIAC_TRAITS[b.sign].strengths.slice(0, 3).join("・")}
-              </p>
-              <p className="mt-2 text-base leading-8 text-[#f2ead8]/86">{clampSentences(b.deep, 95)}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="grid gap-8 border-t border-[#c9a86a]/30 pt-6 md:grid-cols-2 md:gap-12">
-        <div className="min-w-0">
+      <ChapterSection chapter={CHAPTERS[0]} intro="免費先看太陽、月亮與上升：你想成為的樣子、心裡真正需要的，和別人先看到的你。">
+        {shortArticle("sun")}
+        {shortArticle("moon")}
+        {shortArticle("rising")}
+        <article className="border-t border-[#c9a86a]/25 pt-5">
           <h3 className="font-display text-lg font-semibold text-[#f2ead8]">你的核心輪廓</h3>
           <p className="mt-2 text-base leading-8 text-[#f2ead8]/86">{buildFreeOutline(result)}</p>
-        </div>
-        <div className="min-w-0">
-          <h3 className="font-display text-lg font-semibold text-[#dcc08d]">給你的免費提醒</h3>
-          <p className="mt-2 text-base leading-8 text-[#f2ead8]/86">{buildFreeReminder(result)}</p>
-        </div>
-      </section>
-    </>
-  );
-}
+        </article>
+      </ChapterSection>
 
-/** 「解鎖後還會看見」短預告卡（2～3 張，只露一句預告，不放整段模糊）*/
-function UnlockPreviewCards() {
-  const previews = [
-    { title: "你的感情模式", teaser: "解鎖後會看見：你在關係中真正需要的安全感，以及為什麼有些互動會讓你特別在意。" },
-    { title: "你的內在拉扯", teaser: "解鎖後會看見：你想表現的樣子和真正需要的之間，差距在哪、壓力大時會怎麼變。" },
-    { title: "你的人際盲點", teaser: "解鎖後會看見：你在關係裡容易卡住的地方，以及如何不再反覆委屈自己。" },
-  ];
-  return (
-    <div className="grid gap-x-6 gap-y-5 sm:grid-cols-3">
-      {previews.map((p) => (
-        <div key={p.title} className="border-t border-[#c9a86a]/30 pt-3">
-          <p className="font-display text-base font-semibold text-[#f2ead8]">{p.title}</p>
-          <p className="mt-1 text-base leading-7 text-[#f2ead8]/80">{p.teaser}</p>
-        </div>
-      ))}
+      <ChapterSection chapter={CHAPTERS[1]} intro="免費先看金星：你愛人的方式，和容易被什麼吸引。">
+        {shortArticle("venus")}
+        <LockedChapterNote text="解鎖後這一章會完整展開：金星深度解讀、你的感情模式、關係裡真正需要的安全感，以及容易卡住的人際盲點。" />
+      </ChapterSection>
+
+      <ChapterSection chapter={CHAPTERS[2]}>
+        <LockedChapterNote text="解鎖後這一章會看：適合你的做事方式、職涯與金錢傾向，以及你最值得發力的方向。" />
+      </ChapterSection>
+
+      <ChapterSection chapter={CHAPTERS[3]}>
+        {hasPlanets ? (
+          <LockedChapterNote text="解鎖後這一章會逐顆看水星（溝通思考）、火星（行動衝突）、木星（成長方向）、土星（課題責任）與外行星世代底色，並附可收合的詳細星盤參數。" />
+        ) : (
+          <LockedChapterNote text="這份結果沒有完整的出生時間星盤參數，行星星座與宮位無法精確判定；解鎖內容會以四核心交叉與人生面向為主，不含行星參數表。" />
+        )}
+      </ChapterSection>
+
+      <ChapterSection chapter={CHAPTERS[4]}>
+        <p className="text-base leading-8 text-[#f2ead8]/86">{buildFreeReminder(result)}</p>
+        <LockedChapterNote text="解鎖後這一章還有：近期能量提醒、靈魂課題與人生方向，和專屬於你的宇宙提醒。" />
+      </ChapterSection>
     </div>
   );
 }
@@ -1878,60 +1902,68 @@ function UnlockGate({
   };
 
   const isChecking = unlockState === "checking";
+  const hasPlanets = !!(result.planets && result.planets.length > 0);
+  // 免費 vs 付費對照：只列實際提供的內容；無星盤參數時行星章誠實標示不含。
+  const compareRows: { label: string; free: string; paid: string }[] = [
+    { label: "四核心小冊與短解讀", free: "✓ 現在就能看", paid: "✓ 完整深度解讀" },
+    { label: "我的內在人格（四核心交叉整合、內在拉扯）", free: "短版輪廓", paid: "✓ 完整展開" },
+    { label: "感情與人際（感情模式、安全感、人際盲點）", free: "金星短解讀", paid: "✓ 完整展開" },
+    { label: "工作與生活（職涯、金錢傾向、發力方向）", free: "—", paid: "✓" },
+    hasPlanets
+      ? { label: "行星深度分析（水星／火星／木星／土星／外行星）", free: "—", paid: "✓ 附詳細星盤參數" }
+      : { label: "行星深度分析", free: "—", paid: "無出生時間參數，不含此章" },
+    { label: "給自己的提醒（近期提醒、靈魂課題、宇宙提醒）", free: "短提醒", paid: "✓ 完整版" },
+    { label: "保存與分享（下載限動圖、傳送 LINE、寄送 Email）", free: "—", paid: "✓" },
+  ];
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-      {/* Blurred preview of paid sections */}
-      <div className="relative overflow-hidden rounded-md border border-[#c9a86a]/25 lg:col-span-2">
-        <div className="pointer-events-none select-none blur-sm" aria-hidden="true">
-          <div className="bg-[#121830] p-5 sm:p-6">
-            <p className="mb-3 text-sm tracking-[0.14em] text-[#f2ead8]/82">✦ 完整星盤人格解析</p>
-            <p className="text-base leading-7 text-[#f2ead8]/82 line-clamp-2">
-              {isChecking ? "正在整理完整訊息，請稍候..." : ASTRO_PROFILE_TEXTS[result.sunSign].overallSummary}
-            </p>
+    <section id="astro-unlock" aria-label="解鎖完整解析" className="scroll-mt-24 border-t-2 border-[#c9a86a]/60 pt-8">
+      <p className="text-sm font-semibold tracking-[0.14em] text-[#dcc08d]">NT$149 解鎖完整版</p>
+      <h2 className="font-display mt-2 text-2xl font-semibold text-[#f2ead8] sm:text-3xl">你的靈魂使用說明書</h2>
+      <p className="mt-3 max-w-2xl text-base leading-8 text-[#f2ead8]/84">
+        免費小冊讓你先認識四個核心；完整版把整張星盤合起來，依五章寫成一本只屬於你的說明書——
+        怎麼想、怎麼愛、怎麼工作、壓力來時怎麼安頓自己。
+      </p>
+
+      <div className="mt-7 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        {/* 免費 vs 付費對照 */}
+        <div className="min-w-0">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[20rem] text-base">
+              <thead>
+                <tr className="border-b border-[#c9a86a]/40 text-left">
+                  <th className="py-2.5 pr-3 font-semibold text-[#f2ead8]">內容</th>
+                  <th className="whitespace-nowrap py-2.5 pr-3 font-semibold text-[#c9bce4]">免費</th>
+                  <th className="whitespace-nowrap py-2.5 font-semibold text-[#dcc08d]">NT$149</th>
+                </tr>
+              </thead>
+              <tbody>
+                {compareRows.map((row) => (
+                  <tr key={row.label} className="border-b border-[#c9a86a]/20 last:border-b-0">
+                    <td className="py-3 pr-3 leading-7 text-[#f2ead8]/88">{row.label}</td>
+                    <td className="whitespace-nowrap py-3 pr-3 leading-7 text-[#f2ead8]/76">{row.free}</td>
+                    <td className="py-3 leading-7 text-[#f2ead8]">{row.paid}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-[#0d1226]/72 px-4 text-center">
-          <p className="text-sm font-semibold text-[#f2ead8]/82">
-            {isChecking ? "正在整理完整訊息，請稍候..." : "解鎖後可查看完整星盤人格解析"}
-          </p>
-          {!isChecking && (
-            <p className="text-base leading-7 text-[#f2ead8]/82">包含感情模式、人際互動、事業傾向與專屬宇宙提醒。</p>
+          {!hasPlanets && (
+            <p className="mt-4 text-base leading-8 text-[#f2ead8]/78">
+              這份結果沒有完整的出生時間星盤參數，上升與宮位無法精確判定；解鎖內容以四核心交叉與人生面向為主。
+            </p>
           )}
         </div>
-      </div>
 
-      {/* Unlock CTA card */}
-      <div className={`border-t-2 border-[#c9a86a]/60 bg-[#121830] ${isChecking ? "lg:col-span-2" : ""}`}>
-        <div className="p-5 sm:p-7">
-          <h3 className="font-display text-2xl font-semibold text-[#f2ead8]">解鎖完整星盤人格解析</h3>
-          <p className="mt-3 text-base leading-7 text-[#f2ead8]/82">
-            不是一般星座運勢，而是依照你的太陽、月亮、上升、金星與完整星盤資料，生成專屬於你的個人化解析，包含人格核心、情緒需求、感情模式、人際互動、事業傾向與人生提醒。
+        {/* 購買區：Email／法律同意／按鈕維持清楚可見 */}
+        <div className="border-t border-[#c9a86a]/40 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <p className="flex items-baseline gap-2">
+            <span className="font-display text-3xl font-semibold text-[#f2ead8]">NT$149</span>
+            <span className="text-base text-[#f2ead8]/76">完整星盤人格解析</span>
           </p>
-          <p className="mt-3 text-2xl font-bold text-[#f2ead8]">NT$149</p>
-          <p className="mt-4 text-sm font-semibold text-[#f2ead8]/82">解鎖後可查看：</p>
-          <div className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
-            {[
-              "太陽、月亮、上升、金星完整交叉解析",
-              "水星、火星、木星、土星等行星延伸解析",
-              "感情模式與吸引力分析",
-              "人際互動與相處傾向",
-              "事業、金錢與人生方向提醒",
-              "專屬宇宙總結",
-              "下載限動分享圖",
-              "傳送到 LINE 官方帳號",
-              "寄送 Email 保存",
-            ].map((item) => (
-              <div key={item} className="flex items-start gap-2 text-base leading-7 text-[#f2ead8]/86">
-                <span className="shrink-0 text-[#dcc08d]">✓</span>
-                {item}
-              </div>
-            ))}
-          </div>
 
-          {/* Optional email for receipt */}
           <div className="mt-5">
-            <label className="mb-2 block text-sm text-[#f2ead8]/82">
+            <label className="mb-2 block text-base text-[#f2ead8]/84">
               Email（選填，付款後可寄送解析）
             </label>
             <input
@@ -1949,19 +1981,19 @@ function UnlockGate({
             disabled={loading}
           />
           {!arePaidConsentsAccepted(paymentConsents) && (
-            <p className="mt-2 text-sm leading-5 text-[#f2ead8]/82">
+            <p className="mt-2 text-base leading-7 text-[#f2ead8]/82">
               請先確認年齡、付款授權與數位內容提供規則後，再前往付款。
             </p>
           )}
 
           {unlockError && (
-            <p className="mt-3 rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-300">
+            <p className="mt-3 rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-base text-red-300">
               {unlockError}
             </p>
           )}
 
           {isChecking ? (
-            <div className="mt-5 flex items-center justify-center gap-2 py-3 text-sm text-[#f2ead8]/82">
+            <div className="mt-5 flex items-center justify-center gap-2 py-3 text-base text-[#f2ead8]/82">
               <span className="animate-pulse">✦</span>
               確認付款中，請稍候…
               <span className="animate-pulse">✦</span>
@@ -1977,64 +2009,62 @@ function UnlockGate({
           )}
 
           {isAdmin && !isChecking && (
-            <div className="mt-4 border-t border-[#c9a86a]/25 pt-4">
-              <p className="mb-2 text-sm uppercase tracking-widest text-[#f2ead8]/82">管理員專用</p>
+            <div className="mt-5 border-t border-[#c9a86a]/25 pt-4">
+              <p className="mb-2 text-sm tracking-[0.14em] text-[#f2ead8]/76">管理員專用</p>
               <button
                 onClick={() => {
                   setAdminTestMsg("已啟用管理員測試解鎖，現在可以測試完整解析、限動圖、LINE 與 EMAIL。");
                   onAdminTestUnlock();
                 }}
-                className="w-full rounded-md border border-[#c9a86a]/25 bg-[#151b36] min-h-[48px] px-4 py-2.5 text-base font-medium text-[#f2ead8]/82 transition hover:bg-[#151b36] hover:text-[#f2ead8]/82 active:scale-[0.98]"
+                className="min-h-[48px] w-full rounded-md border border-[#c9a86a]/25 bg-[#151b36] px-4 py-2.5 text-base font-medium text-[#f2ead8]/82 transition hover:text-[#f2ead8] active:scale-[0.98]"
               >
                 管理員測試解鎖
               </button>
               {adminTestMsg && (
-                <p className="mt-2 text-sm text-[#f2ead8]/82">{adminTestMsg}</p>
+                <p className="mt-2 text-base text-[#f2ead8]/82">{adminTestMsg}</p>
+              )}
+            </div>
+          )}
+
+          {/* 補發序號兌換 */}
+          {!isChecking && (
+            <div className="mt-5 border-t border-[#c9a86a]/25 pt-2">
+              <button
+                type="button"
+                onClick={() => { setShowReissue((v) => !v); setReissueError(""); }}
+                className="flex min-h-[48px] w-full items-center justify-between text-base font-semibold text-[#f2ead8] transition hover:text-[#dcc08d]"
+              >
+                <span>已有補發序號？點此兌換</span>
+                <span className={`text-sm transition-transform ${showReissue ? "rotate-180" : ""}`}>▼</span>
+              </button>
+              {showReissue && (
+                <div className="mt-3 space-y-3">
+                  <input
+                    type="text"
+                    value={reissueCode}
+                    onChange={(e) => setReissueCode(e.target.value.toUpperCase())}
+                    placeholder="AP-XXXXXXXX"
+                    maxLength={11}
+                    className="field-input font-mono tracking-[0.14em]"
+                  />
+                  {reissueError && (
+                    <p className="rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-base text-red-300">
+                      {reissueError}
+                    </p>
+                  )}
+                  <button
+                    onClick={() => void handleReissueUnlock()}
+                    disabled={reissueLoading}
+                    className="min-h-[52px] w-full rounded-md border border-[#c9a86a]/40 bg-[#151b36] px-4 py-3 text-base font-semibold text-[#dcc08d] transition active:scale-[0.98] disabled:opacity-60"
+                  >
+                    {reissueLoading ? "驗證中…" : "兌換序號解鎖"}
+                  </button>
+                </div>
               )}
             </div>
           )}
         </div>
       </div>
-
-      {/* 補發序號兌換 */}
-      {!isChecking && (
-        <div className="border-t border-[#c9a86a]/40 bg-[#121830]">
-          <div className="p-5 sm:p-6">
-            <button
-              type="button"
-              onClick={() => { setShowReissue((v) => !v); setReissueError(""); }}
-              className="flex min-h-[48px] w-full items-center justify-between text-base font-semibold text-[#f2ead8] transition hover:text-[#dcc08d]"
-            >
-              <span>已有補發序號？點此兌換</span>
-              <span className={`text-sm transition-transform ${showReissue ? "rotate-180" : ""}`}>▼</span>
-            </button>
-            {showReissue && (
-              <div className="mt-4 space-y-3">
-                <input
-                  type="text"
-                  value={reissueCode}
-                  onChange={(e) => setReissueCode(e.target.value.toUpperCase())}
-                  placeholder="AP-XXXXXXXX"
-                  maxLength={11}
-                  className="field-input font-mono tracking-[0.14em]"
-                />
-                {reissueError && (
-                  <p className="rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-300">
-                    {reissueError}
-                  </p>
-                )}
-                <button
-                  onClick={() => void handleReissueUnlock()}
-                  disabled={reissueLoading}
-                  className="w-full rounded-md border border-[#c9a86a]/40 bg-[#151b36] min-h-[52px] px-4 py-3 text-base font-semibold text-[#dcc08d] transition hover:bg-[#151b36] active:scale-[0.98] disabled:opacity-60"
-                >
-                  {reissueLoading ? "驗證中…" : "兌換序號解鎖"}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Hidden ECPay form */}
       {ecpayData && (
@@ -2050,7 +2080,7 @@ function UnlockGate({
           ))}
         </form>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -2068,8 +2098,7 @@ function PostUnlockActions({
   onLineLoginNoticeDismiss: () => void;
 }) {
   const { sunSign, moonSign, risingSign, venusSign } = result;
-  const [dlLoading, setDlLoading] = useState(false);
-  const [dlError, setDlError] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
   // LINE claim-code flow
   const [lineLoading, setLineLoading] = useState(false);
   const [lineClaimCode, setLineClaimCode] = useState("");
@@ -2082,45 +2111,21 @@ function PostUnlockActions({
 
   const siteUrl = typeof window !== "undefined" ? window.location.origin : "";
 
-  const handleDownloadImage = async () => {
-    setDlLoading(true);
-    setDlError("");
-    try {
-      const blob = await generateAstroStoryImage({
-        sunSign,
-        moonSign:       moonSign       ?? null,
-        risingSign:     risingSign     ?? null,
-        venusSign:      venusSign      ?? null,
-        shortSummary:   sunTexts.shortSummary   ?? null,
-        overallSummary: sunTexts.overallSummary ?? null,
-        sunCoreText:    sunTexts.sunCoreText    ?? null,
-        moonEmotionText: moonSign ? ASTRO_PROFILE_TEXTS[moonSign].moonInnerText : null,
-        risingOuterText: risingSign ? ASTRO_PROFILE_TEXTS[risingSign].risingOuterText : null,
-        venusLoveText:  venusSign ? ASTRO_PROFILE_TEXTS[venusSign].venusLoveText : null,
-        whisper:        sunTexts.whisper        ?? null,
-        advice:         sunTexts.advice         ?? null,
-        careerWealthText:    sunTexts.careerWealthText    ?? null,
-        loveRelationshipText: sunTexts.loveRelationshipText ?? null,
-        yearlyFortuneText:   sunTexts.yearlyFortuneText   ?? null,
-        soulLessonText:      sunTexts.soulLessonText      ?? null,
-        siteUrl: typeof window !== "undefined" ? window.location.hostname : "universe-whisper.vercel.app",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `四核心星座_${sunSign}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      // 儀表化：限動圖下載成功。best-effort，不影響下載流程。
-      trackTripleZodiac("triple_zodiac_story_downloaded", { isPaid: true });
-    } catch (err) {
-      setDlError(err instanceof Error ? err.message : "下載失敗，請稍後再試。");
-    } finally {
-      setDlLoading(false);
-    }
-  };
+  // 「我的星座人格」收藏小卡：與完整報告獨立，不放出生資料/Email/完整報告
+  const traitOf = (sign: ZodiacSign | null) =>
+    sign ? ZODIAC_TRAITS[sign].strengths.slice(0, 2).join("、") : undefined;
+  const generateShareCard = (template: Parameters<typeof generateAstroShareImage>[0]["template"]) =>
+    generateAstroShareImage({
+      template,
+      cores: [
+        { label: "太陽", subtitle: "我的核心個性", sign: sunSign, symbol: ZODIAC_SYMBOLS[sunSign], trait: traitOf(sunSign) },
+        { label: "月亮", subtitle: "藏在心裡的我", sign: moonSign, symbol: moonSign ? ZODIAC_SYMBOLS[moonSign] : "☽", trait: traitOf(moonSign) },
+        { label: "上升", subtitle: "別人眼中的我", sign: risingSign, symbol: risingSign ? ZODIAC_SYMBOLS[risingSign] : "↑", trait: traitOf(risingSign) },
+        { label: "金星", subtitle: "我愛人的方式", sign: venusSign, symbol: venusSign ? ZODIAC_SYMBOLS[venusSign] : "♀", trait: traitOf(venusSign) },
+      ],
+      summary: sunTexts.shortSummary || sunTexts.overallSummary || sunTexts.whisper || "",
+      siteUrl: typeof window !== "undefined" ? window.location.origin : "https://universe-whisper.vercel.app",
+    });
 
   const LINE_OA_ID = process.env.NEXT_PUBLIC_LINE_OA_ID ?? "453gfmok";
   // LINE App deep link — 手機/桌機已安裝 LINE 時直接喚起 App（不跳 QR Code 頁）
@@ -2269,20 +2274,27 @@ function PostUnlockActions({
     <div className="overflow-hidden rounded-md border border-[#c9a86a]/20 bg-[#121830]">
       <div className="p-5 sm:p-6">
         <h2 className="font-display mb-4 text-xl font-semibold text-[#f2ead8]">保存與分享</h2>
+        <ShareImageModal
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          title="我的星座人格"
+          filename={`我的星座人格_${sunSign}.png`}
+          note="小卡只放四核心星座與一句人格摘要，不會放出生資料、Email 或完整報告。"
+          generate={generateShareCard}
+          onGenerated={() => trackTripleZodiac("triple_zodiac_story_downloaded", { isPaid: true })}
+        />
 
         <div className="grid gap-5 md:grid-cols-3">
           {/* Download image */}
           <div>
             <button
-              onClick={handleDownloadImage}
-              disabled={dlLoading}
+              onClick={() => setShareOpen(true)}
               className="flex w-full items-center justify-center gap-2 rounded-md border border-[#c9a86a]/40 bg-[#151b36] min-h-[52px] px-4 py-3 text-base font-semibold text-[#dcc08d] transition hover:bg-[#151b36] active:scale-[0.98] disabled:opacity-60"
             >
-              {dlLoading ? "產生中…" : "↓ 下載限動圖"}
+              製作星座人格小卡
             </button>
-            <p className="mt-1.5 text-center text-sm leading-5 text-[#f2ead8]/82">精簡版 ｜ 適合分享，不含完整報告</p>
+            <p className="mt-1.5 text-center text-sm leading-5 text-[#f2ead8]/82">收藏小卡 ｜ 適合限動分享，不含出生資料與完整報告</p>
           </div>
-          {dlError && <p className="text-sm text-red-300">{dlError}</p>}
 
           {/* Send to LINE – claim-code flow */}
           {!lineClaimCode ? (
@@ -2396,41 +2408,6 @@ function PostUnlockActions({
 }
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
-
-function SignRow({
-  label, sublabel, sign, accentColor, emptyNote, compact,
-}: {
-  label: string;
-  sublabel: string;
-  sign: ZodiacSign | null;
-  accentColor: string;
-  emptyNote?: string;
-  compact?: boolean;
-}) {
-  const core: CoreKey = label.startsWith("太陽")
-    ? "sun"
-    : label.startsWith("月亮")
-      ? "moon"
-      : label.startsWith("上升")
-        ? "rising"
-        : "venus";
-  return (
-    <div className={compact ? "border-t border-[#c9a86a]/30 py-3" : "border-t border-[#c9a86a]/30 pt-3"}>
-      <p className="flex items-center gap-2 text-base text-[#c9bce4]">
-        <CoreGlyph core={core} className={`h-6 w-6 shrink-0 ${accentColor}`} />
-        {label}
-      </p>
-      {sign ? (
-        <p className={`font-display mt-1.5 font-semibold ${accentColor} ${compact ? "text-lg" : "text-2xl"}`}>
-          {ZODIAC_SYMBOLS[sign]} {sign}
-        </p>
-      ) : (
-        <p className="mt-1.5 text-base text-[#f2ead8]/72">{emptyNote ?? "—"}</p>
-      )}
-      <p className="mt-1 text-base leading-7 text-[#f2ead8]/76">{sublabel}</p>
-    </div>
-  );
-}
 
 // ── Custom dropdown (CosmicSelect) ────────────────────────────────────────────
 

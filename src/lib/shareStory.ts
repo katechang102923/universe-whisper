@@ -77,7 +77,7 @@ const EMOTIONAL_WORDS = [
  * 從實際解讀擷取 40–80 字最有情緒共鳴的完整句子組合。
  * 過濾制式 AI 開頭，優先挑有情感詞、長度適中的句子，不改寫原意。
  */
-export function extractShareQuote(text: string, fallback = ""): string {
+export function extractShareQuote(text: string, fallback = "", minChars = 40, maxChars = 80): string {
   const clean = text
     .replace(/\*\*/g, "")
     .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
@@ -111,10 +111,10 @@ export function extractShareQuote(text: string, fallback = ""): string {
     let combo = "";
     let comboScore = 0;
     for (let j = i; j < sentences.length; j += 1) {
-      if (combo.length + sentences[j].length > 80) break;
+      if (combo.length + sentences[j].length > maxChars) break;
       combo += sentences[j];
       comboScore += score(sentences[j]);
-      if (combo.length >= 40 && comboScore > bestScore) {
+      if (combo.length >= minChars && comboScore > bestScore) {
         best = combo;
         bestScore = comboScore;
       }
@@ -124,7 +124,7 @@ export function extractShareQuote(text: string, fallback = ""): string {
 
   // 全部句子都太短或太長：取分數最高的一句，必要時截到 80 字
   const top = [...sentences].sort((a, b) => score(b) - score(a))[0];
-  return top.length > 80 ? `${top.slice(0, 79)}…` : top;
+  return top.length > maxChars ? `${top.slice(0, maxChars - 1)}…` : top;
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -173,6 +173,17 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number,
     }
   }
   return lines;
+}
+
+/** 依實際寬度縮小字級直到放得下（訪客長文字不溢出的關鍵）。回傳實際字級。 */
+function fitFont(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, baseSize: number, weight = 600, minSize = 26): number {
+  let size = baseSize;
+  ctx.font = `${weight} ${size}px ${SERIF}`;
+  while (size > minSize && ctx.measureText(text).width > maxWidth) {
+    size -= 2;
+    ctx.font = `${weight} ${size}px ${SERIF}`;
+  }
+  return size;
 }
 
 type CardInput = { nameZh: string; orientationLabel?: string; orientation?: "upright" | "reversed"; position?: string; image: string };
@@ -307,12 +318,12 @@ export async function generateShareStoryImage(options: {
   drawCard(ctx, cardImg, (W - CARD_W) / 2, 520, CARD_W, CARD_H, -2, tpl.panelBorder, options.card.orientation === "reversed" || options.card.orientationLabel === "逆位");
 
   ctx.textAlign = "center";
-  ctx.font = `600 58px ${SERIF}`;
   ctx.fillStyle = tpl.text;
   const nameLine = options.card.orientationLabel
     ? `${options.card.nameZh} · ${options.card.orientationLabel}`
     : options.card.nameZh;
-  ctx.fillText(nameLine.slice(0, 16), W / 2, 1216);
+  fitFont(ctx, nameLine, 820, 58);
+  ctx.fillText(nameLine, W / 2, 1216);
 
   const quote = extractShareQuote(
     options.readingText,
@@ -327,45 +338,162 @@ export async function generateThreeCardShareStoryImage(options: {
   cards: CardInput[];
   readingText: string;
   siteUrl: string;
+  topicLabel?: string;
 }): Promise<Blob> {
-  const { canvas, ctx, tpl, W } = await drawBase(options.template, "三張牌", options.siteUrl);
+  // 三張牌獨立版面：位置標示在牌上方、牌名正逆位在下方兩行、綜合文案 40–60 字
+  const { canvas, ctx, tpl, W } = await drawBase(options.template, options.topicLabel ?? "三張牌", options.siteUrl);
   const imgs = await Promise.all(options.cards.slice(0, 3).map((c) => loadImage(c.image).catch(() => null)));
-  const CW = 272, CH = 408, GAP = 34;
+  const CW = 264, CH = 396, GAP = 42;
   const totalW = CW * 3 + GAP * 2;
   const startX = (W - totalW) / 2;
-  const rotations = [-3, 0, 3];
   const defaults = ["過去", "現在", "未來"];
+  const cardY = 600;
   for (let i = 0; i < 3; i += 1) {
     const x = startX + i * (CW + GAP);
-    const y = 560 + (i === 1 ? -22 : 0);
-    drawCard(ctx, imgs[i], x, y, CW, CH, rotations[i], tpl.panelBorder, options.cards[i]?.orientation === "reversed" || options.cards[i]?.orientationLabel === "逆位");
+    const cx = x + CW / 2;
     ctx.textAlign = "center";
-    ctx.font = `400 29px ${SERIF}`;
+    // 牌陣位置（牌上方，小型古金標示）
+    const position = options.cards[i]?.position ?? defaults[i];
     ctx.fillStyle = tpl.sub;
-    ctx.fillText(options.cards[i]?.position ?? defaults[i], x + CW / 2, y + CH + 58);
-    ctx.font = `600 38px ${SERIF}`;
+    fitFont(ctx, position, CW + 20, 32, 400, 24);
+    ctx.fillText(position, cx, cardY - 34);
+    drawCard(ctx, imgs[i], x, cardY, CW, CH, 0, tpl.panelBorder, options.cards[i]?.orientation === "reversed" || options.cards[i]?.orientationLabel === "逆位");
+    // 中文牌名（測寬縮字）＋正逆位獨立一行
     ctx.fillStyle = tpl.text;
-    ctx.fillText(`${options.cards[i]?.nameZh ?? ""}${options.cards[i]?.orientationLabel ? ` · ${options.cards[i].orientationLabel}` : ""}`.slice(0, 10), x + CW / 2, y + CH + 112);
+    const name = options.cards[i]?.nameZh ?? "";
+    fitFont(ctx, name, CW + 24, 42, 600, 28);
+    ctx.fillText(name, cx, cardY + CH + 66);
+    if (options.cards[i]?.orientationLabel) {
+      ctx.fillStyle = tpl.sub;
+      ctx.font = `400 32px ${SERIF}`;
+      ctx.fillText(options.cards[i].orientationLabel!, cx, cardY + CH + 118);
+    }
   }
   const quote = extractShareQuote(
     options.readingText,
     "先把眼前最重要的事整理清楚，再慢慢走向下一步，時間會站在你這邊。",
+    40, 60,
   );
-  drawQuote(ctx, tpl, quote, 1330);
+  drawQuote(ctx, tpl, quote, 1372);
   return toBlob(canvas);
 }
 
-/** 手機原生分享（檔案）；不支援時回傳 false，呼叫端改走下載。 */
-export async function shareImageFile(blob: Blob, filename: string): Promise<boolean> {
+export type AstroShareCore = {
+  /** 太陽／月亮／上升／金星 */
+  label: string;
+  /** 我的核心個性 等 */
+  subtitle: string;
+  /** 星座名稱；無法精確判定时傳 null，顯示「待出生時間確認」 */
+  sign: string | null;
+  /** 星象符號 ♈ 等 */
+  symbol?: string;
+  /** 簡短人格特色（≤14 字為佳，程式會測寬換行） */
+  trait?: string;
+};
+
+/**
+ * 四核心「我的星座人格」收藏小卡：沿用三款品牌背景，2×2 排列。
+ * 不放出生年月日／時間／城市／Email／完整報告；無 QR Code。
+ */
+export async function generateAstroShareImage(options: {
+  template: ShareTemplateKey;
+  cores: AstroShareCore[];
+  summary: string;
+  siteUrl: string;
+}): Promise<Blob> {
+  const { canvas, ctx, tpl, W } = await drawBase(options.template, "", options.siteUrl);
+  ctx.textAlign = "center";
+  ctx.fillStyle = tpl.text;
+  fitFont(ctx, "我的星座人格", 760, 66);
+  ctx.fillText("我的星座人格", W / 2, 548);
+
+  const cellW = 380, cellH = 300, gapX = 36, gapY = 30;
+  const gridW = cellW * 2 + gapX;
+  const startX = (W - gridW) / 2;
+  const startY = 612;
+  options.cores.slice(0, 4).forEach((core, i) => {
+    const x = startX + (i % 2) * (cellW + gapX);
+    const y = startY + Math.floor(i / 2) * (cellH + gapY);
+    ctx.fillStyle = tpl.panel;
+    ctx.beginPath(); ctx.roundRect(x, y, cellW, cellH, 16); ctx.fill();
+    ctx.strokeStyle = tpl.panelBorder; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x + 8, y + 8, cellW - 16, cellH - 16, 12); ctx.stroke();
+    const cx = x + cellW / 2;
+    ctx.textAlign = "center";
+    // 星象符號
+    ctx.fillStyle = tpl.sub;
+    ctx.font = `400 54px ${SERIF}`;
+    ctx.fillText(core.symbol || "☾", cx, y + 84);
+    // 太陽 · 我的核心個性
+    ctx.fillStyle = tpl.sub;
+    const labelLine = `${core.label} · ${core.subtitle}`;
+    fitFont(ctx, labelLine, cellW - 56, 30, 400, 24);
+    ctx.fillText(labelLine, cx, y + 138);
+    // 星座名（無法精確判定时誠實標示）
+    ctx.fillStyle = tpl.text;
+    const signLine = core.sign ?? "待出生時間確認";
+    fitFont(ctx, signLine, cellW - 56, core.sign ? 52 : 36, 600, 28);
+    ctx.fillText(signLine, cx, y + 206);
+    // 簡短特色（測寬換行，最多兩行）
+    if (core.trait) {
+      ctx.fillStyle = tpl.text;
+      ctx.font = `400 30px ${SERIF}`;
+      const lines = wrapText(ctx, core.trait, cellW - 72, 2);
+      lines.forEach((line, li) => ctx.fillText(line, cx, y + 256 + li * 40 - (lines.length - 1) * 20));
+    }
+  });
+
+  const quote = extractShareQuote(
+    options.summary,
+    "外表有自己的步調，心裡也有柔軟的角落。這就是我，慢慢成為喜歡的樣子。",
+    36, 64,
+  );
+  drawQuote(ctx, tpl, quote, 1452);
+  return toBlob(canvas);
+}
+
+export type ShareFileResult = "shared" | "cancelled" | "unsupported";
+
+/** 裝置是否支援圖片檔案原生分享（iPhone Safari 15+ 等）。 */
+export function canShareImageFiles(): boolean {
   if (typeof navigator === "undefined" || !("share" in navigator)) return false;
-  const file = new File([blob], filename, { type: blob.type || "image/png" });
   const nav = navigator as Navigator & { canShare?: (data: { files: File[] }) => boolean };
-  if (nav.canShare && !nav.canShare({ files: [file] })) return false;
+  if (!nav.canShare) return false;
   try {
-    await navigator.share({ files: [file], title: "宇宙偷偷話" });
-    return true;
-  } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") return true;
+    const probe = new File([new Blob(["x"], { type: "image/png" })], "probe.png", { type: "image/png" });
+    return nav.canShare({ files: [probe] });
+  } catch {
     return false;
   }
+}
+
+/**
+ * 手機原生分享（檔案）：開啟系統分享選單，可存到照片／傳 IG／Threads。
+ * 使用者取消回 "cancelled"（不視為錯誤）；不支援回 "unsupported"，呼叫端改長按儲存或下載。
+ * 注意：分享完成不代表已存入相簿，不可宣稱已儲存。
+ */
+export async function shareImageFile(blob: Blob, filename: string): Promise<ShareFileResult> {
+  if (typeof navigator === "undefined" || !("share" in navigator)) return "unsupported";
+  const file = new File([blob], filename, { type: blob.type || "image/png" });
+  const nav = navigator as Navigator & { canShare?: (data: { files: File[] }) => boolean };
+  if (nav.canShare && !nav.canShare({ files: [file] })) return "unsupported";
+  try {
+    await navigator.share({ files: [file], title: "宇宙偷偷話" });
+    return "shared";
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") return "cancelled";
+    return "unsupported";
+  }
+}
+
+/** 下載原圖（備用）。iPhone Safari 會走檔案下載，故僅作備用。 */
+export function downloadImageBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
 }

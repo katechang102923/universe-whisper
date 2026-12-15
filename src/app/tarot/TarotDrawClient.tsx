@@ -1,12 +1,12 @@
 "use client";
 
 import NextImage from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ShareStoryModal, type ShareTemplateKey } from "@/components/ShareStoryCard";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { ShareTemplateKey } from "@/components/ShareStoryCard";
+import { ShareImageModal } from "@/components/ShareImageModal";
 import {
   generateShareStoryImage,
   generateThreeCardShareStoryImage,
-  shareImageFile,
 } from "@/lib/shareStory";
 import type { TarotCardFaceData } from "@/components/TarotCardFace";
 import { TarotShuffleAnimation } from "./TarotShuffleAnimation";
@@ -495,31 +495,260 @@ function parseThreeCardSections(text: string): ThreeCardParsedSections {
   return result;
 }
 
-// 單張牌完整版：不顯示「本次問題焦點」（category 已由分類按鈕表示）
-const SINGLE_CARD_HIDDEN_TITLES = new Set(["本次問題焦點"]);
+// ── 完整解讀顯示（P5 精簡）──────────────────────────────────────────────────
+// 原則：付費內容連續閱讀、不反覆展開收合；順序固定為綜合解讀 → 個別牌解讀 →
+// 針對問題的分析 → 接下來的行動建議 → 心靈收束，收藏與分享沿用下方既有入口，
+// 不在每段重複放按鈕。所有原解讀文字都保留，只移除重複的牌名／正逆位標頭、
+// 完全相同的重複段落與裝飾分隔線。顯示標題用「傾向」措辭，不宣稱確定第三者
+// 想法或預知未來；AI 生成內文本身不改。此處解析僅供顯示，不影響分享圖／LINE
+// 共用的 parseThreeCardSections、parseCardSubsections 等邏輯。
 
-function ReadingSectionList({ text, limit }: { text: string; limit?: number }) {
-  const sections = parseReadingSectionsForDisplay(text)
-    .filter((s) => !SINGLE_CARD_HIDDEN_TITLES.has(s.title));
-  const visibleSections = typeof limit === "number" ? sections.slice(0, limit) : sections;
+function normalizeForReadingDedup(text: string): string {
+  return text.replace(/[\s，。、！？：；「」『』（）()…—\-~～·]/g, "");
+}
+
+/** 回傳 keep(body)：完全相同的長段落只保留第一次出現（短句不去重，避免誤刪）。 */
+function createReadingDedup() {
+  const seen = new Set<string>();
+  return (body: string): boolean => {
+    const key = normalizeForReadingDedup(body);
+    if (key.length < 8) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  };
+}
+
+/** 移除與上方牌面重複的標頭行（牌名（正位／逆位）｜關鍵字：…、單獨關鍵字行）。 */
+function stripDuplicateCardHeaderLines(body: string): string {
+  return body
+    .split("\n")
+    .filter((line) => {
+      const t = line.trim();
+      if (/^[^\s（(]+（(?:正位|逆位)）(?:\s*[｜|]\s*關鍵字[：:].*)?$/.test(t)) return false;
+      if (/^關鍵字[：:]/.test(t)) return false;
+      return true;
+    })
+    .join("\n")
+    .trim();
+}
+
+type LabeledParagraph = { label?: string; body: string };
+
+/**
+ * 依小標籤切段（標籤可獨立一行或同行接內文），標籤前的文字保留為無標籤段落；
+ * 只去掉與其他段落完全相同、或被其他段落完整包含的摘要段落，不截斷任何文字。
+ */
+function splitLabeledParagraphs(
+  body: string,
+  labels: Record<string, string>,
+): LabeledParagraph[] {
+  if (!body.trim()) return [];
+  let text = body;
+  for (const label of Object.keys(labels)) {
+    text = text.replace(new RegExp(`([。！？])\\s*(${label}[：:])`, "g"), "$1\n$2");
+  }
+  const chunks: LabeledParagraph[] = [];
+  let current: LabeledParagraph = { body: "" };
+  const push = () => {
+    const b = current.body.trim();
+    if (b) chunks.push({ label: current.label, body: b });
+  };
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const bare = stripLeadingSymbols(line);
+    const matched = Object.keys(labels).find(
+      (label) => bare === label || bare.startsWith(`${label}：`) || bare.startsWith(`${label}:`),
+    );
+    if (matched) {
+      push();
+      current = {
+        label: labels[matched],
+        body: bare.slice(matched.length).replace(/^[：:]\s*/, ""),
+      };
+      continue;
+    }
+    current.body = [current.body, line].filter(Boolean).join("\n");
+  }
+  push();
+
+  const labeledText = normalizeForReadingDedup(
+    chunks.filter((c) => c.label).map((c) => c.body).join(""),
+  );
+  const keep = createReadingDedup();
+  return chunks.filter((chunk) => {
+    if (!keep(chunk.body)) return false;
+    if (!chunk.label) {
+      const key = normalizeForReadingDedup(chunk.body.replace(/^摘要[：:]/, ""));
+      if (key.length >= 12 && labeledText.includes(key)) return false;
+    }
+    return true;
+  });
+}
+
+function ReadingGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-[#a9834a]/35 pt-6 first:border-t-0 first:pt-0">
+      <h4 className="flex items-center gap-2.5 text-lg font-semibold leading-[1.7] text-[#33241a]">
+        <span className="h-4 w-1 shrink-0 rounded-[6px] bg-[#c9a86a]" />
+        {title}
+      </h4>
+      <div className="mt-4 space-y-5">{children}</div>
+    </section>
+  );
+}
+
+function ReadingParagraphs({ body, lead = false }: { body: string; lead?: boolean }) {
+  const paragraphs = body.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  return (
+    <div className="space-y-3">
+      {paragraphs.map((paragraph, i) => (
+        <p
+          key={i}
+          className={
+            lead && i === 0
+              ? "text-xl font-semibold leading-[1.75] text-[#33241a]"
+              : "letter-body"
+          }
+        >
+          {paragraph}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function ReadingLabeledBlock({
+  label,
+  body,
+  lead = false,
+}: {
+  label?: string;
+  body: string;
+  lead?: boolean;
+}) {
+  return (
+    <div>
+      {label ? (
+        <p className="mb-1.5 text-base font-semibold leading-[1.7] tracking-wide text-[#7a5c2c]">
+          {label}
+        </p>
+      ) : null}
+      <ReadingParagraphs body={body} lead={lead} />
+    </div>
+  );
+}
+
+type ReadingDisplayItem = { label?: string; body: string; lead?: boolean };
+
+/**
+ * 單張牌完整解讀：依固定順序重排既有段落，連續呈現、不收合。
+ * 未知段落不丟棄，保留原標題放進「針對問題的分析」。
+ */
+function ReadingSectionList({ text }: { text: string }) {
+  const sections = parseReadingSectionsForDisplay(text);
+  const baseTitle = (title: string) => title.split(/[：:]/)[0].trim();
+  const byTitle = (titles: string[]) =>
+    titles.flatMap((title) => sections.filter((s) => baseTitle(s.title) === title));
+
+  const focus = byTitle(["本次問題焦點"]);
+  const summary = byTitle(["一句話結論"]);
+  const card = byTitle(["這張牌正在說什麼", "這組牌正在說什麼", "你現在的狀態"]);
+  const question = byTitle(["針對你的問題", "宇宙偷偷話"]);
+  const action = byTitle(["今天可以怎麼做", "接下來可以怎麼做", "7日能量提示", "3～7 天行動建議"]);
+  const closing = byTitle(["給你的溫柔提醒", "一句專屬祝福"]);
+  const safety = byTitle(["健康提醒", "投資聲明"]);
+  const known = new Set(
+    [...focus, ...summary, ...card, ...question, ...action, ...closing, ...safety].map((s) =>
+      baseTitle(s.title),
+    ),
+  );
+  const other = sections.filter((s) => !known.has(baseTitle(s.title)));
+
+  // 依顯示順序去重：完全相同的段落只出現一次；解析器補的空段落 filler 不顯示。
+  const keep = createReadingDedup();
+  const toItems = (
+    list: ReadingSection[],
+    labelFor: (s: ReadingSection) => string | undefined,
+    leadFirst = false,
+  ): ReadingDisplayItem[] =>
+    list
+      .map((s, i) => ({
+        label: labelFor(s),
+        body: stripDuplicateCardHeaderLines(s.body),
+        lead: leadFirst && i === 0,
+      }))
+      .filter((item) => item.body && item.body !== READING_FALLBACK_TEXT && keep(item.body));
+
+  const summaryItems = toItems(summary, () => undefined, true);
+  const cardItems = toItems(card, (s) =>
+    baseTitle(s.title) === "你現在的狀態" ? "你現在的狀態" : undefined,
+  );
+  const questionItems = [
+    ...toItems(question, () => undefined),
+    ...toItems(other, (s) => s.title),
+  ];
+  const actionItems = toItems(action, (s) =>
+    action.length > 1 ? baseTitle(s.title) : undefined,
+  );
+  const closingItems = toItems(closing, (s) =>
+    baseTitle(s.title) === "一句專屬祝福" ? "一句專屬祝福" : undefined,
+  );
+  const safetyItems = toItems(safety, (s) =>
+    safety.length > 1 ? baseTitle(s.title) : undefined,
+  );
+  const focusBody = focus
+    .map((s) => s.body.trim())
+    .filter((b) => b && b !== READING_FALLBACK_TEXT)
+    .join("\n");
+
+  const hasAny =
+    Boolean(focusBody) ||
+    summaryItems.length + cardItems.length + questionItems.length +
+      actionItems.length + closingItems.length + safetyItems.length >
+      0;
+  if (!hasAny) {
+    return <ReadingParagraphs body={text.trim() || READING_FALLBACK_TEXT} />;
+  }
+
+  const renderItems = (items: ReadingDisplayItem[]) =>
+    items.map((item, i) => <ReadingLabeledBlock key={i} {...item} />);
 
   return (
-    <div className="space-y-5">
-      {visibleSections.map((section, index) => (
-        <article key={`${section.title}-${index}`} className="reading-fade-in"
-          style={{ animationDelay: `${index * 0.55}s` }}
-        >
-          {section.title ? (
-            <h4 className="flex items-center gap-2.5 text-lg font-semibold text-[#33241a]">
-              <span className="h-4 w-1 rounded-[6px] bg-[#c9a86a]" />
-              {section.title}
-            </h4>
+    <div className="space-y-8">
+      {focusBody || summaryItems.length ? (
+        <ReadingGroup title="綜合解讀">
+          {focusBody ? (
+            <p className="whitespace-pre-line text-base leading-[1.8] text-[#6b543c]">
+              本次問題焦點：{focusBody}
+            </p>
           ) : null}
-          <p className="letter-body mt-3 whitespace-pre-line">
-            {section.body}
-          </p>
-        </article>
-      ))}
+          {renderItems(summaryItems)}
+        </ReadingGroup>
+      ) : null}
+
+      {cardItems.length ? (
+        <ReadingGroup title="這張牌的解讀">{renderItems(cardItems)}</ReadingGroup>
+      ) : null}
+
+      {questionItems.length ? (
+        <ReadingGroup title="針對問題的分析">{renderItems(questionItems)}</ReadingGroup>
+      ) : null}
+
+      {actionItems.length ? (
+        <ReadingGroup title="接下來的行動建議">{renderItems(actionItems)}</ReadingGroup>
+      ) : null}
+
+      {closingItems.length ? (
+        <ReadingGroup title="心靈收束">{renderItems(closingItems)}</ReadingGroup>
+      ) : null}
+
+      {safetyItems.length ? (
+        <ReadingGroup title={safety.length === 1 ? baseTitle(safety[0].title) : "提醒"}>
+          {renderItems(safetyItems)}
+        </ReadingGroup>
+      ) : null}
     </div>
   );
 }
@@ -721,7 +950,165 @@ function groupActionSteps(text: string): Array<{ dayLabel?: string; actionLabel?
   });
 }
 
-// ── 三張牌完整解讀顯示元件 ───────────────────────────────────────────────────
+// ── 三張牌完整解讀顯示（P5 精簡）────────────────────────────────────────────
+// 顯示專用解析：與共用 parseThreeCardSections 不同，這裡保留標題同行內文、
+// 第一個標題前的文字與重複出現的段落（附加而非覆寫），確保已購買內容不遺失；
+// 分享圖／LINE 仍用原解析，不受影響。
+
+type ThreeCardDisplaySections = {
+  preamble: string;
+  category: string;
+  questionFocus: string;
+  overallSummary: string;
+  cards: Array<{ subtitle: string; body: string }>;
+  combined: string;
+  actionSteps: string;
+  reminder: string;
+  blessing: string;
+  safetyNote: string;
+  safetyTitle: string;
+  extra: Array<{ title: string; body: string }>;
+};
+
+function parseThreeCardSectionsForDisplay(text: string): ThreeCardDisplaySections {
+  const result: ThreeCardDisplaySections = {
+    preamble: "",
+    category: "",
+    questionFocus: "",
+    overallSummary: "",
+    cards: [
+      { subtitle: "", body: "" },
+      { subtitle: "", body: "" },
+      { subtitle: "", body: "" },
+    ],
+    combined: "",
+    actionSteps: "",
+    reminder: "",
+    blessing: "",
+    safetyNote: "",
+    safetyTitle: "健康提醒",
+    extra: [],
+  };
+  if (!text.trim()) return result;
+
+  type Field =
+    | "preamble" | "category" | "questionFocus" | "overallSummary"
+    | "combined" | "actionSteps" | "reminder" | "blessing" | "safetyNote";
+  type Target =
+    | { kind: "field"; field: Field }
+    | { kind: "card"; index: number }
+    | { kind: "extra"; title: string };
+
+  // 標籤 → 欄位（長標籤在前，避免被短標籤先匹配）
+  const fieldLabels: Array<[string, Field]> = [
+    ["本次問題焦點", "category"],
+    ["宇宙偷偷話", "questionFocus"],
+    ["牌陣總結", "overallSummary"],
+    ["一句話結論", "overallSummary"],
+    ["三張牌整合訊息", "combined"],
+    ["三張牌整合", "combined"],
+    ["3～7 天行動建議", "actionSteps"],
+    ["3～7天行動建議", "actionSteps"],
+    ["3~7 天行動建議", "actionSteps"],
+    ["3~7天行動建議", "actionSteps"],
+    ["行動建議", "actionSteps"],
+    ["今天可以怎麼做", "actionSteps"],
+    ["接下來可以怎麼做", "actionSteps"],
+    ["給你的溫柔提醒", "reminder"],
+    ["溫柔提醒", "reminder"],
+    ["一句專屬祝福", "blessing"],
+    ["專屬祝福", "blessing"],
+    ["一句祝福", "blessing"],
+    ["健康提醒", "safetyNote"],
+    ["投資聲明", "safetyNote"],
+  ];
+  // 未歸類的已知段落：保留原標題顯示，不丟棄
+  const extraLabels = [
+    "針對你的問題",
+    "這組牌正在說什麼",
+    "這張牌正在說什麼",
+    "你現在的狀態",
+    "7日能量提示",
+    "牌陣解讀",
+  ];
+
+  let current: Target = { kind: "field", field: "preamble" };
+  const lines: string[] = [];
+
+  const append = (existing: string, body: string) =>
+    existing ? `${existing}\n\n${body}` : body;
+
+  const flush = () => {
+    const body = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    lines.length = 0;
+    if (!body) return;
+    if (current.kind === "field") {
+      result[current.field] = append(result[current.field], body);
+    } else if (current.kind === "card") {
+      result.cards[current.index].body = append(result.cards[current.index].body, body);
+    } else {
+      result.extra.push({ title: current.title, body });
+    }
+  };
+
+  const cleaned = normalizePlainText(text.replace(/\*\*/g, ""));
+  for (const rawLine of cleaned.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) {
+      if (lines.length) lines.push("");
+      continue;
+    }
+    if (/^[━─\-_=]{3,}$/.test(line)) continue; // 裝飾分隔線
+    const bare = stripLeadingSymbols(line);
+
+    const cardMatch = bare.match(/^第([1一2二3三])張牌(?:[：:]\s*(.*))?$/);
+    if (cardMatch) {
+      flush();
+      const index = "1一2二3三".indexOf(cardMatch[1]) >> 1;
+      current = { kind: "card", index };
+      const rest = (cardMatch[2] ?? "").trim();
+      if (rest && rest.length <= 24 && !result.cards[index].subtitle) {
+        result.cards[index].subtitle = rest;
+      } else if (rest) {
+        lines.push(rest);
+      }
+      continue;
+    }
+
+    const fieldHit = fieldLabels.find(
+      ([label]) =>
+        bare === label ||
+        bare.startsWith(`${label}：`) ||
+        bare.startsWith(`${label}:`) ||
+        bare.startsWith(`${label} `),
+    );
+    if (fieldHit) {
+      flush();
+      const [label, field] = fieldHit;
+      current = { kind: "field", field };
+      if (field === "safetyNote") result.safetyTitle = label;
+      const rest = bare.slice(label.length).replace(/^[：:\s]+/, "").trim();
+      if (rest) lines.push(rest);
+      continue;
+    }
+
+    const extraHit = extraLabels.find(
+      (label) =>
+        bare === label || bare.startsWith(`${label}：`) || bare.startsWith(`${label}:`),
+    );
+    if (extraHit) {
+      flush();
+      current = { kind: "extra", title: extraHit };
+      const rest = bare.slice(extraHit.length).replace(/^[：:]\s*/, "").trim();
+      if (rest) lines.push(rest);
+      continue;
+    }
+
+    lines.push(line);
+  }
+  flush();
+  return result;
+}
 
 function ThreeCardReadingDisplay({
   text,
@@ -730,245 +1117,160 @@ function ThreeCardReadingDisplay({
   text: string;
   cards: TarotCardFaceData[];
 }) {
-  const s = parseThreeCardSections(text);
-  const [openCards, setOpenCards] = useState<Record<number, boolean>>({});
-  const overall = s.overallSummary ? parseOverallSummary(s.overallSummary) : null;
-  const oneLineConclusion =
-    overall?.verdict?.trim() ||
-    extractStoryVerdictFromOverallSummary(s.overallSummary).trim() ||
-    clientFirstSentence(s.overallSummary, 90);
+  const s = parseThreeCardSectionsForDisplay(text);
 
-  const cardSections = [
-    { data: s.card1, card: spreadCards[0], idx: 0 },
-    { data: s.card2, card: spreadCards[1], idx: 1 },
-    { data: s.card3, card: spreadCards[2], idx: 2 },
-  ];
+  // 非逐張段落共用一個去重範圍（依顯示順序）；每張牌各自去重，
+  // 避免不同牌出現相同句子時被誤刪。
+  const keep = createReadingDedup();
+  const dedupChunks = (chunks: LabeledParagraph[]) =>
+    chunks.filter((chunk) => keep(chunk.body));
 
-  const baseCard = "reading-fade-in letter-rule pt-5";
-  const baseTitle = "mb-3 text-base font-semibold tracking-[0.12em] text-[#7a5c2c]";
-  const baseBody  = "letter-body whitespace-pre-line";
+  const overallChunks = dedupChunks(
+    splitLabeledParagraphs(s.overallSummary, {
+      整體答案: "整體傾向",
+      核心判斷: "整體傾向",
+      為什麼會這樣: "為什麼會這樣",
+      接下來的方向: "接下來的方向",
+    }),
+  );
+  const preambleBody = s.preamble && keep(s.preamble) ? s.preamble : "";
+
+  const cardItems = s.cards
+    .map((data, idx) => ({
+      data,
+      card: spreadCards[idx],
+      idx,
+      chunks: splitLabeledParagraphs(stripDuplicateCardHeaderLines(data.body), {
+        牌面重點: "牌面重點",
+        對你的問題代表: "對你的問題代表",
+        這張牌提醒你: "這張牌提醒你",
+      }),
+    }))
+    .filter((item) => item.chunks.length > 0);
+
+  const questionItems: ReadingDisplayItem[] = [
+    ...(s.questionFocus ? [{ body: s.questionFocus }] : []),
+    ...(s.combined ? [{ label: "三張牌放在一起看", body: s.combined }] : []),
+    ...s.extra.map((item) => ({ label: item.title || undefined, body: item.body })),
+  ].filter((item) => item.body.trim() && keep(item.body));
+
+  const actionSteps = groupActionSteps(s.actionSteps).filter((step) => keep(step.content));
+
+  const closingItems: ReadingDisplayItem[] = [
+    ...(s.reminder ? [{ body: s.reminder }] : []),
+    ...(s.blessing ? [{ label: "一句專屬祝福", body: s.blessing }] : []),
+  ].filter((item) => keep(item.body));
+
+  const safetyBody = s.safetyNote && keep(s.safetyNote) ? s.safetyNote : "";
+
+  const hasAny =
+    Boolean(s.category || preambleBody || overallChunks.length || safetyBody) ||
+    cardItems.length + questionItems.length + actionSteps.length + closingItems.length > 0;
+  if (!hasAny) {
+    return <ReadingParagraphs body={text.trim() || READING_FALLBACK_TEXT} />;
+  }
 
   return (
-    <div className="space-y-4">
-      {s.overallSummary && overall ? (
-        <article className="reading-fade-in"
-          style={{ animationDelay: "0.1s" }}
-        >
-          <p className="mb-3 text-base tracking-[0.12em] text-[#7a5c2c]">一句話結論</p>
-          {oneLineConclusion ? (
-            <p className="text-xl font-semibold leading-[1.7] text-[#33241a]">{oneLineConclusion}</p>
+    <div className="space-y-8">
+      {/* ── 綜合解讀 ── */}
+      {s.category || preambleBody || overallChunks.length ? (
+        <ReadingGroup title="綜合解讀">
+          {s.category ? (
+            <p className="whitespace-pre-line text-base leading-[1.8] text-[#6b543c]">
+              本次問題焦點：{s.category}
+            </p>
           ) : null}
-
-          <div className="mt-4 border-t border-[#a9834a]/35 pt-4">
-            <p className="mb-2 text-base tracking-[0.12em] text-[#7a5c2c]">整體答案</p>
-            {overall.verdict && overall.reason ? (
-              <div className="space-y-4">
-                {overall.verdict && overall.verdict !== oneLineConclusion ? (
-                  <div>
-                    <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">核心判斷</p>
-                    <p className="letter-body">{overall.verdict}</p>
-                  </div>
-                ) : null}
-                <div>
-                  <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">為什麼會這樣</p>
-                  <p className="letter-body">{overall.reason}</p>
-                </div>
-                {overall.direction && (
-                  <div className="border-t border-[#a9834a]/35 pt-3">
-                    <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">接下來的方向</p>
-                    <p className="letter-body">{overall.direction}</p>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <p className="letter-body whitespace-pre-line">{overall.raw}</p>
-            )}
-          </div>
-        </article>
+          {preambleBody ? <ReadingParagraphs body={preambleBody} /> : null}
+          {overallChunks.map((chunk, i) => (
+            <ReadingLabeledBlock
+              key={i}
+              label={chunk.label}
+              body={chunk.body}
+              lead={i === 0 && chunk.label === "整體傾向"}
+            />
+          ))}
+        </ReadingGroup>
       ) : null}
 
-      <p className="px-1 text-base leading-7 text-[#6b543c]">
-        點開每張牌，可以查看牌面重點、問題代表與提醒。
-      </p>
-
-      {/* ── 逐張牌解讀：每張分三小段（牌陣總結已移到行動建議之後）── */}
-      {cardSections.map(({ data, card, idx }) => {
-        if (!data.body) return null;
-        const sub = parseCardSubsections(data.body);
-        const hasSubs = !!(sub.core || sub.question || sub.reminder);
-        const isOpen = openCards[idx] === true;
-
-        return (
-          <article
-            key={idx}
-            className={`${baseCard} overflow-hidden !p-0`}
-            style={{ animationDelay: `${(idx + 1) * 0.2}s` }}
-          >
-            <button
-              type="button"
-              onClick={() => setOpenCards((current) => ({ ...current, [idx]: !current[idx] }))}
-              className="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-white/[0.035] sm:px-5"
-              aria-expanded={isOpen}
-            >
-              <span className="shrink-0 rounded-[6px] border border-[#d8bd70]/35 bg-midnight/60 px-2.5 py-0.5 text-base font-medium tracking-wide text-[#d8bd70]">
-                第 {idx + 1} 張
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-base font-semibold text-moon">
-                  {card?.name ?? data.subtitle ?? `第 ${idx + 1} 張牌`}
-                </span>
-                {(data.subtitle || card?.position || card?.orientationLabel) && (
-                  <span className="mt-1 block truncate text-base text-[#6b543c]">
-                    {[data.subtitle || card?.position, card?.orientationLabel].filter(Boolean).join(" · ")}
+      {/* ── 三張牌個別解讀：連續呈現，不展開收合 ── */}
+      {cardItems.length ? (
+        <ReadingGroup title="三張牌個別解讀">
+          {cardItems.map(({ data, card, idx, chunks }) => {
+            const positionLabel = data.subtitle || card?.position;
+            return (
+              <article
+                key={idx}
+                className="border-t border-[#a9834a]/35 pt-5 first:border-t-0 first:pt-0"
+              >
+                <h5 className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-lg font-semibold leading-[1.7] text-[#33241a]">
+                  <span className="rounded-[6px] border border-[#a9834a]/60 px-2.5 py-0.5 text-base font-medium tracking-wide text-[#7a5c2c]">
+                    第 {idx + 1} 張
                   </span>
-                )}
-              </span>
-              <span className="max-w-[5.5rem] shrink-0 text-right text-base font-medium leading-6 tracking-wide text-[#7a5c2c] sm:max-w-none sm:text-base">
-                點開查看完整解析
-              </span>
-              <span className={`shrink-0 text-lg leading-none text-[#7a5c2c] transition-transform ${isOpen ? "rotate-180" : ""}`}>
-                ▾
-              </span>
-            </button>
-            <div className={isOpen ? "border-t border-[#a9834a]/35 px-4 py-4 sm:px-5" : "hidden"}>
-            {/* 卡片 header：第N張 + 位置 + 牌名 */}
-            <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-[#a9834a]/35 pb-3">
-              <span className="rounded-[6px] border border-[#d8bd70]/35 bg-midnight/60 px-2.5 py-0.5 text-base font-medium tracking-wide text-[#d8bd70]">
-                第 {idx + 1} 張
-              </span>
-              {(data.subtitle || card?.position) && (
-                <span className="text-base text-[#6b543c]">{data.subtitle || card?.position}</span>
-              )}
-              {card?.name && (
-                <span className="ml-auto text-base font-semibold text-moon">
-                  {card.name}
-                  <span
-                    className={`ml-1.5 rounded-[6px] border px-2 py-0.5 text-base font-normal ${
-                      card.orientation === "upright"
-                        ? "border-[#8a6d3c]/60 text-[#5c4423]"
-                        : "border-[#8a6d3c]/60 text-[#5c4423]"
-                    }`}
-                  >
-                    {card.orientationLabel}
-                  </span>
-                </span>
-              )}
-            </div>
+                  {card?.name ? <span>{card.name}</span> : null}
+                  {card?.orientationLabel ? (
+                    <span className="text-base font-medium text-[#7a5c2c]">
+                      {card.orientationLabel}
+                    </span>
+                  ) : null}
+                  {positionLabel && positionLabel !== card?.name ? (
+                    <span className="text-base font-normal text-[#6b543c]">
+                      {positionLabel}
+                    </span>
+                  ) : null}
+                </h5>
+                <div className="mt-3 space-y-4">
+                  {chunks.map((chunk, i) => (
+                    <ReadingLabeledBlock key={i} label={chunk.label} body={chunk.body} />
+                  ))}
+                </div>
+              </article>
+            );
+          })}
+        </ReadingGroup>
+      ) : null}
 
-            {hasSubs ? (
-              /* 三小段格式 */
-              <div className="space-y-4">
-                {sub.core && (
-                  <div>
-                    <p className="mb-1.5 text-base font-semibold tracking-wide text-[#7a5c2c]">牌面重點</p>
-                    <p className="letter-body">{sub.core}</p>
-                  </div>
-                )}
-                {sub.question && (
-                  <div>
-                    <p className="mb-1.5 text-base font-semibold tracking-wide text-[#7a5c2c]">對你的問題代表</p>
-                    <p className="letter-body">{sub.question}</p>
-                  </div>
-                )}
-                {sub.reminder && (
-                  <div className="rounded-[6px] border border-[#a9834a]/45 p-3">
-                    <p className="mb-1.5 text-base font-semibold tracking-wide text-[#7a5c2c]">這張牌提醒你</p>
-                    <p className="text-base leading-[1.85] text-[#3d2c1e]">{sub.reminder}</p>
-                  </div>
-                )}
-              </div>
-            ) : (
-              /* fallback：純文字 */
-              <p className="whitespace-pre-line text-base leading-[1.85] text-moon/80">{sub.rawContent || data.body}</p>
-            )}
-            </div>
-          </article>
-        );
-      })}
+      {/* ── 針對問題的分析 ── */}
+      {questionItems.length ? (
+        <ReadingGroup title="針對問題的分析">
+          {questionItems.map((item, i) => (
+            <ReadingLabeledBlock key={i} {...item} />
+          ))}
+        </ReadingGroup>
+      ) : null}
 
-      {/* 「三張牌整合訊息」已移除 — 內容已整合入牌陣總結 */}
-
-      {/* 3～7 天行動建議：Day 1～2｜動詞 + 說明 */}
-      {s.actionSteps ? (
-        <article className={baseCard} style={{ animationDelay: "0.9s" }}>
-          <p className={baseTitle}>3～7 天行動建議</p>
-          <ul className="mt-3 space-y-4">
-            {groupActionSteps(s.actionSteps).map((step, i) => (
-              <li key={i} className="border-l-2 border-[#d8bd70]/30 pl-3">
-                {(step.dayLabel || step.actionLabel) && (
-                  <p className="mb-1 text-base font-semibold text-[#7a5c2c]">
-                    {step.dayLabel}{step.actionLabel ? `｜${step.actionLabel}` : ""}
+      {/* ── 接下來的行動建議 ── */}
+      {actionSteps.length ? (
+        <ReadingGroup title="接下來的行動建議">
+          <ul className="space-y-4">
+            {actionSteps.map((step, i) => (
+              <li key={i} className="border-l-2 border-[#c9a86a]/60 pl-4">
+                {step.dayLabel || step.actionLabel ? (
+                  <p className="mb-1 text-base font-semibold leading-[1.7] text-[#7a5c2c]">
+                    {step.dayLabel}
+                    {step.actionLabel ? `｜${step.actionLabel}` : ""}
                   </p>
-                )}
-                <p className="text-base leading-[1.85] text-moon/80">{step.content}</p>
+                ) : null}
+                <ReadingParagraphs body={step.content} />
               </li>
             ))}
           </ul>
-        </article>
+        </ReadingGroup>
       ) : null}
 
-      {/* 牌陣總結：移到行動建議之後，閱讀完三張牌再看整體答案更自然 */}
-      {false && s.overallSummary ? (() => {
-        const parsed = parseOverallSummary(s.overallSummary);
-        return (
-          <article
-            className="reading-fade-in rounded-[8px] border border-[#d8bd70]/30 bg-transparent p-5"
-            style={{ animationDelay: "1.1s" }}
-          >
-            <p className="mb-3 text-base tracking-[0.12em] text-[#7a5c2c]">牌陣總結</p>
-            {parsed.verdict && parsed.reason ? (
-              <div className="space-y-4">
-                <div>
-                  <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">整體答案</p>
-                  <p className="text-xl font-semibold leading-[1.7] text-[#33241a]">{parsed.verdict}</p>
-                </div>
-                <div className="border-t border-[#a9834a]/35 pt-3">
-                  <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">為什麼會這樣</p>
-                  <p className="letter-body">{parsed.reason}</p>
-                </div>
-                {parsed.direction && (
-                  <div className="border-t border-[#a9834a]/35 pt-3">
-                    <p className="mb-1 text-base font-semibold tracking-wide text-[#7a5c2c]">接下來的方向</p>
-                    <p className="letter-body">{parsed.direction}</p>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <p className="text-lg font-medium leading-[1.85] text-moon">{parsed.raw}</p>
-            )}
-          </article>
-        );
-      })() : null}
-
-      {/* 心靈收束 / 宇宙給你的最後一句話 — 合併溫柔提醒 + 專屬祝福 */}
-      {(s.reminder || s.blessing) ? (
-        <article
-          className="reading-fade-in rounded-[8px] border border-lavender/25 bg-transparent p-5"
-          style={{ animationDelay: "1.3s" }}
-        >
-          <p className="mb-3 text-base tracking-[0.12em] text-[#7a5c2c]">心靈收束</p>
-          {s.reminder ? (
-            <p className="letter-body">{s.reminder}</p>
-          ) : null}
-          {s.blessing ? (
-            <p className={`text-base italic leading-8 text-moon/80 text-center ${s.reminder ? "mt-4 border-t border-[#a9834a]/35 pt-4" : ""}`}>
-              {s.blessing}
-            </p>
-          ) : null}
-        </article>
+      {/* ── 心靈收束 ── */}
+      {closingItems.length ? (
+        <ReadingGroup title="心靈收束">
+          {closingItems.map((item, i) => (
+            <ReadingLabeledBlock key={i} {...item} />
+          ))}
+        </ReadingGroup>
       ) : null}
 
-      {/* 健康提醒 */}
-      {s.safetyNote ? (
-        <article
-          className="reading-fade-in rounded-[8px] border border-[#c9a86a]/30 bg-[#c9a86a]/6 p-4"
-          style={{ animationDelay: "1.5s" }}
-        >
-          <p className="text-base tracking-wide text-[#7a5c2c] mb-2">健康提醒</p>
-          <p className="text-base leading-7 text-moon/80">{s.safetyNote}</p>
-        </article>
+      {safetyBody ? (
+        <ReadingGroup title={s.safetyTitle}>
+          <ReadingParagraphs body={safetyBody} />
+        </ReadingGroup>
       ) : null}
-
     </div>
   );
 }
@@ -1495,11 +1797,6 @@ export function TarotDrawClient({
   const [lineClaimError, setLineClaimError] = useState("");
   // Misc state
   const [drawsRemaining, setDrawsRemaining] = useState<number | null>(null);
-  const [storyDownloadStatus, setStoryDownloadStatus] = useState<
-    "idle" | "working" | "done" | "error"
-  >("idle");
-  const [storyError, setStoryError] = useState("");
-  const [shareTemplate, setShareTemplate] = useState<ShareTemplateKey>("starry-night");
   // 分享圖彈窗（單張／三張共用；結果頁不直接放大預覽）
   const [shareModalOpen, setShareModalOpen] = useState(false);
   // 最近一次付費結果（從 localStorage 載入；付費完成後存入）
@@ -1827,8 +2124,6 @@ export function TarotDrawClient({
     setLineClaimStatus("idle");
     setLineClaimCode("");
     setLineClaimError("");
-    setStoryDownloadStatus("idle");
-    setStoryError("");
   }
 
   // ??? API helpers ??????????????????????????????????????????????????????????
@@ -2765,10 +3060,10 @@ export function TarotDrawClient({
     return q.length >= 4 ? raw.split(q).join("") : raw;
   })();
 
-  async function generateShareBlob(): Promise<Blob> {
+  async function generateShareBlob(template: ShareTemplateKey): Promise<Blob> {
     if (isSingleResult && storyCard) {
       return generateShareStoryImage({
-        template: shareTemplate,
+        template,
         card: {
           nameZh: storyCard.nameZh ?? storyCard.name,
           orientationLabel: storyCard.orientationLabel,
@@ -2781,7 +3076,7 @@ export function TarotDrawClient({
       });
     }
     return generateThreeCardShareStoryImage({
-      template: shareTemplate,
+      template,
       cards: cards.map((c) => ({
         nameZh: c.nameZh ?? c.name,
         orientationLabel: c.orientationLabel,
@@ -2794,18 +3089,7 @@ export function TarotDrawClient({
     });
   }
 
-  function saveShareBlob(blob: Blob) {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = isSingleResult
-      ? "universe-whisper-story.png"
-      : "universe-whisper-three-card.png";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    // 紀錄下載事件（fire-and-forget，不阻擋主流程）
+  function trackShareImage() {
     void fetch("/api/analytics/share-image-download", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2816,49 +3100,6 @@ export function TarotDrawClient({
       }),
     }).catch(() => {});
   }
-
-  async function downloadStoryImage() {
-    if (storyDownloadStatus === "working") return;
-    setStoryError("");
-    try {
-      setStoryDownloadStatus("working");
-      saveShareBlob(await generateShareBlob());
-      setStoryDownloadStatus("done");
-      window.setTimeout(() => setStoryDownloadStatus("idle"), 3500);
-    } catch (err) {
-      console.error("[share-story] Canvas image generation failed", err);
-      setStoryError(err instanceof Error ? err.message : String(err));
-      setStoryDownloadStatus("error");
-    }
-  }
-
-  async function shareStoryImage() {
-    if (storyDownloadStatus === "working") return;
-    setStoryError("");
-    try {
-      setStoryDownloadStatus("working");
-      const blob = await generateShareBlob();
-      const shared = await shareImageFile(
-        blob,
-        isSingleResult ? "universe-whisper-story.png" : "universe-whisper-three-card.png",
-      );
-      if (!shared) saveShareBlob(blob);
-      setStoryDownloadStatus("done");
-      window.setTimeout(() => setStoryDownloadStatus("idle"), 3500);
-    } catch (err) {
-      console.error("[share-story] Native share failed", err);
-      setStoryError(err instanceof Error ? err.message : String(err));
-      setStoryDownloadStatus("error");
-    }
-  }
-
-  function handleShareTemplateChange(key: ShareTemplateKey) {
-    setShareTemplate(key);
-    setStoryDownloadStatus("idle");
-    setStoryError("");
-  }
-
-
   // ??? Mode / topic helpers ?????????????????????????????????????????????????
 
   function handleModeChange(nextMode: (typeof modes)[number]["key"]) {
@@ -3280,7 +3521,7 @@ export function TarotDrawClient({
             {hasFullAccess ? (
           <div className="letter-paper h-full shadow-none">
             <p className="letter-eyebrow">完整解讀</p>
-            <h3 className="letter-title mt-2">完整宇宙訊息</h3>
+            <h3 className="letter-title mt-2">你的完整來信</h3>
             {/* 三張牌版專屬副標題 */}
             {!isSingleResult && (
               <p className="letter-muted mt-2 text-base leading-[1.8]">
@@ -3307,16 +3548,19 @@ export function TarotDrawClient({
                   : <ReadingSectionList text={fullReading} />
               ) : null}
             </div>
-            {/* 保存結果區塊 */}
-            {readingStatus === "done" && fullReading ? <div className="mt-6 border-t border-[#a9834a]/35 pt-5">
-              <p className="mb-1 text-base font-semibold text-moon/80">將本次結果保存起來</p>
-              <p className="mb-4 text-base leading-6 text-[#6b543c]">
-                你可以把本次完整解讀傳送到 LINE，或寄到 Email 收藏，之後想回來看也找得到。
+            {/* 收藏與分享：完整解讀最後一段，沿用既有入口，不重複放按鈕 */}
+            {readingStatus === "done" && fullReading ? <div className="mt-8 border-t border-[#a9834a]/35 pt-6">
+              <h4 className="flex items-center gap-2.5 text-lg font-semibold leading-[1.7] text-[#33241a]">
+                <span className="h-4 w-1 shrink-0 rounded-[6px] bg-[#c9a86a]" />
+                收藏與分享
+              </h4>
+              <p className="mb-4 mt-3 text-base leading-[1.8] text-[#6b543c]">
+                你可以把本次完整解讀傳送到 LINE，或寄到 Email 收藏，之後想回來看也找得到；分享圖入口在下方。
               </p>
 
               {/* LINE 子區塊 */}
               <div className="mb-4 border-b border-[#a9834a]/35 pb-4">
-                <p className="mb-1 text-base font-medium tracking-[0.12em] text-[#6b543c]">
+                <p className="mb-1 text-base font-medium leading-[1.8] tracking-[0.12em] text-[#6b543c]">
                   傳送到 LINE
                 </p>
                 <LineClaimSection
@@ -3332,7 +3576,7 @@ export function TarotDrawClient({
               {/* Email 子區塊 */}
               {lineResultId && (
                 <div>
-                  <p className="mb-1 text-base font-medium tracking-[0.12em] text-[#6b543c]">
+                  <p className="mb-1 text-base font-medium leading-[1.8] tracking-[0.12em] text-[#6b543c]">
                     寄送到 Email
                   </p>
                   <EmailResultBlock resultId={lineResultId} />
@@ -3462,8 +3706,6 @@ export function TarotDrawClient({
             <button
               type="button"
               onClick={() => {
-                setStoryDownloadStatus("idle");
-                setStoryError("");
                 setShareModalOpen(true);
               }}
               className="btn-ghost min-h-[52px] px-6"
@@ -3740,26 +3982,14 @@ export function TarotDrawClient({
         </div>
       ) : null}
 
-      {/* 分享圖彈窗（單張／三張共用）：模板選擇＋即時預覽＋下載／原生分享 */}
-      <ShareStoryModal
+      {/* 統一分享彈窗：預覽即實際生成圖，iPhone 原生分享／長按儲存／下載原圖 */}
+      <ShareImageModal
         open={shareModalOpen}
         onClose={() => setShareModalOpen(false)}
-        template={shareTemplate}
-        onTemplateChange={handleShareTemplateChange}
-        cards={cards.map((c) => ({
-          nameZh: c.nameZh ?? c.name,
-          orientationLabel: c.orientationLabel,
-          orientation: c.orientation,
-          position: c.position,
-          image: c.image,
-        }))}
-        resultText={shareReadingText}
-        siteUrl={siteUrl}
-        topic={topic}
-        status={storyDownloadStatus}
-        error={storyError}
-        onDownload={() => void downloadStoryImage()}
-        onShare={() => void shareStoryImage()}
+        title="製作分享圖"
+        filename={isSingleResult ? "universe-whisper-story.png" : "universe-whisper-three-card.png"}
+        generate={generateShareBlob}
+        onGenerated={trackShareImage}
       />
     </div>
   );
