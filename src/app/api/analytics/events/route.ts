@@ -19,6 +19,16 @@ const VALID_EVENT_TYPES = new Set([
   "line_save",
   "share_image_download_click",
   "payment_success",
+  // 付費漏斗補強（free_draw 與 tarot_draw_complete 並存：
+  // 前者只計免費抽牌成功，後者維持既有口徑計所有抽牌完成）
+  "free_draw",
+  "paywall_view",
+  "paywall_click",
+  "checkout_start",
+  "payment_failed",
+  "generation_start",
+  "generation_failed",
+  "reading_delivered",
 ]);
 
 function getIp(req: NextRequest) {
@@ -167,6 +177,10 @@ export async function POST(req: NextRequest) {
       event.landingPath = normalizePath(body.landingPath ?? path);
       event.url = cleanString(body.url, 500) || null;
     }
+    // 漏斗事件來源（例如 tarot / astro_profile），用來區分不同付費牆；
+    // 只接受短字串，其餘欄位一律不存，避免任意 payload 寫入 Firestore。
+    const source = cleanString(body.source, 64);
+    if (source) event.source = source;
     if (eventType === "session_heartbeat") {
       event.activeSeconds = cleanSeconds(body.activeSeconds);
       event.pageActiveSeconds = cleanSeconds(body.pageActiveSeconds);
