@@ -957,3 +957,187 @@ body {
   color: #7a5c2c !important;
 }
 .letter-paper article, .letter-paper li { background: transparent !important; box-shadow: none !important; }
+
+/* ── 設計系統共用規範（C：globals + 法律/付款/兌換/結果/分享/LINE）────────
+   品牌：深夜藍、古金、奶油白、灰紫。平坦色塊、古金細線、小圓角（6px）。
+   避免漸層發光、玻璃擬態、膠囊、多層圓角、英文裝飾、Emoji。
+   相容原則：不更動首頁已通過的 .btn-primary / .btn-ghost / .letter-paper /
+   .paper-panel / hero 樣式；以下為新增共用規範，供全站逐步套用。
+   對比（WCAG）：奶油紙 #f6efdd 上正文 #493C32 ≈ 9.3:1；
+   深夜藍 #0d1226 上奶油白 #f2ead8 ≈ 15.5:1、古金 #c9a86a ≈ 8.2:1、
+   灰紫 #9a8bb8 ≈ 6.0:1，皆 ≥ 4.5:1。次要文字在深底不低於奶油白 75%。 */
+:root {
+  --night: #0d1226;
+  --night-panel: #121830;
+  --gold-old: #c9a86a;
+  --gold-soft: #dcc08d;
+  --gold-deep: #7a5c2c;
+  --violet-muted: #9a8bb8;
+  --paper: #f2ead8;
+  --paper-cream: #f6efdd;
+  --ink-paper: #493c32;
+  --ink-paper-muted: #6b543c;
+  --cream-on-night: #f2ead8;
+  --cream-muted-on-night: rgba(242, 234, 216, 0.78);
+  --error-on-night: #f0b4a8;
+  --error-on-paper: #9b2c2c;
+  --content-max: 1180px; /* 內容寬 1120–1200 */
+  --reading-max: 760px; /* 閱讀窄寬 */
+  --radius: 6px;
+  --touch-min: 44px;
+}
+
+input, select, textarea, button { font: inherit; }
+img { max-width: 100%; }
+
+/* 版面寬度 */
+.site-container { width: 100%; max-width: var(--content-max); margin-inline: auto; }
+.reading-container { width: 100%; max-width: var(--reading-max); margin-inline: auto; }
+
+/* 正文：尺寸 / 行高 / 對比 */
+.ds-body { font-size: 1rem; line-height: 1.8; color: var(--cream-on-night); overflow-wrap: anywhere; }
+.ds-body-muted { font-size: 1rem; line-height: 1.8; color: var(--cream-muted-on-night); overflow-wrap: anywhere; }
+.ds-small { font-size: 0.875rem; line-height: 1.75; color: var(--cream-muted-on-night); overflow-wrap: anywhere; }
+.ds-title { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; font-weight: 600; line-height: 1.4; color: var(--cream-on-night); overflow-wrap: anywhere; }
+
+/* 按鈕：主（沿用 .btn-primary）/ 次（.btn-secondary 為 .btn-ghost 別名）/ 小尺寸仍 ≥44px */
+.btn-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 54px; padding: 0.85rem 1.7rem; border-radius: var(--radius);
+  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  font-weight: 600; font-size: 0.95rem; letter-spacing: 0.06em; color: #f2ead8; text-align: center;
+  border: 1px solid rgba(201, 168, 106, 0.55);
+  background: rgba(18, 24, 48, 0.55);
+  box-shadow: inset 0 0 0 3px rgba(13, 18, 38, 0), inset 0 0 0 4px rgba(201, 168, 106, 0.18);
+  transition: transform .18s ease, background .18s ease, border-color .18s ease;
+  cursor: pointer;
+}
+.btn-secondary:hover { background: rgba(154, 139, 184, 0.1); }
+.btn-secondary:active { transform: scale(0.985); }
+/* .btn-primary 58px / .btn-ghost・.btn-secondary 54px，皆 ≥44px，不在此覆寫 */
+.btn-primary:disabled, .btn-ghost:disabled, .btn-secondary:disabled {
+  cursor: not-allowed; opacity: 0.55; transform: none;
+}
+.btn-sm { min-height: var(--touch-min); padding: 0.6rem 1.1rem; font-size: 0.9rem; }
+.btn-block { width: 100%; }
+
+/* 表單：輸入 / 選擇器 / 標籤 / 提示 / 錯誤（深底版與紙面版） */
+.field-label { display: block; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.06em; color: var(--cream-on-night); }
+.field-input, .field-select, .field-textarea {
+  width: 100%; min-height: var(--touch-min);
+  border-radius: var(--radius); border: 1px solid rgba(201, 168, 106, 0.4);
+  background: #10162e; color: var(--cream-on-night);
+  padding: 0.75rem 1rem; font-size: 1rem; line-height: 1.6; outline: none;
+  transition: border-color .18s ease, background .18s ease;
+}
+.field-textarea { min-height: 120px; resize: vertical; }
+.field-input::placeholder, .field-textarea::placeholder { color: rgba(242, 234, 216, 0.55); }
+.field-input:focus, .field-select:focus, .field-textarea:focus {
+  border-color: var(--gold-old); background: #141a33;
+}
+.field-input:disabled, .field-select:disabled, .field-textarea:disabled { opacity: 0.55; cursor: not-allowed; }
+.field-input[aria-invalid="true"], .field-textarea[aria-invalid="true"] { border-color: var(--error-on-night); }
+.field-input--paper, .field-select--paper, .field-textarea--paper {
+  background: #fffaf0; color: var(--ink-paper); border-color: rgba(122, 92, 44, 0.55);
+}
+.field-input--paper::placeholder { color: rgba(73, 60, 50, 0.6); }
+.field-hint { font-size: 0.875rem; line-height: 1.7; color: var(--cream-muted-on-night); }
+.field-error { font-size: 0.875rem; line-height: 1.7; color: var(--error-on-night); }
+.consent-check { width: 20px; height: 20px; flex-shrink: 0; accent-color: #c9a86a; cursor: pointer; }
+
+/* 分頁 / 分類：方形細邊，選中以古金底標示，不用膠囊 */
+.tabs, .category-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tab, .category-item {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--touch-min); padding: 0.55rem 1.05rem; border-radius: var(--radius);
+  border: 1px solid rgba(201, 168, 106, 0.4); background: #121830;
+  color: var(--cream-muted-on-night); font-size: 0.9rem; font-weight: 600; letter-spacing: 0.04em;
+  cursor: pointer; transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.tab:hover, .category-item:hover { color: var(--cream-on-night); border-color: rgba(201, 168, 106, 0.65); }
+.tab[aria-selected="true"], .category-item[aria-pressed="true"], .category-item.is-active {
+  background: #c3a468; border-color: #8f713c; color: #241d33;
+}
+
+/* 彈窗：平坦深藍面板、古金細邊，不用玻璃擬態 */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(5, 7, 18, 0.72); padding: 1.25rem;
+}
+.modal-panel {
+  width: 100%; max-width: 26rem; border-radius: var(--radius);
+  border: 1px solid rgba(201, 168, 106, 0.45); background: #121830;
+  box-shadow: 0 22px 48px rgba(3, 5, 16, 0.5); padding: 1.5rem;
+  color: var(--cream-on-night);
+}
+.modal-title { font-family: "Noto Serif TC", "Songti TC", serif; font-size: 1.125rem; font-weight: 600; line-height: 1.5; }
+
+/* 信紙 / 紙面閱讀：奶油白紙、深棕正文 #493C32、雙線古金邊 */
+.paper-sheet {
+  border: 1px solid rgba(138, 109, 60, 0.55); border-radius: var(--radius);
+  background: var(--paper-cream); color: var(--ink-paper);
+  box-shadow: inset 0 0 0 4px var(--paper-cream), inset 0 0 0 5px rgba(138, 109, 60, 0.35),
+    0 22px 48px rgba(3, 5, 16, 0.42);
+  padding: 1.75rem 1.375rem 2rem;
+}
+@media (min-width: 640px) { .paper-sheet { padding: 2.5rem 2.75rem 2.75rem; } }
+.legal-prose { font-size: 1rem; line-height: 1.85; color: var(--ink-paper); overflow-wrap: anywhere; }
+.legal-prose h1 { font-family: "Noto Serif TC", "Songti TC", serif; font-size: 1.875rem; font-weight: 600; line-height: 1.4; color: #33241a; }
+@media (min-width: 640px) { .legal-prose h1 { font-size: 2.25rem; } }
+.legal-prose h2 { font-family: "Noto Serif TC", "Songti TC", serif; font-size: 1.375rem; font-weight: 600; line-height: 1.5; color: #33241a; margin-top: 2.25rem; padding-top: 1.5rem; border-top: 1px solid rgba(138, 109, 60, 0.35); }
+.legal-prose h2:first-of-type { margin-top: 1.75rem; }
+.legal-prose h3 { font-size: 1.0625rem; font-weight: 700; line-height: 1.6; color: #33241a; margin-top: 1.5rem; }
+.legal-prose p, .legal-prose li { margin-top: 0.75rem; }
+.legal-prose ul { list-style: none; padding: 0; }
+.legal-prose a { color: var(--gold-deep); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.legal-prose strong, .legal-prose .price { color: #33241a; font-weight: 700; }
+.legal-eyebrow { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.24em; color: var(--gold-deep); }
+.legal-note { border: 1px solid rgba(138, 109, 60, 0.45); border-radius: var(--radius); background: #f2ead8; padding: 1rem 1.125rem; }
+
+/* 方案對照表（付款說明等） */
+.plan-table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.7; }
+.plan-table th, .plan-table td { border-bottom: 1px solid rgba(138, 109, 60, 0.35); padding: 0.75rem 0.5rem; text-align: left; vertical-align: top; }
+.plan-table th { color: #33241a; font-weight: 700; white-space: nowrap; }
+
+/* 狀態：loading / 錯誤 / 空白 / 成功（平坦色塊 + 細邊） */
+.state-loading, .state-error, .state-empty, .state-success {
+  border-radius: var(--radius); padding: 1rem 1.125rem;
+  font-size: 0.9375rem; line-height: 1.75; overflow-wrap: anywhere;
+}
+.state-loading { border: 1px solid rgba(154, 139, 184, 0.45); background: #121830; color: var(--cream-on-night); }
+.state-error { border: 1px solid rgba(240, 180, 168, 0.5); background: #1d1428; color: var(--error-on-night); }
+.state-empty { border: 1px dashed rgba(201, 168, 106, 0.45); background: #10162e; color: var(--cream-muted-on-night); text-align: center; }
+.state-success { border: 1px solid rgba(201, 168, 106, 0.55); background: #151b36; color: var(--gold-soft); }
+.spinner {
+  display: inline-block; width: 1.25rem; height: 1.25rem; flex-shrink: 0;
+  border-radius: 999px; border: 2px solid rgba(201, 168, 106, 0.35); border-top-color: var(--gold-old);
+  animation: ds-spin 0.9s linear infinite; vertical-align: -0.25em;
+}
+@keyframes ds-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+
+/* 狀態標籤：方形細邊 */
+.status-badge {
+  display: inline-flex; align-items: center; min-height: 28px;
+  border-radius: 4px; padding: 0.2rem 0.65rem;
+  font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em;
+  border: 1px solid rgba(201, 168, 106, 0.45); background: rgba(201, 168, 106, 0.08); color: var(--gold-soft);
+}
+.status-badge--muted { border-color: rgba(242, 234, 216, 0.3); background: transparent; color: var(--cream-muted-on-night); }
+.status-badge--error { border-color: rgba(240, 180, 168, 0.55); background: transparent; color: var(--error-on-night); }
+
+/* 手機返回導覽 */
+.page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.page-nav-link {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  min-height: var(--touch-min); padding: 0.55rem 1rem; border-radius: var(--radius);
+  border: 1px solid rgba(201, 168, 106, 0.4); background: #121830;
+  color: var(--cream-muted-on-night); font-size: 0.9rem; font-weight: 600;
+  cursor: pointer; transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+.page-nav-link:hover { color: var(--cream-on-night); border-color: rgba(201, 168, 106, 0.65); }
+.page-nav-link:active { transform: scale(0.985); }
+
+/* 長文字（分享 / 解讀）防重疊溢出 */
+.share-text { white-space: pre-line; overflow-wrap: anywhere; word-break: break-word; line-height: 1.85; }
