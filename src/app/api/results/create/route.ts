@@ -61,6 +61,21 @@ export async function POST(request: Request) {
   }
 
   const shortText = typeof body.shortText === "string" ? body.shortText.trim() : "";
+  // 付費後生成完整解讀所需的最小 payload（免費階段只存牌組/主題/問題，不生成）
+  const rawPayload =
+    body.readingPayload && typeof body.readingPayload === "object"
+      ? (body.readingPayload as Record<string, unknown>)
+      : null;
+  const readingPayload = rawPayload
+    ? {
+        cards: Array.isArray(rawPayload.cards) ? rawPayload.cards.slice(0, 3) : [],
+        topic: typeof rawPayload.topic === "string" ? rawPayload.topic : "general",
+        question:
+          typeof rawPayload.question === "string"
+            ? rawPayload.question.trim().slice(0, 600)
+            : "",
+      }
+    : null;
   const fullText = typeof body.fullText === "string" ? body.fullText.trim() : "";
   // unlocked：建立當時使用者是否已解鎖（控制分享頁與查詢頁是否顯示完整版）
   const unlocked = body.unlocked === true;
@@ -96,6 +111,9 @@ export async function POST(request: Request) {
         cards: normalizedCards,
         shortText,
         fullText,
+        topic: typeof body.topic === "string" ? body.topic : null,
+        mode: typeof body.mode === "string" ? body.mode : null,
+        readingPayload,
         unlocked,
         resultUrl,
         lookupCode,
