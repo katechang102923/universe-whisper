@@ -5,6 +5,7 @@ import { getAdminUserIds } from "@/lib/rateLimit";
 import { getAdminEmailList } from "@/lib/verifyAdmin";
 import { PAYMENT_ORDERS_COLLECTION, REDEEM_CODES_COLLECTION, type RedeemCodeData } from "@/lib/redeemCodes";
 import { jsonServerError } from "@/lib/apiErrors";
+import { buildUtmContentStats, type RawUtmContentRow } from "@/lib/adminStatsFallback";
 
 export const runtime = "nodejs";
 
@@ -20,6 +21,9 @@ type AnalyticsEvent = {
   referrer?: string;
   url?: string;
   utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
+  utmContent?: string | null;
   activeSeconds?: number;
   pageActiveSeconds?: number;
   isTest?: boolean;
@@ -88,6 +92,7 @@ type DailyMetrics = {
   visitorSources: BreakdownRow[];
   featureRanking: BreakdownRow[];
   paymentSources: PaymentBreakdownRow[];
+  utmContentStats: RawUtmContentRow[];
   zodiacStats: ZodiacStats;
 };
 
@@ -221,8 +226,10 @@ function isPublicPath(path: string) {
 
 function sourceFrom(referrer?: string, url?: string, utmSource?: string | null): string {
   const source = (utmSource ?? "").toLowerCase();
-  if (["facebook", "fb", "meta", "fbad", "fbclid"].includes(source)) return "Facebook";
-  if (["instagram", "ig", "igshid"].includes(source)) return "Instagram";
+  // 新規則 utm_source=threads/instagram/facebook；舊格式 threads_20261216_1230 一併相容
+  if (source === "threads" || source.startsWith("threads_")) return "Threads";
+  if (["facebook", "fb", "meta", "fbad", "fbclid"].includes(source) || source.startsWith("facebook_")) return "Facebook";
+  if (["instagram", "ig", "igshid"].includes(source) || source.startsWith("instagram_")) return "Instagram";
   if (source === "line") return "LINE";
   if (source === "google") return "Google";
 
@@ -717,6 +724,7 @@ export async function GET(req: NextRequest) {
       visitorSources: buildVisitorSources(analyticsEvents),
       featureRanking: buildFeatureRanking(analyticsEvents),
       paymentSources: paymentRowsFromMap(paymentSourceMap),
+      utmContentStats: buildUtmContentStats(analyticsEvents),
       zodiacStats,
     };
     // ── 規格化每日快照欄位（低成本後台查詢用，欄位名稱固定，免費與付費都計入）────────
@@ -760,6 +768,7 @@ export async function GET(req: NextRequest) {
       sourceStats: dailyMetrics.visitorSources,
       popularFeatureStats: dailyMetrics.featureRanking,
       paymentSourceStats: dailyMetrics.paymentSources,
+      utmContentStats: dailyMetrics.utmContentStats,
       dailyMetrics,
       visitors: visitors.size,
       freeDraws,
