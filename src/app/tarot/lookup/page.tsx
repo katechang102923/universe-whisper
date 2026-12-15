@@ -101,20 +101,31 @@ export default function TarotLookupPage() {
 
   return (
     <AppShell>
-      <section className="reading-container py-8 sm:py-12">
-        <PageNavActions className="mb-6" />
+      <section className="mx-auto w-full max-w-[1120px] py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
 
         {status !== "found" && (
-          <>
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-14">
+            <div className="min-w-0">
             <p className="eyebrow">結果查詢</p>
-            <h1 className="font-display mt-3 text-4xl font-semibold leading-snug text-[#f2ead8] sm:text-5xl">
+            <h1 className="font-display mt-2 text-3xl font-semibold leading-snug text-[#f2ead8] sm:text-[2.75rem]">
               查詢我的塔羅結果
             </h1>
-            <p className="mt-4 text-base leading-8 text-[#f2ead8]/80">
+            <p className="mt-4 max-w-xl text-base leading-8 text-[#f2ead8]/84">
               輸入你剛剛抽牌後取得的驗證碼，1 小時內可查詢本次結果。
             </p>
+            <div className="mt-6 hidden border-l-2 border-[#c9a86a]/50 pl-4 lg:block">
+              <p className="text-base leading-8 text-[#f2ead8]/84">
+                驗證碼顯示在抽牌結果頁（格式：UW-XXXXXXX），1 小時內有效。
+                也可以直接將驗證碼傳到 LINE 官方帳號{" "}
+                <span className="font-semibold text-[#dcc08d]">@453gfmok</span>{" "}
+                查詢結果。
+              </p>
+            </div>
+            </div>
+            <div className="min-w-0">
 
-            <form onSubmit={(e) => void handleLookup(e)} className="mt-8">
+            <form onSubmit={(e) => void handleLookup(e)} className="border-t-2 border-[#c9a86a]/60 bg-[#121830] p-5 sm:p-6">
               <label htmlFor="lookup-code" className="sr-only">驗證碼</label>
               <input
                 id="lookup-code"
@@ -164,7 +175,7 @@ export default function TarotLookupPage() {
               </div>
             ) : null}
 
-            <div className="glass-panel mt-8 rounded-md px-5 py-4">
+            <div className="mt-6 border-l-2 border-[#c9a86a]/50 pl-4 lg:hidden">
               <p className="text-base leading-8 text-[#f2ead8]/80">
                 驗證碼顯示在抽牌結果頁（格式：UW-XXXXXXX），1 小時內有效。
                 也可以直接將驗證碼傳到 LINE 官方帳號{" "}
@@ -181,12 +192,13 @@ export default function TarotLookupPage() {
                 重新抽牌
               </Link>
             </div>
-          </>
+            </div>
+          </div>
         )}
 
         {/* 查詢結果 */}
         {status === "found" && result && (
-          <div className="space-y-6">
+          <div className="mx-auto max-w-[880px] space-y-6">
             <div>
               <p className="eyebrow">查詢結果</p>
               <h1 className="font-display mt-2 text-3xl font-semibold text-[#f2ead8] sm:text-4xl">你的塔羅結果</h1>
@@ -194,7 +206,7 @@ export default function TarotLookupPage() {
 
             {/* 問題 */}
             {result.question && (
-              <div className="glass-panel rounded-md px-5 py-4">
+              <div className="border-y border-[#c9a86a]/30 px-1 py-2">
                 <button
                   type="button"
                   onClick={() => setShowQuestion((v) => !v)}
@@ -218,7 +230,7 @@ export default function TarotLookupPage() {
                   {result.cards.map((card, i) => (
                     <div
                       key={i}
-                      className="glass-panel rounded-md px-4 py-3 text-sm"
+                      className="border-t border-[#c9a86a]/35 px-1 py-3 text-base"
                     >
                       {card.position && (
                         <p className="mb-0.5 text-sm text-[#f2ead8]/75">{card.position}</p>
@@ -253,7 +265,7 @@ export default function TarotLookupPage() {
                 </div>
               </div>
             ) : !result.unlocked ? (
-              <div className="glass-panel rounded-md px-5 py-5">
+              <div className="border-t border-[#c9a86a]/35 pt-5">
                 <p className="text-base leading-8 text-[#f2ead8]/85">
                   本次為免費摘要版。完整／深度解讀需回到抽牌結果頁，以單次付款自動解鎖，或輸入已購買的宇宙通行碼解鎖（每解鎖一次扣除 1 次）。
                 </p>
