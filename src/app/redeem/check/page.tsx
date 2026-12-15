@@ -78,12 +78,11 @@ function RedeemCheckForm() {
   }
 
   const expiryStr = result
-    ? new Date(result.expiresAt).toLocaleDateString("zh-TW", { year: "numeric", month: "long", day: "numeric" })
+    ? new Date(result.expiresAt).toLocaleDateString("zh-TW", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Taipei" })
     : "";
   const lastUsedStr = result?.lastUsedAt
     ? new Date(result.lastUsedAt).toLocaleDateString("zh-TW", {
-        year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit",
-      })
+        year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Taipei" })
     : null;
 
   return (

@@ -36,8 +36,7 @@ function buildHtml(opts: {
   expiresAt:     Date;
 }): string {
   const expiryStr = opts.expiresAt.toLocaleDateString("zh-TW", {
-    year: "numeric", month: "long", day: "numeric",
-  });
+    year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Taipei" });
   return `<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -102,8 +101,7 @@ function buildText(opts: {
   expiresAt:     Date;
 }): string {
   const expiryStr = opts.expiresAt.toLocaleDateString("zh-TW", {
-    year: "numeric", month: "long", day: "numeric",
-  });
+    year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Taipei" });
   return [
     "宇宙偷偷話｜你的宇宙通行碼",
     "",

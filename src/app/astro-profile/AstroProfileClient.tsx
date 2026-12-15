@@ -113,6 +113,78 @@ function loadResultFromStorage(sessionId: string): CalcResult | null {
   }
 }
 
+// ── 本機持久化（重新整理／付款返回／換頁回來可恢復）──────────────────────────
+// 出生資料、結果與解鎖狀態只存在使用者這台裝置的瀏覽器 localStorage，
+// 不送往分析事件；30 天後自動失效，結果頁提供清除入口。
+// 序號只存 SHA-256 雜湊，不存明碼，用於「同一裝置輸入已用序號可回看」。
+const SAVED_KEY = "astroProfileSaved_v1";
+const SAVED_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+interface SavedAstroRecord {
+  version: 1;
+  storedAt: number;
+  birthDate: string;
+  birthTime: string;
+  birthCity: BirthCity | null;
+  showManual: boolean;
+  manualMoon: ZodiacSign | "";
+  manualRising: ZodiacSign | "";
+  manualVenus: ZodiacSign | "";
+  result: CalcResult;
+  unlocked: boolean;
+  unlockCodeHash?: string;
+}
+
+function loadAstroRecord(): SavedAstroRecord | null {
+  try {
+    const raw = localStorage.getItem(SAVED_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedAstroRecord;
+    if (parsed.version !== 1 || !parsed.result || Date.now() - parsed.storedAt > SAVED_TTL_MS) {
+      localStorage.removeItem(SAVED_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function saveAstroRecord(patch: Partial<SavedAstroRecord> & { result: CalcResult }) {
+  try {
+    const prev = loadAstroRecord();
+    const next: SavedAstroRecord = {
+      version: 1,
+      storedAt: Date.now(),
+      birthDate: prev?.birthDate ?? "",
+      birthTime: prev?.birthTime ?? "",
+      birthCity: prev?.birthCity ?? null,
+      showManual: prev?.showManual ?? false,
+      manualMoon: prev?.manualMoon ?? "",
+      manualRising: prev?.manualRising ?? "",
+      manualVenus: prev?.manualVenus ?? "",
+      unlocked: prev?.unlocked ?? false,
+      unlockCodeHash: prev?.unlockCodeHash,
+      ...patch,
+    };
+    localStorage.setItem(SAVED_KEY, JSON.stringify(next));
+  } catch { /* storage not available */ }
+}
+
+function clearAstroRecord() {
+  try { localStorage.removeItem(SAVED_KEY); } catch { /* ignore */ }
+}
+
+async function hashUnlockCode(code: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function sameResultSigns(a: CalcResult, b: CalcResult): boolean {
+  return a.sunSign === b.sunSign && a.moonSign === b.moonSign
+    && a.risingSign === b.risingSign && a.venusSign === b.venusSign;
+}
+
 // 完整三重星座解析必須同時具備太陽、月亮、上升與金星星座，缺一即視為不完整，
 // 不得進入付款 / 序號兌換 / 完整結果。也用來擋下舊資料（付款返回或序號兌換載入的舊結果）。
 function isCompleteResult(r: CalcResult): boolean {
@@ -254,23 +326,49 @@ export function AstroProfileClient() {
   // 是否符合送出條件：自動模式需日期+時間+城市；手動模式需日期+三顆星座全選。
   const canSubmit = !!birthDate && (showManual ? hasAllManual : (hasTime && hasCity));
 
-  // On mount: check URL params for returning from payment
+  // On mount: 付款返回（URL 帶 session/order）優先；否則恢復本機紀錄，
+  // 讓重新整理、換頁回來、綠界取消返回都不遺失結果與已解鎖內容。
+  const restoredRef = useRef(false);
   useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
     const urlSession = searchParams.get("session");
     const urlOrder = searchParams.get("order");
-    if (!urlSession || !urlOrder) return;
+    const saved = loadAstroRecord();
 
-    const stored = loadResultFromStorage(urlSession);
-    if (!stored) return; // result expired or not found — user must re-enter
+    const applySavedFields = () => {
+      if (!saved) return;
+      setBirthDate(saved.birthDate);
+      setBirthTime(saved.birthTime);
+      setBirthCity(saved.birthCity);
+      setShowManual(saved.showManual);
+      setManualMoon(saved.manualMoon);
+      setManualRising(saved.manualRising);
+      setManualVenus(saved.manualVenus);
+    };
 
-    // Batch state updates in startTransition to avoid synchronous setState in effect
-    startTransition(() => {
-      setSessionId(urlSession);
-      setPendingOrder(urlOrder);
-      setCalcResult(stored);
-      setStep("result");
-      setUnlockState("checking");
-    });
+    if (urlSession && urlOrder) {
+      const stored = loadResultFromStorage(urlSession) ?? saved?.result ?? null;
+      if (!stored) return;
+      startTransition(() => {
+        applySavedFields();
+        setSessionId(urlSession);
+        setPendingOrder(urlOrder);
+        setCalcResult(stored);
+        setStep("result");
+        setUnlockState(saved?.unlocked && sameResultSigns(saved.result, stored) ? "unlocked" : "checking");
+      });
+      return;
+    }
+
+    if (saved && isCompleteResult(saved.result)) {
+      startTransition(() => {
+        applySavedFields();
+        setCalcResult(saved.result);
+        setStep("result");
+        setUnlockState(saved.unlocked ? "unlocked" : "locked");
+      });
+    }
   }, [searchParams]);
 
   // Poll order status when checking
@@ -282,6 +380,8 @@ export function AstroProfileClient() {
         if (data.paid) {
           trackEvent("payment_success", "astro_profile");
           trackEvent("reading_delivered", "astro_profile");
+          const saved = loadAstroRecord();
+          if (saved) saveAstroRecord({ result: saved.result, unlocked: true });
           setUnlockState("unlocked");
           return;
         }
@@ -355,8 +455,16 @@ export function AstroProfileClient() {
     trackTripleZodiac("triple_zodiac_started");
 
     const result: CalcResult = { sunSign, moonSign, risingSign, venusSign, risingCalcNote, ...(planets ? { planets } : {}) };
+    // 同一組四核心先前已在本機解鎖過，重新產生時直接恢復解鎖，不需重複付費/兌換。
+    const prevSaved = loadAstroRecord();
+    const keepUnlocked = !!(prevSaved?.unlocked && sameResultSigns(prevSaved.result, result));
+    saveAstroRecord({
+      birthDate, birthTime, birthCity, showManual, manualMoon, manualRising, manualVenus,
+      result, unlocked: keepUnlocked,
+      unlockCodeHash: keepUnlocked ? prevSaved?.unlockCodeHash : undefined,
+    });
     setCalcResult(result);
-    setUnlockState("locked");
+    setUnlockState(keepUnlocked ? "unlocked" : "locked");
     setSessionId(null);
     setPendingOrder(null);
     setStep("result");
@@ -377,16 +485,52 @@ export function AstroProfileClient() {
           setSessionId(sid);
           setUnlockState("checking");
         }}
-        onDirectUnlock={(sid) => {
+        onDirectUnlock={(sid, codeHash) => {
           trackEvent("reading_delivered", "astro_profile");
+          saveAstroRecord({ result: calcResult, unlocked: true, unlockCodeHash: codeHash });
           setSessionId(sid);
           setUnlockState("unlocked");
         }}
+        onRestoreSaved={(saved) => {
+          setBirthDate(saved.birthDate);
+          setBirthTime(saved.birthTime);
+          setBirthCity(saved.birthCity);
+          setShowManual(saved.showManual);
+          setManualMoon(saved.manualMoon);
+          setManualRising(saved.manualRising);
+          setManualVenus(saved.manualVenus);
+          setCalcResult(saved.result);
+          setUnlockState("unlocked");
+          setStep("result");
+        }}
         onPendingOrder={(order) => setPendingOrder(order)}
-        onStoreResult={(sid) => saveResultToStorage(sid, calcResult)}
+        onStoreResult={(sid) => {
+          saveResultToStorage(sid, calcResult);
+          // 付款跳轉前保存完整狀態，綠界取消/返回後可還原（不錯誤解鎖）。
+          saveAstroRecord({
+            birthDate, birthTime, birthCity, showManual, manualMoon, manualRising, manualVenus,
+            result: calcResult,
+          });
+        }}
         onAdminTestUnlock={() => setIsAdminTestUnlocked(true)}
         onLineLoginNoticeDismiss={() => setLineLoginNoticeDismissed(true)}
         onReset={() => {
+          setStep("form");
+          setCalcResult(null);
+          setUnlockState("locked");
+          setIsAdminTestUnlocked(false);
+          setSessionId(null);
+          setPendingOrder(null);
+        }}
+        onClearSaved={() => {
+          clearAstroRecord();
+          setBirthDate("");
+          setBirthTime("");
+          setBirthCity(null);
+          setShowManual(false);
+          setManualMoon("");
+          setManualRising("");
+          setManualVenus("");
           setStep("form");
           setCalcResult(null);
           setUnlockState("locked");
@@ -659,11 +803,13 @@ function ResultView({
   lineLoginNotice,
   onUnlocked,
   onDirectUnlock,
+  onRestoreSaved,
   onPendingOrder,
   onStoreResult,
   onAdminTestUnlock,
   onLineLoginNoticeDismiss,
   onReset,
+  onClearSaved,
 }: {
   result: CalcResult;
   unlockState: UnlockState;
@@ -672,12 +818,14 @@ function ResultView({
   sessionId: string | null;
   lineLoginNotice: "success" | "failed" | null;
   onUnlocked: (sid: string) => void;
-  onDirectUnlock: (sid: string) => void;
+  onDirectUnlock: (sid: string, codeHash?: string) => void;
+  onRestoreSaved: (saved: SavedAstroRecord) => void;
   onPendingOrder: (order: string) => void;
   onStoreResult: (sid: string) => void;
   onAdminTestUnlock: () => void;
   onLineLoginNoticeDismiss: () => void;
   onReset: () => void;
+  onClearSaved: () => void;
 }) {
   const { sunSign } = result;
   const sunTexts = ASTRO_PROFILE_TEXTS[sunSign];
@@ -738,6 +886,7 @@ function ResultView({
               onStoreResult={onStoreResult}
               onAdminTestUnlock={onAdminTestUnlock}
               onDirectUnlock={onDirectUnlock}
+              onRestoreSaved={onRestoreSaved}
             />
           </>
         )}
@@ -752,6 +901,12 @@ function ResultView({
           ← 返回首頁
         </Link>
       </div>
+      <p className="mt-4 text-sm leading-6 text-[#f2ead8]/64">
+        這份結果{isUnlocked ? "與已解鎖的完整解析" : ""}只保存在這台裝置的瀏覽器裡（30 天），重新整理或下次回來會自動恢復。
+        <button type="button" onClick={onClearSaved} className="ml-2 underline underline-offset-4 hover:text-[#dcc08d]">
+          清除本機紀錄
+        </button>
+      </p>
     </div>
   );
 }
@@ -1697,8 +1852,8 @@ function buildFreeOutline(result: CalcResult): string {
   const rise = risingSign ?? sunSign;
   const seg1 = `外在上，你給人的第一印象偏向${rise}——容易顯得${ZODIAC_TRAITS[rise].strengths.slice(0, 2).join("、")}，這是別人最先接收到的你，但未必等於你內心真正的需要。`;
   const seg2 = moonSign
-    ? `往內看，你其實是${moonSign}式的：特別在意安全感與被穩定對待，情緒上來時容易先收在心裡，需要確定夠安全才願意打開自己。`
-    : `往內看，你比表面看起來更在意安全感，需要確定夠安全才願意打開自己。`;
+    ? `往內看，你的月亮在${moonSign}，情緒需求偏向${ZODIAC_TRAITS[moonSign].strengths.slice(0, 2).join("與")}，壓力來時也容易${ZODIAC_TRAITS[moonSign].blindspots[0]}——這是你安頓自己的方式。`
+    : `往內看，你比表面看起來更在意自己的節奏，需要用自己的方式安頓情緒。`;
   const seg3 = `而你的核心始終是${sunSign}，渴望活出${ZODIAC_TRAITS[sunSign].strengths[0]}的樣子。`
     + `在人際或關係裡，你常一邊想撐起${rise}的形象，一邊又希望對方接得住${moonSign ?? sunSign}的需要——這份落差，正是你最值得被理解的地方。`;
   return seg1 + seg2 + seg3;
@@ -1707,7 +1862,7 @@ function buildFreeOutline(result: CalcResult): string {
 /** 免費提醒（60～100 字）：具體、實用、有陪伴感，不玄 */
 function buildFreeReminder(result: CalcResult): string {
   const focus = result.moonSign ?? result.venusSign ?? result.sunSign;
-  return `近期可以先觀察自己在哪些關係裡最容易委屈，那通常不是你太敏感，而是${focus}的你已經忍了一段時間。先看見自己的需求，比急著配合別人更重要——把你真正在意的事說出口，關係才會慢慢回到對的節奏。`;
+  return `近期可以先觀察：什麼樣的相處方式讓${focus}的你最放鬆、什麼又最耗電。把自己的需求說清楚，不用等到累積滿了才開口——關係的節奏，通常從一句老實話開始調整。`;
 }
 
 /**
@@ -1792,6 +1947,7 @@ function UnlockGate({
   onStoreResult,
   onAdminTestUnlock,
   onDirectUnlock,
+  onRestoreSaved,
 }: {
   result: CalcResult;
   unlockState: UnlockState;
@@ -1801,7 +1957,8 @@ function UnlockGate({
   onPendingOrder: (order: string) => void;
   onStoreResult: (sid: string) => void;
   onAdminTestUnlock: () => void;
-  onDirectUnlock: (sid: string) => void;
+  onDirectUnlock: (sid: string, codeHash?: string) => void;
+  onRestoreSaved: (saved: SavedAstroRecord) => void;
 }) {
   const [loading, setLoading] = useState(false);
   const [unlockError, setUnlockError] = useState("");
@@ -1899,6 +2056,17 @@ function UnlockGate({
     }
     setReissueLoading(true);
     setReissueError("");
+    // 同一裝置曾用此序號解鎖：直接恢復本機已解鎖內容，不打後端、不重複兌換。
+    const saved = loadAstroRecord();
+    if (saved?.unlocked && saved.unlockCodeHash) {
+      try {
+        if ((await hashUnlockCode(code)) === saved.unlockCodeHash) {
+          setReissueLoading(false);
+          onRestoreSaved(saved);
+          return;
+        }
+      } catch { /* 雜湊失敗就走正常驗證 */ }
+    }
     const sid = `reissue-${code}`;
     onStoreResult(sid);
     try {
@@ -1911,7 +2079,7 @@ function UnlockGate({
       if (!data.ok) {
         const msgMap: Record<string, string> = {
           CODE_NOT_FOUND:   "序號不存在，請確認是否輸入正確。",
-          CODE_ALREADY_USED: "此序號已使用過，無法重複兌換。",
+          CODE_ALREADY_USED: "此序號已使用過，無法在新的資料上重複兌換。若你曾在這台裝置解鎖，內容會自動恢復；若換了裝置或已清除瀏覽器紀錄，請聯繫客服協助回看。",
           CODE_EXPIRED:     "序號已過期，請聯繫客服重新補發。",
           INVALID_CODE_FORMAT: "序號格式有誤，應為 AP- 開頭共 11 碼。",
         };
@@ -1919,7 +2087,9 @@ function UnlockGate({
         setReissueLoading(false);
         return;
       }
-      onDirectUnlock(sid);
+      let codeHash: string | undefined;
+      try { codeHash = await hashUnlockCode(code); } catch { /* 存不到雜湊仍可解鎖 */ }
+      onDirectUnlock(sid, codeHash);
     } catch {
       setReissueError("網路錯誤，請稍後再試。");
       setReissueLoading(false);

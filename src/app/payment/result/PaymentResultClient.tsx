@@ -386,7 +386,7 @@ export default function PaymentResultClient() {
 
   function fmtExpiry(iso: string | null | undefined): string {
     if (!iso) return "—";
-    return new Date(iso).toLocaleDateString("zh-TW", { year: "numeric", month: "long", day: "numeric" });
+    return new Date(iso).toLocaleDateString("zh-TW", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Taipei" });
   }
 
   // ── Loading / Pending ─────────────────────────────────────────────────────

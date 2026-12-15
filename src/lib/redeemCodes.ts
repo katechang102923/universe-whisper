@@ -140,8 +140,7 @@ export function buildRedeemShareText(
   const expiry = expiresAt.toLocaleDateString("zh-TW", {
     year: "numeric",
     month: "long",
-    day: "numeric",
-  });
+    day: "numeric", timeZone: "Asia/Taipei" });
   return [
     `你的宇宙通行碼：${code}`,
     `方案：${displayName}`,
