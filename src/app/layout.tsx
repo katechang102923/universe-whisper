@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://universe-whisper.vercel.app"),
@@ -32,6 +33,8 @@ export default function RootLayout({
   return (
     <html lang="zh-Hant">
       <body>
+        {/* GA4 預留：未設定 NEXT_PUBLIC_GA_MEASUREMENT_ID 時不載入任何 script */}
+        <GoogleAnalytics />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

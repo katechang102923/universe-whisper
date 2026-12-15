@@ -20,7 +20,15 @@
 
 :root {
   color-scheme: dark;
-  background: #0a1028;
+  background: #0d1226;
+  /* 品牌色：深夜藍、古金、低飽和紫、暖紙色 */
+  --night: #0d1226;
+  --night-soft: #141a33;
+  --gold-old: #c9a86a;
+  --gold-soft: #dcc08d;
+  --violet-muted: #9a8bb8;
+  --paper: #f2ead8;
+  --line-gold: rgba(201, 168, 106, 0.28);
 }
 
 * {
@@ -30,10 +38,11 @@
 body {
   margin: 0;
   min-height: 100vh;
+  /* 平坦的深夜藍，只留一層極淡的紫色夜幕，不做漸層帶 */
   background:
-    radial-gradient(circle at 18% 8%, rgba(109, 77, 242, 0.14), transparent 30%),
-    linear-gradient(165deg, #070b20 0%, #0d1330 55%, #161238 100%);
-  color: #f7f1df;
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(126, 115, 158, 0.13), transparent 70%),
+    #0d1226;
+  color: #f2ead8;
 }
 
 a {
@@ -44,14 +53,14 @@ a {
 .star-field {
   position: relative;
   background-image:
-    radial-gradient(circle, rgba(247, 241, 223, 0.75) 1px, transparent 1px),
-    radial-gradient(circle, rgba(203, 184, 255, 0.5) 1px, transparent 1px);
+    radial-gradient(circle, rgba(242, 234, 216, 0.34) 1px, transparent 1.4px),
+    radial-gradient(circle, rgba(201, 168, 106, 0.26) 1px, transparent 1.4px);
   background-position:
-    0 0,
-    24px 36px;
+    18px 26px,
+    96px 130px;
   background-size:
-    140px 140px,
-    210px 210px;
+    260px 260px,
+    380px 380px;
 }
 
 
@@ -72,23 +81,15 @@ a {
 }
 
 .glass-card {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28), 0 0 42px rgba(203, 184, 255, 0.16);
-  backdrop-filter: blur(18px);
+  border: 1px solid rgba(201, 168, 106, 0.24);
+  background: #121830;
+  box-shadow: 0 14px 36px rgba(3, 5, 16, 0.38);
 }
 
 .cosmic-tool-panel {
-  border: 1px solid rgba(203, 184, 255, 0.18);
-  background:
-    radial-gradient(circle at 14% 4%, rgba(247, 241, 223, 0.13), transparent 24%),
-    radial-gradient(circle at 88% 18%, rgba(142, 240, 221, 0.12), transparent 22%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(7, 11, 30, 0.58));
-  box-shadow:
-    0 28px 90px rgba(0, 0, 0, 0.34),
-    0 0 54px rgba(203, 184, 255, 0.18),
-    inset 0 0 0 1px rgba(247, 241, 223, 0.04);
-  backdrop-filter: blur(20px);
+  border: 1px solid rgba(201, 168, 106, 0.22);
+  background: #121830;
+  box-shadow: 0 18px 44px rgba(3, 5, 16, 0.4);
 }
 
 .cosmic-loader {
@@ -113,16 +114,15 @@ a {
 .tarot-card-back,
 .tarot-image-card {
   position: relative;
-  border: 1px solid rgba(216, 189, 112, 0.42);
+  border: 1px solid rgba(201, 168, 106, 0.45);
   background:
     radial-gradient(circle at 50% 18%, rgba(247, 241, 223, 0.16), transparent 22%),
     radial-gradient(circle at 20% 78%, rgba(142, 240, 221, 0.14), transparent 22%),
     linear-gradient(150deg, rgba(22, 16, 52, 0.98), rgba(8, 12, 36, 0.98));
   box-shadow:
-    inset 0 0 0 1px rgba(247, 241, 223, 0.08),
-    inset 0 0 0 8px rgba(216, 189, 112, 0.08),
-    0 20px 70px rgba(0, 0, 0, 0.32),
-    0 0 42px rgba(203, 184, 255, 0.18);
+    inset 0 0 0 1px rgba(242, 234, 216, 0.06),
+    inset 0 0 0 8px rgba(201, 168, 106, 0.06),
+    0 20px 48px rgba(3, 5, 16, 0.42);
 }
 
 /* card back clips to its rounded corners; image card must NOT clip so bottom text stays visible */
@@ -174,7 +174,7 @@ a {
   box-shadow:
     inset 0 0 0 1px rgba(247, 241, 223, 0.08),
     inset 0 0 0 8px rgba(216, 189, 112, 0.08),
-    0 0 46px rgba(142, 240, 221, 0.2),
+    0 0 0 1px rgba(201, 168, 106, 0.25),
     0 24px 80px rgba(0, 0, 0, 0.34);
 }
 
@@ -182,7 +182,7 @@ a {
   box-shadow:
     inset 0 0 0 1px rgba(247, 241, 223, 0.08),
     inset 0 0 0 8px rgba(216, 189, 112, 0.08),
-    0 0 52px rgba(203, 184, 255, 0.27),
+    0 0 0 1px rgba(154, 139, 184, 0.35),
     0 24px 80px rgba(0, 0, 0, 0.34);
 }
 
@@ -206,12 +206,11 @@ a {
   width: min(100%, 340px);
   overflow: hidden;
   border: 1px solid rgba(216, 189, 112, 0.58);
-  border-radius: 28px;
-  background: rgba(7, 11, 30, 0.74);
+  border-radius: 10px;
+  background: rgba(13, 18, 38, 0.9);
   box-shadow:
-    0 0 0 6px rgba(216, 189, 112, 0.08),
-    0 18px 46px rgba(0, 0, 0, 0.34),
-    0 0 30px rgba(216, 189, 112, 0.16);
+    0 0 0 5px rgba(201, 168, 106, 0.07),
+    0 18px 40px rgba(3, 5, 16, 0.42);
 }
 
 .tarot-art-panel {
@@ -318,11 +317,8 @@ a {
 .cosmic-reading-card {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 14% 0%, rgba(247, 241, 223, 0.1), transparent 24%),
-    radial-gradient(circle at 86% 18%, rgba(203, 184, 255, 0.14), transparent 26%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(7, 11, 30, 0.48));
-  backdrop-filter: blur(16px);
+  border: 1px solid rgba(201, 168, 106, 0.2);
+  background: #121830;
 }
 
 .cosmic-reading-card::before {
@@ -339,7 +335,7 @@ a {
   background-size:
     90px 90px,
     138px 138px;
-  opacity: 0.28;
+  opacity: 0.12;
 }
 
 .cosmic-reading-card > * {
@@ -736,75 +732,119 @@ a {
   }
 }
 
-/* ── UI refresh design system (2026-12-15) ─────────────────────────────── */
+/* ── 品牌視覺：溫柔、神祕的個人占卜空間（2026-12-15） ───────────────────
+   深夜藍平底、古金細線、低飽和紫、暖紙色文字。
+   復古書籍／童話插畫質感：小圓角、雙線框、目錄式排版。
+   避免大量漸層、發光、玻璃擬態與膠囊標籤。 */
 body {
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-::selection { background: rgba(216, 189, 112, 0.35); color: #fff8df; }
-:focus-visible { outline: 2px solid rgba(216, 189, 112, 0.75); outline-offset: 3px; border-radius: 6px; }
+::selection { background: rgba(201, 168, 106, 0.38); color: #fff8e6; }
+:focus-visible { outline: 2px solid rgba(201, 168, 106, 0.8); outline-offset: 3px; border-radius: 4px; }
 
 .font-display {
   font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
 }
-.gold-text {
-  color: #d8bd70;
-}
+.gold-text { color: #dcc08d; }
 .eyebrow {
-  font-size: 0.72rem; font-weight: 600;
-  letter-spacing: 0.32em; text-transform: uppercase;
-  color: rgba(216, 189, 112, 0.85);
+  font-size: 0.78rem; font-weight: 600;
+  letter-spacing: 0.28em;
+  color: rgba(201, 168, 106, 0.9);
 }
+
+/* 平面面板：深夜藍底 + 古金細邊，不用玻璃擬態 */
 .glass-panel {
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  background: rgba(255, 255, 255, 0.045);
-  box-shadow: 0 16px 44px rgba(2, 4, 18, 0.32);
-  backdrop-filter: blur(12px);
+  border: 1px solid rgba(201, 168, 106, 0.2);
+  background: #121830;
+  box-shadow: 0 14px 36px rgba(3, 5, 16, 0.34);
 }
 .gold-panel {
-  border: 1px solid rgba(216, 189, 112, 0.42);
-  background: linear-gradient(160deg, rgba(34,26,70,0.85), rgba(12,17,42,0.92));
-  box-shadow: 0 20px 56px rgba(2,4,18,0.42);
-  backdrop-filter: blur(18px);
+  border: 1px solid rgba(201, 168, 106, 0.42);
+  background: #151b36;
+  box-shadow:
+    inset 0 0 0 4px #151b36,
+    inset 0 0 0 5px rgba(201, 168, 106, 0.22),
+    0 18px 44px rgba(3, 5, 16, 0.4);
 }
+
+/* 書頁插圖框：雙線古金邊，像舊書裡的版畫 */
+.plate-frame {
+  border: 1px solid rgba(201, 168, 106, 0.55);
+  background: #10162e;
+  box-shadow:
+    inset 0 0 0 1px #10162e,
+    inset 0 0 0 2px rgba(201, 168, 106, 0.3),
+    0 22px 48px rgba(3, 5, 16, 0.45);
+}
+
+/* 章節分隔：一條細線，像翻到新的一頁 */
+.book-section {
+  border-top: 1px solid rgba(201, 168, 106, 0.22);
+  padding-top: 3.5rem;
+}
+@media (min-width: 640px) {
+  .book-section { padding-top: 4.5rem; }
+}
+
+/* 按鈕：復古信箋風——古金雙線框、微圓角、襯線字、火漆小印，手機好按（≥56px） */
 .btn-primary {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-  min-height: 56px; padding: 0.9rem 2rem; border-radius: 999px;
-  font-weight: 800; font-size: 1.05rem; color: #14102e; text-align: center;
-  background: #d8bd70;
-  box-shadow: 0 10px 28px rgba(2,4,18,0.35);
-  transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+  min-height: 58px; padding: 0.95rem 2.1rem; border-radius: 6px;
+  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  font-weight: 700; font-size: 1.05rem; letter-spacing: 0.08em;
+  color: #241d33; text-align: center;
+  background: linear-gradient(180deg, #d6ba82 0%, #c9a86a 55%, #bd9a5c 100%);
+  border: 1px solid #8f713c;
+  box-shadow:
+    inset 0 0 0 3px rgba(201, 168, 106, 0.0),
+    inset 0 0 0 4px rgba(255, 248, 225, 0.55),
+    inset 0 1px 0 rgba(255, 248, 225, 0.5),
+    0 12px 28px rgba(3, 5, 16, 0.42);
+  transition: transform .18s ease, filter .18s ease;
 }
-.btn-primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
-.btn-primary:active { transform: scale(0.98); }
+.btn-primary::before {
+  content: "☾";
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.45em; height: 1.45em; flex-shrink: 0;
+  border-radius: 999px;
+  font-size: 0.82em; line-height: 1; color: #f6ecd2;
+  background: radial-gradient(circle at 35% 30%, #a9834a, #7d5f2e 72%);
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 225, 0.45), 0 1px 3px rgba(60, 42, 10, 0.45);
+}
+.btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.btn-primary:active { transform: scale(0.985); }
 .btn-ghost {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-  min-height: 52px; padding: 0.8rem 1.6rem; border-radius: 999px;
-  font-weight: 600; font-size: 0.95rem; color: #e9e2ff; text-align: center;
-  border: 1px solid rgba(203,184,255,0.42);
-  background: rgba(203,184,255,0.08);
-  backdrop-filter: blur(10px);
+  min-height: 54px; padding: 0.85rem 1.7rem; border-radius: 6px;
+  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  font-weight: 600; font-size: 0.95rem; letter-spacing: 0.06em; color: #f2ead8; text-align: center;
+  border: 1px solid rgba(201, 168, 106, 0.55);
+  background: rgba(18, 24, 48, 0.55);
+  box-shadow: inset 0 0 0 3px rgba(13, 18, 38, 0), inset 0 0 0 4px rgba(201, 168, 106, 0.18);
   transition: transform .18s ease, background .18s ease, border-color .18s ease;
 }
-.btn-ghost:hover { background: rgba(203,184,255,0.12); border-color: rgba(216,189,112,0.5); }
-.btn-ghost:active { transform: scale(0.98); }
+.btn-ghost:hover { background: rgba(154, 139, 184, 0.1); border-color: rgba(201, 168, 106, 0.55); }
+.btn-ghost:active { transform: scale(0.985); }
+
+/* 小標籤：方形細邊，不再用膠囊 */
 .chip {
   display: inline-flex; align-items: center; gap: 0.35rem;
-  border-radius: 999px; padding: 0.32rem 0.8rem;
-  font-size: 0.75rem; font-weight: 600;
-  border: 1px solid rgba(216,189,112,0.34);
-  background: rgba(216,189,112,0.09); color: rgba(247,241,223,0.92);
+  border-radius: 4px; padding: 0.3rem 0.7rem;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em;
+  border: 1px solid rgba(201, 168, 106, 0.38);
+  background: rgba(201, 168, 106, 0.07); color: rgba(242, 234, 216, 0.92);
 }
 
 /* Step indicator */
 .step-dot {
   display: flex; align-items: center; justify-content: center;
   width: 26px; height: 26px; flex-shrink: 0; border-radius: 999px;
-  font-size: 12px; font-weight: 800; color: #14102e;
-  background: linear-gradient(135deg, #f7d987, #d8bd70);
-  box-shadow: 0 0 16px rgba(216,189,112,0.4);
+  font-size: 12px; font-weight: 800; color: #1c1830;
+  background: #c9a86a;
 }
 
 /* Paywall emphasis */
@@ -812,4 +852,58 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .cat-float, .floating-star { animation: none !important; }
+}
+
+/* 紙張紋理：極細的暖紙色噪點，像舊書頁面，不做發光漸層 */
+body {
+  background-image:
+    radial-gradient(circle, rgba(242, 234, 216, 0.045) 0.6px, transparent 1px),
+    radial-gradient(circle, rgba(201, 168, 106, 0.035) 0.6px, transparent 1px);
+  background-position: 0 0, 37px 53px;
+  background-size: 110px 110px, 170px 170px;
+}
+
+/* Hero 插畫與深夜藍背景融合：四邊漸隱，避免矩形貼圖感 */
+.hero-blend {
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0, #000 9%, #000 76%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent 0, #000 9%, #000 76%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* 信封開啟：揭曉時信封緩緩浮起、火漆印章輕輕鬆開 */
+.envelope-open {
+  animation: envelope-open 1.15s cubic-bezier(0.22, 0.78, 0.26, 1) both;
+  transform-origin: 50% 78%;
+}
+@keyframes envelope-open {
+  0% { opacity: 0; transform: translateY(18px) scale(0.965) rotate(-0.6deg); }
+  55% { opacity: 1; transform: translateY(-4px) scale(1.008) rotate(0.3deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+.wax-seal-pulse {
+  animation: wax-seal 1.15s ease-out both;
+  transform-origin: center;
+}
+@keyframes wax-seal {
+  0% { transform: scale(1); filter: brightness(1); }
+  45% { transform: scale(1.14) rotate(-4deg); filter: brightness(1.18); }
+  100% { transform: scale(1) rotate(0deg); filter: brightness(1.04); }
+}
+/* 選牌已選：火漆印章落下 */
+.wax-stamp {
+  animation: wax-stamp 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes wax-stamp {
+  0% { opacity: 0; transform: scale(1.7) rotate(-14deg); }
+  70% { opacity: 1; transform: scale(0.94) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .envelope-open, .wax-seal-pulse, .wax-stamp,
+  .ritual-reveal-card, .riffle-card-left, .riffle-card-right { animation: none !important; }
 }
