@@ -1811,6 +1811,19 @@ function UnlockGate({
   const [showReissue, setShowReissue] = useState(false);
   const [ecpayData, setEcpayData] = useState<{ actionUrl: string; params: Record<string, string> } | null>(null);
 
+  // 綠界取消／返回（bfcache 還原）時重置，避免卡在「確認付款中…」且欄位 disabled
+  useEffect(() => {
+    const reset = () => { setLoading(false); setEcpayData(null); };
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) reset(); };
+    const onVisible = () => { if (document.visibilityState === "visible") reset(); };
+    window.addEventListener("pageshow", onPageShow);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
   // Auto-submit ECPay form when params arrive
   useEffect(() => {
     if (ecpayData && ecpayFormRef.current) {
