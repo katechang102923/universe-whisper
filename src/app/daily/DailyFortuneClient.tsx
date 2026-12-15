@@ -164,7 +164,7 @@ function Stars({ count, size = "base" }: { count: number; size?: "sm" | "base" |
   const cls = size === "sm" ? "text-sm" : size === "lg" ? "text-xl" : "text-base";
   return (
     <span className={`whitespace-nowrap tracking-widest ${cls}`} aria-label={`${safe} 顆星`}>
-      <span className="text-amber-300">{"★".repeat(safe)}</span>
+      <span className="text-[#dcc08d]">{"★".repeat(safe)}</span>
       <span className="text-moon/22">{"☆".repeat(5 - safe)}</span>
     </span>
   );
@@ -229,7 +229,7 @@ async function generateZodiacStoryImage(slug: ZodiacSlug, sign: HoroscopeSign, s
   const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, "#05071d"); bg.addColorStop(0.55, "#0d0b2a"); bg.addColorStop(1, "#1a0e2e");
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  try { const bi = await zLoadImg("/reference/story-bg.png"); ctx.drawImage(bi, 0, 0, W, H); } catch { /* gradient fallback */ }
+  try { const bi = await zLoadImg("/images/brand/hero-mobile.webp"); ctx.drawImage(bi, 0, 0, W, H); } catch { /* gradient fallback */ }
 
   for (const [x, y, sz, a] of [[110, 90, 26, 0.55], [W - 130, 125, 20, 0.38], [88, H - 228, 22, 0.45], [W - 108, H - 260, 18, 0.38]] as [number, number, number, number][]) {
     ctx.font = `${sz}px serif`; ctx.fillStyle = `rgba(247,217,135,${a})`; ctx.textAlign = "left";

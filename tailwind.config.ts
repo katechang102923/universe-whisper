@@ -17,7 +17,7 @@ const config: Config = {
         gold: "#d8bd70"
       },
       boxShadow: {
-        glow: "0 0 42px rgba(203, 184, 255, 0.22)"
+        glow: "0 14px 36px rgba(3, 5, 16, 0.38)"
       }
     }
   },

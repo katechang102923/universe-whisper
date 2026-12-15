@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { sendGaEvent } from "@/lib/ga";
 
 const ANON_ID_KEY = "cosmic_anon_id";
 const SESSION_KEY = "uw_traffic_session";
@@ -77,7 +78,11 @@ function throttleWindowMs(eventType: string) {
   if (eventType === "page_view") return 30000;
   if (eventType === "session_start") return SESSION_TIMEOUT_MS;
   if (eventType === "tarot_draw_complete") return 5000;
+  if (eventType === "free_draw") return 5000;
   if (eventType === "payment_success") return SESSION_TIMEOUT_MS;
+  if (eventType === "payment_failed") return SESSION_TIMEOUT_MS;
+  // paywall_view / paywall_click / checkout_start 使用預設 10 秒節流：
+  // 同一 session 同一頁短時間內重複觸發（捲動進出、取消後重按）只計一次。
   return 10000;
 }
 
@@ -101,6 +106,16 @@ function shouldSendAnalytics(payload: Record<string, unknown>) {
 
 function sendAnalytics(payload: Record<string, unknown>, beacon = false) {
   if (!shouldSendAnalytics(payload)) return;
+  // 轉換事件同步送 GA4（未設定 NEXT_PUBLIC_GA_MEASUREMENT_ID 時為 no-op；
+  // 非轉換事件如 heartbeat 會被 sendGaEvent 的白名單擋下）。
+  // 只在通過本站節流、確定要送出時才同步，兩邊計數口徑一致。
+  const eventType = typeof payload.eventType === "string" ? payload.eventType : "";
+  const path = typeof payload.path === "string" ? payload.path : "";
+  const source = typeof payload.source === "string" ? payload.source : "";
+  sendGaEvent(eventType, {
+    page_path: path,
+    ...(source ? { funnel_source: source } : {}),
+  });
   const body = JSON.stringify(payload);
   if (beacon && typeof navigator !== "undefined" && "sendBeacon" in navigator) {
     const blob = new Blob([body], { type: "application/json" });
@@ -114,10 +129,86 @@ function sendAnalytics(payload: Record<string, unknown>, beacon = false) {
   }).catch(() => undefined);
 }
 
+function elementText(element: Element | null) {
+  return element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+}
+
 function textIncludes(target: EventTarget | null, keywords: string[]) {
   const element = target instanceof Element ? target.closest("button,a") : null;
-  const text = element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+  const text = elementText(element);
   return keywords.some((keyword) => text.includes(keyword));
+}
+
+/** 漏斗事件來源標記，用來區分塔羅付費牆與三重星座付費牆。 */
+function sourceForPath(path: string) {
+  if (path.startsWith("/astro-profile")) return "astro_profile";
+  if (path === "/tarot" || path.startsWith("/tarot/")) return "tarot";
+  return "";
+}
+
+function isPaywallPath(path: string) {
+  return sourceForPath(path) !== "";
+}
+
+/**
+ * 付費牆 CTA 按鈕文字（開啟付款視窗／方案選擇）。
+ * 涵蓋新舊文案：「NT$49 解鎖完整解讀」「NT$49，看完整解讀」
+ * 「解鎖完整星盤人格解析 NT$149」。
+ * 注意排除已付款後的動作：「使用通行碼解鎖完整版」是兌換、
+ * 「寄送完整解讀到 Email」是收藏，都不是付費牆點擊。
+ */
+function isPaywallCtaText(text: string) {
+  if (text.includes("使用通行碼") || text.includes("寄送") || text.includes("送出")) return false;
+  if (/(解鎖|看|查看|開啟).{0,4}完整(解讀|星盤|版)/.test(text)) return true;
+  if (text.includes("購買宇宙通行碼")) return true;
+  // 通行碼方案按鈕：「宇宙通行碼 單次 49 元 …」等
+  if (text.includes("宇宙通行碼") && /(單次|五次|十次)/.test(text)) return true;
+  return false;
+}
+
+/** 前往金流結帳的按鈕文字（按下後導向綠界付款頁）。 */
+function isCheckoutCtaText(text: string) {
+  return ["前往綠界", "確認付款", "前往付款", "立即付款", "前往結帳"].some((keyword) =>
+    text.includes(keyword),
+  );
+}
+
+/** 可用 data-analytics 屬性直接標記的點擊事件（優先於文字偵測）。 */
+const DATA_ANALYTICS_CLICK_EVENTS = new Set([
+  "paywall_click",
+  "checkout_start",
+  "full_reading_click",
+  "free_unlock",
+  "line_save",
+  "share_image_download_click",
+]);
+
+/**
+ * 分類一次點擊要送出的漏斗事件（可同時送多個）：
+ * - 元素或其祖先有 data-analytics="<事件名>" 時以屬性為準，不做文字猜測。
+ * - 否則用按鈕文字偵測：付費牆 CTA = paywall_click；
+ *   前往綠界／確認付款 = checkout_start；
+ *   三重星座的「解鎖完整星盤…NT$149」按下即直接建立訂單導向綠界，
+ *   因此同時計 paywall_click 與 checkout_start，漏斗才不會斷裂。
+ * - 文字偵測的 paywall_click 只限塔羅／三重星座頁，避免首頁
+ *   「抽牌後解鎖完整解讀」等導流連結灌水（首頁價格對照卡也不是付費牆）。
+ */
+function classifyFunnelClick(target: EventTarget | null, path: string): string[] {
+  if (!(target instanceof Element)) return [];
+
+  const marked = target.closest("[data-analytics]")?.getAttribute("data-analytics") ?? "";
+  if (DATA_ANALYTICS_CLICK_EVENTS.has(marked)) return [marked];
+
+  const element = target.closest("button,a");
+  const text = elementText(element);
+  if (!text) return [];
+
+  const events: string[] = [];
+  if (isPaywallPath(path) && isPaywallCtaText(text)) events.push("paywall_click");
+  if (isCheckoutCtaText(text) || (isPaywallPath(path) && text.includes("解鎖完整星盤"))) {
+    events.push("checkout_start");
+  }
+  return events;
 }
 
 export function TrafficAnalyticsTracker() {
@@ -130,6 +221,7 @@ export function TrafficAnalyticsTracker() {
   const anonymousIdRef = useRef("");
   const currentPathRef = useRef(pathname || "/");
   const sentPaymentRef = useRef(false);
+  const sentPaymentFailedRef = useRef(false);
 
   useEffect(() => {
     if (!pathname || !isFrontendPath(pathname)) return;
@@ -211,30 +303,74 @@ export function TrafficAnalyticsTracker() {
 
     const handleClick = (event: MouseEvent) => {
       if (!sessionIdRef.current || !anonymousIdRef.current) return;
-      let eventType = "";
-      if (textIncludes(event.target, ["完整版", "完整解讀"])) eventType = "full_reading_click";
-      if (textIncludes(event.target, ["Facebook 解鎖", "分享 Facebook"])) eventType = "free_unlock";
-      if (textIncludes(event.target, ["LINE 看我的結果", "LINE 保存", "LINE"])) eventType = "line_save";
-      if (textIncludes(event.target, ["下載限動圖片", "下載分享圖"])) eventType = "share_image_download_click";
-      if (!eventType) return;
-      sendAnalytics({
-        eventType,
-        sessionId: sessionIdRef.current,
-        anonymousId: anonymousIdRef.current,
-        path: currentPathRef.current,
-      });
+      // 既有事件維持原口徑（同一點擊只計一個、後符合者優先），避免歷史序列斷裂；
+      // 例如「NT$49 解鎖完整解讀」仍計 full_reading_click，同時加計 paywall_click。
+      let legacyEventType = "";
+      if (textIncludes(event.target, ["完整版", "完整解讀"])) legacyEventType = "full_reading_click";
+      if (textIncludes(event.target, ["Facebook 解鎖", "分享 Facebook"])) legacyEventType = "free_unlock";
+      if (textIncludes(event.target, ["LINE 看我的結果", "LINE 保存", "LINE"])) legacyEventType = "line_save";
+      if (textIncludes(event.target, ["下載限動圖片", "下載分享圖"])) legacyEventType = "share_image_download_click";
+
+      const eventTypes = classifyFunnelClick(event.target, currentPathRef.current);
+      if (legacyEventType && !eventTypes.includes(legacyEventType)) eventTypes.push(legacyEventType);
+      if (!eventTypes.length) return;
+
+      const source = sourceForPath(currentPathRef.current);
+      for (const eventType of eventTypes) {
+        sendAnalytics({
+          eventType,
+          sessionId: sessionIdRef.current,
+          anonymousId: anonymousIdRef.current,
+          path: currentPathRef.current,
+          ...(source ? { source } : {}),
+        });
+      }
     };
 
     const originalFetch = window.fetch.bind(window);
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const response = await originalFetch(input, init);
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (url.includes("/api/tarot/draw") && response.ok && sessionIdRef.current && anonymousIdRef.current) {
+      if (!response.ok || !sessionIdRef.current || !anonymousIdRef.current) return response;
+
+      if (url.includes("/api/tarot/draw")) {
+        // tarot_draw_complete 維持既有口徑（所有抽牌完成）；
+        // free_draw 只計免費抽牌：請求 body 的 paidMode 為 true 時是付費抽牌，不計。
+        let paidMode = false;
+        try {
+          if (typeof init?.body === "string") {
+            paidMode = (JSON.parse(init.body) as { paidMode?: unknown }).paidMode === true;
+          }
+        } catch {
+          // body 非 JSON 時視為免費抽牌（與前端預設 paidMode=false 一致）
+        }
         sendAnalytics({
           eventType: "tarot_draw_complete",
           sessionId: sessionIdRef.current,
           anonymousId: anonymousIdRef.current,
           path: currentPathRef.current,
+        });
+        if (!paidMode) {
+          sendAnalytics({
+            eventType: "free_draw",
+            sessionId: sessionIdRef.current,
+            anonymousId: anonymousIdRef.current,
+            path: currentPathRef.current,
+            source: "tarot",
+          });
+        }
+      }
+
+      // 建立綠界訂單成功 = 即將導向綠界付款頁，作為 checkout_start 的備援觸發：
+      // 正常情況下點擊「前往綠界」已先送出，會被 10 秒節流擋下不重複計；
+      // 若按鈕文案日後改版導致文字偵測漏接，這裡仍能補上。
+      if (url.includes("/api/ecpay/create-order") || url.includes("/api/astro-profile/create-order")) {
+        sendAnalytics({
+          eventType: "checkout_start",
+          sessionId: sessionIdRef.current,
+          anonymousId: anonymousIdRef.current,
+          path: currentPathRef.current,
+          source: url.includes("/api/astro-profile/") ? "astro_profile" : "tarot",
         });
       }
       return response;
@@ -255,20 +391,122 @@ export function TrafficAnalyticsTracker() {
     };
   }, []);
 
+  // 付款結果頁：以結果文案偵測成功／失敗（與既有 payment_success 相同方式）。
+  // 失敗畫面標題為「付款未成功」；「付款失敗」一併涵蓋日後文案調整。
   useEffect(() => {
-    if (sentPaymentRef.current || pathname !== "/payment/result") return;
+    if (pathname !== "/payment/result") return;
+    if (sentPaymentRef.current && sentPaymentFailedRef.current) return;
     const timer = window.setInterval(() => {
-      if (!document.body.textContent?.includes("購買成功")) return;
-      sentPaymentRef.current = true;
-      window.clearInterval(timer);
-      sendAnalytics({
-        eventType: "payment_success",
-        sessionId: sessionIdRef.current,
-        anonymousId: anonymousIdRef.current,
-        path: pathname,
-      });
+      if (!sessionIdRef.current || !anonymousIdRef.current) return;
+      const text = document.body.textContent ?? "";
+      if (!sentPaymentRef.current && text.includes("購買成功")) {
+        sentPaymentRef.current = true;
+        sendAnalytics({
+          eventType: "payment_success",
+          sessionId: sessionIdRef.current,
+          anonymousId: anonymousIdRef.current,
+          path: pathname,
+        });
+      }
+      if (!sentPaymentFailedRef.current && (text.includes("付款未成功") || text.includes("付款失敗"))) {
+        sentPaymentFailedRef.current = true;
+        sendAnalytics({
+          eventType: "payment_failed",
+          sessionId: sessionIdRef.current,
+          anonymousId: anonymousIdRef.current,
+          path: pathname,
+        });
+      }
+      if (sentPaymentRef.current || sentPaymentFailedRef.current) window.clearInterval(timer);
     }, 1000);
     return () => window.clearInterval(timer);
+  }, [pathname]);
+
+  // 付費牆曝光（paywall_view）：付費牆區塊實際進入畫面才計一次。
+  // 候選元素優先序：data-analytics="paywall" 標記 > 塔羅頁 .paywall-card
+  // > 付費牆 CTA 按鈕文字（解鎖完整解讀／解鎖完整星盤／通行碼方案）。
+  // 首頁的 .paywall-card 是價格對照卡、不是抽牌後付費牆，故文字/class
+  // 偵測只限塔羅與三重星座頁；data-analytics 標記則任何前台頁都認。
+  // 同一個付費牆實例只計一次；付費牆消失（解鎖或離開結果）後重置，
+  // 下一次抽牌再出現時可再計。
+  useEffect(() => {
+    if (!pathname || !isFrontendPath(pathname)) return;
+    if (typeof IntersectionObserver === "undefined") return;
+
+    let sentForCurrentPaywall = false;
+    const observed = new WeakSet<Element>();
+
+    const collectCandidates = (): Element[] => {
+      const candidates = new Set<Element>(
+        document.querySelectorAll('[data-analytics="paywall"], [data-analytics="paywall_view"]'),
+      );
+      if (isPaywallPath(pathname)) {
+        if (sourceForPath(pathname) === "tarot") {
+          document.querySelectorAll(".paywall-card").forEach((el) => candidates.add(el));
+        }
+        document.querySelectorAll("button,a").forEach((el) => {
+          if (isPaywallCtaText(elementText(el))) candidates.add(el);
+        });
+      }
+      return Array.from(candidates);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (sentForCurrentPaywall) return;
+        const visible = entries.some(
+          (entry) =>
+            entry.isIntersecting &&
+            (entry.intersectionRatio >= 0.2 ||
+              // 付費牆比畫面高時，填滿畫面也算看見
+              entry.boundingClientRect.height > window.innerHeight),
+        );
+        if (!visible) return;
+        if (!sessionIdRef.current || !anonymousIdRef.current) return;
+        sentForCurrentPaywall = true;
+        const source = sourceForPath(pathname);
+        sendAnalytics({
+          eventType: "paywall_view",
+          sessionId: sessionIdRef.current,
+          anonymousId: anonymousIdRef.current,
+          path: pathname,
+          ...(source ? { source } : {}),
+        });
+      },
+      { threshold: [0.2, 0.5] },
+    );
+
+    let scanTimer: number | undefined;
+    const scan = () => {
+      const candidates = collectCandidates();
+      if (!candidates.length) {
+        // 付費牆已消失，重置後下一個付費牆實例可再計一次
+        sentForCurrentPaywall = false;
+        return;
+      }
+      for (const el of candidates) {
+        if (!observed.has(el)) {
+          observed.add(el);
+          observer.observe(el);
+        }
+      }
+    };
+    const scheduleScan = () => {
+      window.clearTimeout(scanTimer);
+      scanTimer = window.setTimeout(scan, 250);
+    };
+
+    scan();
+    // 抽牌結果／付費牆是互動後才掛載，用 MutationObserver 追蹤新節點
+    const mutationObserver =
+      typeof MutationObserver !== "undefined" ? new MutationObserver(scheduleScan) : null;
+    mutationObserver?.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      window.clearTimeout(scanTimer);
+      mutationObserver?.disconnect();
+      observer.disconnect();
+    };
   }, [pathname]);
 
   return null;

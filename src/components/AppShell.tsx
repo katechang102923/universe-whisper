@@ -1,8 +1,16 @@
+import Image from "next/image";
 import Link from "next/link";
 import { SiteNav } from "@/components/SiteNav";
 import { TrafficAnalyticsTracker } from "@/components/TrafficAnalyticsTracker";
 
 const footerLinks = [
+  { href: "/tarot", label: "免費塔羅抽牌" },
+  { href: "/tarot/love", label: "感情塔羅" },
+  { href: "/tarot/work", label: "工作塔羅" },
+  { href: "/tarot/money", label: "財運塔羅" },
+  { href: "/tarot/three-card", label: "三張牌占卜" },
+  { href: "/daily", label: "今日星座運勢" },
+  { href: "/astro-profile", label: "四核心星座" },
   { href: "/tarot-cards", label: "塔羅牌介紹" },
   { href: "/payment-info", label: "付款說明" },
   { href: "/privacy", label: "隱私政策" },
@@ -22,41 +30,49 @@ export function AppShell({
   return (
     <main className={`star-field min-h-screen overflow-hidden ${adminMode ? "admin-shell" : ""}`}>
       <TrafficAnalyticsTracker />
-      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-4 sm:px-6 lg:px-8">
-        <header className="glass-card sticky top-3 z-30 flex items-center justify-between gap-3 rounded-full border-gold/20 px-4 py-2.5 shadow-[0_18px_50px_rgba(2,4,18,0.45)] sm:px-5">
-          <Link href="/" className="flex shrink-0 items-center gap-2 text-moon" aria-label="宇宙偷偷話首頁">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-gold/45 bg-gold/12 text-base text-gold shadow-[0_0_18px_rgba(216,189,112,0.35)]" aria-hidden="true">✦</span>
-            <span className="font-display text-base font-bold tracking-[0.14em] sm:text-lg">宇宙偷偷話</span>
-          </Link>
-          <SiteNav />
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 pb-4 pt-0 sm:px-6 sm:py-4 lg:px-8">
+        <header className="sticky top-0 z-30 -mx-5 border-b border-[#c9a86a]/22 bg-[#0d1226]/95 px-5 py-2.5 sm:-mx-6 sm:px-6 sm:py-3.5 lg:-mx-8 lg:px-8">
+          <div className="flex items-center justify-between gap-3">
+            <Link href="/" className="flex shrink-0 items-center gap-2.5 text-[#f2ead8]" aria-label="宇宙偷偷話首頁">
+              <Image src="/images/brand/logo-mark.webp" alt="" width={600} height={600} className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#c9a86a]/60 sm:h-10 sm:w-10" />
+              <span className="font-display text-base font-semibold tracking-[0.18em] sm:text-xl">宇宙偷偷話</span>
+            </Link>
+            <SiteNav />
+          </div>
         </header>
         {children}
-        <footer className={`mt-auto border-t border-white/10 text-sm text-moon/62 ${adminMode ? "py-4" : "py-8"}`}>
+        <footer className={`mt-auto border-t border-[#c9a86a]/22 text-sm text-[#f2ead8]/72 ${adminMode ? "py-4" : "py-8"}`}>
           {adminMode ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-moon/42">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#f2ead8]/42">
               <span>宇宙偷偷話 · 後台管理</span>
               <nav className="flex gap-4">
-                <Link href="/" className="transition hover:text-moon">回到前台</Link>
-                <Link href="/admin/usage" className="transition hover:text-moon">後台總覽</Link>
+                <Link href="/" className="transition hover:text-[#f2ead8]">回到前台</Link>
+                <Link href="/admin/usage" className="transition hover:text-[#f2ead8]">後台總覽</Link>
               </nav>
             </div>
           ) : (
-            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
               <div>
-                <p className="font-display font-bold tracking-[0.14em] text-moon">✦ 宇宙偷偷話 <span className="text-moon/50">Universe Whisper</span></p>
-                <p className="mt-2 max-w-2xl leading-7">
+                <p className="flex items-center gap-2.5">
+                  <Image src="/images/brand/logo-mark.webp" alt="" width={600} height={600} className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#c9a86a]/40" />
+                  <span className="font-display font-semibold tracking-[0.18em] text-[#f2ead8]">宇宙偷偷話</span>
+                </p>
+                <p className="font-display mt-3 text-sm text-[#dcc08d]/85">
+                  有些心事，說不出口——那就交給今晚的星星吧。
+                </p>
+                <p className="mt-3 max-w-2xl leading-7">
                   內容僅供娛樂、自我探索與心靈陪伴參考，不構成醫療、法律、投資、財務或心理治療等專業建議。
                 </p>
-                <p className="mt-2 text-moon/60">
+                <p className="mt-2 text-[#f2ead8]/58">
                   客服信箱：{" "}
-                  <a href="mailto:ciut0000@gmail.com" className="underline underline-offset-2 transition hover:text-moon">
+                  <a href="mailto:ciut0000@gmail.com" className="underline underline-offset-2 transition hover:text-[#f2ead8]">
                     ciut0000@gmail.com
                   </a>
                 </p>
               </div>
-              <nav className="flex flex-wrap gap-x-4 gap-y-2 md:justify-end">
+              <nav className="flex flex-wrap gap-x-5 gap-y-2.5 md:max-w-xs md:justify-end">
                 {footerLinks.map((item) => (
-                  <Link key={item.href} href={item.href} className="transition hover:text-moon">
+                  <Link key={item.href} href={item.href} className="transition hover:text-[#f2ead8]">
                     {item.label}
                   </Link>
                 ))}

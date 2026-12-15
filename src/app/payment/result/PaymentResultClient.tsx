@@ -206,6 +206,22 @@ export default function PaymentResultClient() {
     if (order.emailSent) queueMicrotask(() => setCodeSaved(true));
   }, [order.emailSent]);
 
+  // 付款成功且是解鎖本次結果：自動回到抽牌頁解鎖生成，不必先保存/輸入通行碼（通行碼僅備援，已寄 Email 備份）
+  const autoRedirectedRef = useRef(false);
+  useEffect(() => {
+    const code = order.redeemCode ?? order.redeemCodeId ?? null;
+    if (autoRedirectedRef.current) return;
+    if (order.status !== "paid" || !code) return;
+    if (pendingTarot?.paymentPurpose !== "tarot_unlock_full") return;
+    autoRedirectedRef.current = true;
+    const t = window.setTimeout(() => {
+      window.location.replace(
+        `/tarot?code=${encodeURIComponent(code)}${pendingTarot.mode === "three_card" ? "&spread=three" : ""}`,
+      );
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [order.status, order.redeemCode, order.redeemCodeId, pendingTarot]);
+
   // 讀取塔羅抽牌暫存（單次付款接續流程用）
   useEffect(() => {
     try {
@@ -523,7 +539,7 @@ export default function PaymentResultClient() {
     }
     if (order.emailError && !order.emailSent) {
       return (
-        <div className="rounded-xl border border-amber-400/20 bg-amber-400/6 px-4 py-3 text-sm text-amber-400/90">
+        <div className="rounded-xl border border-[#c9a86a]/30 bg-[#c9a86a]/7 px-4 py-3 text-sm text-[#dcc08d]/95">
           ⚠ Email 備份寄送失敗，不影響通行碼使用。請先複製通行碼保存，或稍後再試。
         </div>
       );

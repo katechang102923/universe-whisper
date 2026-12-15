@@ -129,7 +129,7 @@ function GoogleAuthMobile({ onClose }: { onClose: () => void }) {
           <Link
             href="/admin/usage"
             onClick={onClose}
-            className="block rounded-2xl px-4 py-3 text-lavender/90 transition hover:bg-white/10"
+            className="block rounded-md px-4 py-3 text-lavender/90 transition hover:bg-white/10"
           >
             管理後台
           </Link>
@@ -244,10 +244,10 @@ export function SiteNav() {
           href="/tarot#tarot-mode-select"
           onClick={tarotNavClick}
           className={[
-            "flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition",
+            "flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#8f713c] px-4 py-2 font-display text-sm font-semibold tracking-[0.06em] transition",
             isTarotActive
-              ? "bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-midnight shadow-[0_0_16px_rgba(251,191,36,0.5)]"
-              : "bg-gradient-to-r from-amber-500/90 via-yellow-400/90 to-amber-400/90 text-midnight shadow-[0_0_10px_rgba(251,191,36,0.3)] hover:from-amber-400 hover:via-yellow-300 hover:to-amber-500 hover:shadow-[0_0_18px_rgba(251,191,36,0.55)]",
+              ? "bg-[#c3a468] text-[#241d33]"
+              : "bg-[#bfa066] text-[#241d33] hover:bg-[#cbb07a]",
           ].join(" ")}
         >
           <span aria-hidden="true">✦</span>
@@ -258,9 +258,9 @@ export function SiteNav() {
         <Link
           href="/redeem/check"
           className={[
-            "rounded-full px-3 py-2 text-sm transition",
+            "rounded-md px-3 py-2 text-sm transition",
             pathname === "/redeem/check"
-              ? "border border-amber-400/40 text-amber-300"
+              ? "border border-[#c9a86a]/45 text-[#dcc08d]"
               : "text-moon/76 hover:bg-white/10 hover:text-moon",
           ].join(" ")}
         >
@@ -271,7 +271,7 @@ export function SiteNav() {
         <Link
           href="/daily"
           className={[
-            "rounded-full px-3 py-2 transition",
+            "rounded-md px-3 py-2 transition",
             pathname === "/daily"
               ? "text-moon underline underline-offset-4"
               : "hover:bg-white/10 hover:text-moon",
@@ -284,7 +284,7 @@ export function SiteNav() {
         <Link
           href="/tarot-cards"
           className={[
-            "rounded-full px-3 py-2 transition",
+            "rounded-md px-3 py-2 transition",
             pathname === "/tarot-cards"
               ? "text-moon underline underline-offset-4"
               : "hover:bg-white/10 hover:text-moon",
@@ -297,7 +297,7 @@ export function SiteNav() {
         <Link
           href="/astro-profile"
           className={[
-            "rounded-full px-3 py-2 transition",
+            "rounded-md px-3 py-2 transition",
             pathname === "/astro-profile"
               ? "text-moon underline underline-offset-4"
               : "hover:bg-white/10 hover:text-moon",
@@ -313,7 +313,7 @@ export function SiteNav() {
         aria-expanded={open}
         aria-label="開啟導覽選單"
         onClick={() => setOpen((c) => !c)}
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-white/8 text-moon transition hover:bg-white/12 md:hidden"
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/8 text-moon transition hover:bg-white/12 md:hidden"
       >
         <span className="relative h-4 w-5">
           <span
@@ -330,16 +330,16 @@ export function SiteNav() {
 
       {/* 下拉選單 — 手機 */}
       {open && (
-        <nav className="absolute right-0 top-12 z-30 w-60 rounded-3xl border border-white/12 bg-midnight/95 p-2 text-sm text-moon shadow-glow backdrop-blur-xl md:hidden">
+        <nav className="absolute right-0 top-12 z-30 w-60 rounded-lg border border-[#c9a86a]/30 bg-[#10162e]/97 p-2 text-sm text-moon shadow-glow md:hidden">
           {/* 主 CTA */}
           <Link
             href="/tarot#tarot-mode-select"
             onClick={tarotNavClickMobile}
             className={[
-              "mb-1 flex items-center gap-2 rounded-2xl px-4 py-3 font-semibold transition",
+              "mb-1 flex min-h-[48px] items-center gap-2 rounded-md border border-[#8f713c] px-4 py-3 font-display font-semibold tracking-[0.06em] transition",
               isTarotActive
-                ? "bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-midnight"
-                : "bg-gradient-to-r from-amber-500/80 via-yellow-400/80 to-amber-400/80 text-midnight hover:from-amber-400 hover:via-yellow-300 hover:to-amber-500",
+                ? "bg-[#c3a468] text-[#241d33]"
+                : "bg-[#bfa066] text-[#241d33] hover:bg-[#cbb07a]",
             ].join(" ")}
           >
             <span aria-hidden="true">✦</span>
@@ -351,9 +351,9 @@ export function SiteNav() {
             href="/redeem/check"
             onClick={() => setOpen(false)}
             className={[
-              "block rounded-2xl px-4 py-3 transition",
+              "block rounded-md px-4 py-3 transition",
               pathname === "/redeem/check"
-                ? "text-amber-300"
+                ? "text-[#dcc08d]"
                 : "hover:bg-white/10",
             ].join(" ")}
           >
@@ -365,7 +365,7 @@ export function SiteNav() {
             href="/daily"
             onClick={() => setOpen(false)}
             className={[
-              "block rounded-2xl px-4 py-3 transition",
+              "block rounded-md px-4 py-3 transition",
               pathname === "/daily" ? "text-moon" : "hover:bg-white/10",
             ].join(" ")}
           >
@@ -377,7 +377,7 @@ export function SiteNav() {
             href="/tarot-cards"
             onClick={() => setOpen(false)}
             className={[
-              "block rounded-2xl px-4 py-3 transition",
+              "block rounded-md px-4 py-3 transition",
               pathname === "/tarot-cards" ? "text-moon" : "hover:bg-white/10",
             ].join(" ")}
           >
@@ -389,7 +389,7 @@ export function SiteNav() {
             href="/astro-profile"
             onClick={() => setOpen(false)}
             className={[
-              "block rounded-2xl px-4 py-3 transition",
+              "block rounded-md px-4 py-3 transition",
               pathname === "/astro-profile" ? "text-moon" : "hover:bg-white/10",
             ].join(" ")}
           >

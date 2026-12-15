@@ -72,6 +72,16 @@ type DailyMetrics = {
   pageViews: number;
   tarotDraws: number;
   freeDraws: number;
+  // 付費漏斗事件計數（analytics_events；freeDrawEvents 為 free_draw 事件數，
+  // 與上方 freeDraws 的 rate_limits 口徑不同，僅供漏斗對照）
+  freeDrawEvents: number;
+  paywallViews: number;
+  paywallClicks: number;
+  checkoutStarts: number;
+  paymentFailed: number;
+  generationStarts: number;
+  generationFailed: number;
+  readingsDelivered: number;
   paidSuccess: number;
   revenue: number;
   conversionRates: ConversionRates;
@@ -490,6 +500,14 @@ export async function GET(req: NextRequest) {
 
     const visitors = new Set<string>();
     let tarotDraws = 0;
+    let freeDrawEvents = 0;
+    let paywallViews = 0;
+    let paywallClicks = 0;
+    let checkoutStarts = 0;
+    let paymentFailed = 0;
+    let generationStarts = 0;
+    let generationFailed = 0;
+    let readingsDelivered = 0;
     let lineSends = 0;
     let tripleZodiacPageViews = 0;
     const sourceBreakdown: Record<string, number> = {};
@@ -497,6 +515,14 @@ export async function GET(req: NextRequest) {
       const uid = visitorKey(event);
       if (uid && (event.eventType === "session_start" || event.eventType === "page_view")) visitors.add(uid);
       if (event.eventType === "tarot_draw_complete") tarotDraws += 1;
+      if (event.eventType === "free_draw") freeDrawEvents += 1;
+      if (event.eventType === "paywall_view") paywallViews += 1;
+      if (event.eventType === "paywall_click") paywallClicks += 1;
+      if (event.eventType === "checkout_start") checkoutStarts += 1;
+      if (event.eventType === "payment_failed") paymentFailed += 1;
+      if (event.eventType === "generation_start") generationStarts += 1;
+      if (event.eventType === "generation_failed") generationFailed += 1;
+      if (event.eventType === "reading_delivered") readingsDelivered += 1;
       if (event.eventType === "line_save") lineSends += 1;
       if (event.eventType === "page_view" && featureFromPath(event.path ?? event.url) === "三重星座") tripleZodiacPageViews += 1;
       if (event.eventType === "session_start") {
@@ -673,6 +699,14 @@ export async function GET(req: NextRequest) {
       pageViews: statsPayload.traffic.today.pageViews,
       tarotDraws,
       freeDraws,
+      freeDrawEvents,
+      paywallViews,
+      paywallClicks,
+      checkoutStarts,
+      paymentFailed,
+      generationStarts,
+      generationFailed,
+      readingsDelivered,
       paidSuccess: paidSuccess || paidUnlocks,
       revenue,
       conversionRates: {
@@ -729,6 +763,15 @@ export async function GET(req: NextRequest) {
       dailyMetrics,
       visitors: visitors.size,
       freeDraws,
+      // 付費漏斗事件計數（新增欄位，不影響既有欄位口徑）
+      freeDrawEvents,
+      paywallViews,
+      paywallClicks,
+      checkoutStarts,
+      paymentFailed,
+      generationStarts,
+      generationFailed,
+      readingsDelivered,
       paidUnlocks,
       revenue,
       paymentRate: calcRatio(paidUnlocks, freeDraws + paidUnlocks),
@@ -769,6 +812,14 @@ export async function GET(req: NextRequest) {
       rangeEnd: rangeEnd.toISOString(),
       visitors: visitors.size,
       freeDraws,
+      freeDrawEvents,
+      paywallViews,
+      paywallClicks,
+      checkoutStarts,
+      paymentFailed,
+      generationStarts,
+      generationFailed,
+      readingsDelivered,
       paidUnlocks,
       revenue,
       dailyMetrics,

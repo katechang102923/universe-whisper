@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { getRedeemErrorMessage, type RedeemErrorCode } from "@/lib/redeemCodes";
 import { readJsonResponse } from "@/lib/readJsonResponse";
+import { trackEvent } from "@/lib/trackEvent";
 
 interface Props {
   resultId: string;
@@ -22,6 +23,7 @@ export default function RedeemCodeBlock({ resultId, onUnlocked }: Props) {
       return;
     }
 
+    trackEvent("generation_start");
     setLoading(true);
     setError("");
     setSuccess("");
@@ -39,11 +41,13 @@ export default function RedeemCodeBlock({ resultId, onUnlocked }: Props) {
       >(res, { ok: false, errorCode: "SERVER_ERROR" });
 
       if (!res.ok || !data.ok) {
+        trackEvent("generation_failed");
         const errorCode = "errorCode" in data ? data.errorCode : "SERVER_ERROR";
         setError(getRedeemErrorMessage(errorCode));
         return;
       }
 
+      trackEvent("reading_delivered");
       setSuccess(`解鎖成功，本通行碼剩餘 ${data.remainingUses} 次。`);
       onUnlocked(data.fullText, data.remainingUses);
     } catch {

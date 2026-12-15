@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from "next/image";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { ShareStoryCard } from "@/components/ShareStoryCard";
@@ -16,6 +17,7 @@ import {
 } from "@/components/PaymentConsentChecklist";
 import { PAID_CONSENT_VERSION } from "@/lib/paidConsents";
 import { readJsonResponse } from "@/lib/readJsonResponse";
+import { trackEvent } from "@/lib/trackEvent";
 import { normalizePlainText } from "@/lib/textUtils";
 
 type DrawStatus = "idle" | "drawing" | "selecting" | "revealing" | "revealed";
@@ -500,18 +502,16 @@ function ReadingSectionList({ text, limit }: { text: string; limit?: number }) {
   return (
     <div className="space-y-5">
       {visibleSections.map((section, index) => (
-        <article
-          key={`${section.title}-${index}`}
-          className="reading-fade-in rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.03] p-5 shadow-[0_18px_54px_rgba(8,10,35,0.2)] sm:p-6"
+        <article key={`${section.title}-${index}`} className="reading-fade-in"
           style={{ animationDelay: `${index * 0.55}s` }}
         >
           {section.title ? (
-            <h4 className="flex items-center gap-2.5 text-lg font-semibold text-moon">
+            <h4 className="flex items-center gap-2.5 text-lg font-semibold text-[#33241a]">
               <span className="h-4 w-1 rounded-full bg-gradient-to-b from-[#d8bd70] to-lavender/70" />
               {section.title}
             </h4>
           ) : null}
-          <p className="mt-3.5 whitespace-pre-line text-base leading-[1.95] text-moon/82">
+          <p className="letter-body mt-3 whitespace-pre-line">
             {section.body}
           </p>
         </article>
@@ -740,21 +740,19 @@ function ThreeCardReadingDisplay({
     { data: s.card3, card: spreadCards[2], idx: 2 },
   ];
 
-  const baseCard =
-    "reading-fade-in rounded-2xl border border-white/10 bg-white/[0.055] p-4 shadow-[0_12px_36px_rgba(8,10,35,0.18)] sm:p-5";
-  const baseTitle = "mb-3 text-xs tracking-[0.22em] text-lavender/70 uppercase";
-  const baseBody  = "whitespace-pre-line text-base leading-8 text-moon/80";
+  const baseCard = "reading-fade-in letter-rule pt-5";
+  const baseTitle = "mb-3 text-sm font-semibold tracking-[0.18em] text-[#7a5c2c]";
+  const baseBody  = "letter-body whitespace-pre-line";
 
   return (
     <div className="space-y-4">
       {s.overallSummary && overall ? (
-        <article
-          className="reading-fade-in rounded-2xl border border-[#d8bd70]/30 bg-gradient-to-br from-[#d8bd70]/10 to-midnight/60 p-5 shadow-[0_0_28px_rgba(216,189,112,0.10)]"
+        <article className="reading-fade-in"
           style={{ animationDelay: "0.1s" }}
         >
           <p className="mb-3 text-xs tracking-[0.22em] text-[#d8bd70]/75 uppercase">一句話結論</p>
           {oneLineConclusion ? (
-            <p className="text-lg font-semibold leading-8 text-moon">{oneLineConclusion}</p>
+            <p className="text-xl font-semibold leading-[1.7] text-[#33241a]">{oneLineConclusion}</p>
           ) : null}
 
           <div className="mt-4 border-t border-white/10 pt-4">
@@ -764,22 +762,22 @@ function ThreeCardReadingDisplay({
                 {overall.verdict && overall.verdict !== oneLineConclusion ? (
                   <div>
                     <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">核心判斷</p>
-                    <p className="text-base leading-[1.85] text-moon/84">{overall.verdict}</p>
+                    <p className="letter-body">{overall.verdict}</p>
                   </div>
                 ) : null}
                 <div>
                   <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">為什麼會這樣</p>
-                  <p className="text-base leading-[1.85] text-moon/78">{overall.reason}</p>
+                  <p className="letter-body">{overall.reason}</p>
                 </div>
                 {overall.direction && (
                   <div className="border-t border-white/10 pt-3">
                     <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">接下來的方向</p>
-                    <p className="text-base leading-[1.85] text-moon/82">{overall.direction}</p>
+                    <p className="letter-body">{overall.direction}</p>
                   </div>
                 )}
               </div>
             ) : (
-              <p className="whitespace-pre-line text-base font-medium leading-[1.85] text-moon/86">{overall.raw}</p>
+              <p className="letter-body whitespace-pre-line">{overall.raw}</p>
             )}
           </div>
         </article>
@@ -859,13 +857,13 @@ function ThreeCardReadingDisplay({
                 {sub.core && (
                   <div>
                     <p className="mb-1.5 text-xs font-semibold tracking-wide text-[#d8bd70]/75 uppercase">牌面重點</p>
-                    <p className="text-base leading-[1.85] text-moon/82">{sub.core}</p>
+                    <p className="letter-body">{sub.core}</p>
                   </div>
                 )}
                 {sub.question && (
                   <div>
                     <p className="mb-1.5 text-xs font-semibold tracking-wide text-lavender/70 uppercase">對你的問題代表</p>
-                    <p className="text-base leading-[1.85] text-moon/82">{sub.question}</p>
+                    <p className="letter-body">{sub.question}</p>
                   </div>
                 )}
                 {sub.reminder && (
@@ -918,16 +916,16 @@ function ThreeCardReadingDisplay({
               <div className="space-y-4">
                 <div>
                   <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">整體答案</p>
-                  <p className="text-lg font-semibold leading-8 text-moon">{parsed.verdict}</p>
+                  <p className="text-xl font-semibold leading-[1.7] text-[#33241a]">{parsed.verdict}</p>
                 </div>
                 <div className="border-t border-white/10 pt-3">
                   <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">為什麼會這樣</p>
-                  <p className="text-base leading-[1.85] text-moon/78">{parsed.reason}</p>
+                  <p className="letter-body">{parsed.reason}</p>
                 </div>
                 {parsed.direction && (
                   <div className="border-t border-white/10 pt-3">
                     <p className="mb-1 text-xs font-semibold tracking-wide text-[#d8bd70]/65">接下來的方向</p>
-                    <p className="text-base leading-[1.85] text-moon/82">{parsed.direction}</p>
+                    <p className="letter-body">{parsed.direction}</p>
                   </div>
                 )}
               </div>
@@ -946,7 +944,7 @@ function ThreeCardReadingDisplay({
         >
           <p className="mb-3 text-xs tracking-[0.22em] text-lavender/65 uppercase">心靈收束</p>
           {s.reminder ? (
-            <p className="text-base leading-[1.85] text-moon/82">{s.reminder}</p>
+            <p className="letter-body">{s.reminder}</p>
           ) : null}
           {s.blessing ? (
             <p className={`text-base italic leading-8 text-moon/70 text-center ${s.reminder ? "mt-4 border-t border-white/8 pt-4" : ""}`}>
@@ -959,10 +957,10 @@ function ThreeCardReadingDisplay({
       {/* 健康提醒 */}
       {s.safetyNote ? (
         <article
-          className="reading-fade-in rounded-2xl border border-amber-400/25 bg-amber-400/5 p-4"
+          className="reading-fade-in rounded-2xl border border-[#c9a86a]/30 bg-[#c9a86a]/6 p-4"
           style={{ animationDelay: "1.5s" }}
         >
-          <p className="text-xs tracking-wide text-amber-400/70 uppercase mb-2">健康提醒</p>
+          <p className="text-xs tracking-wide text-[#c9a86a]/80 uppercase mb-2">健康提醒</p>
           <p className="text-sm leading-7 text-moon/70">{s.safetyNote}</p>
         </article>
       ) : null}
@@ -971,28 +969,50 @@ function ThreeCardReadingDisplay({
   );
 }
 
-function buildFreeSummary(cards: TarotCardFaceData[]) {
-  // 免費版即時組裝：只用牌面資料（cosmicMessage），不呼叫 AI、不讀完整解讀
-  const fallback = cards.map((c) => c.cosmicMessage).filter(Boolean).join(" ");
-  const source = (fallback || "").replace(/\s+/g, " ").trim();
-
-  // 免費鉤子：一句有結論感的話（取第一句完整句子），不複述問題、不給完整結論
-  const firstSentence = (() => {
-    const m = source.match(/^[^。！？]{8,90}[。！？]/);
-    if (m) return m[0];
-    return source.length > 72 ? `${source.slice(0, 70)}…` : source;
-  })();
-  const hook = firstSentence
-    ? `這組牌的訊息很直接：${firstSentence}`
-    : "這組牌正在提醒你一件你其實已經感覺到的事。";
-  const tail =
-    cards.length > 1
-      ? "完整解讀會把三張牌串起來，告訴你先處理哪一件事、哪一步先不要做。"
-      : "完整解讀會告訴你這張牌真正指向的原因，以及接下來先做哪一步。";
-
+function buildFreeSummary(cards: TarotCardFaceData[], topic?: TarotTopicOption) {
+  // 免費基礎解讀（約 100–150 字）：預寫牌義前端組裝，不呼叫 AI。
+  // 依主題＋正逆位取牌義，讓使用者先感受解讀品質，再引導深度占卜。
+  if (!cards.length) return { message: "", reminder: "" };
+  const meaningKey = topic ? toMeaningTopic(topic) : "love";
+  const topicLine =
+    topic === "愛情" ? "放在感情裡看，先分清你想要的，和你害怕失去的。"
+    : topic === "工作" ? "放在工作裡看，先分清你想留下的，和你只是習慣了的。"
+    : topic === "財運" ? "放在金錢上看，先穩住節奏，再決定下一步怎麼走。"
+    : "先不用急著做決定，讓心安靜下來，答案會慢慢清楚。";
+  const sentencesOf = (t?: string) =>
+    (t || "").replace(/\s+/g, "").match(/[^。！？]+[。！？]/g) ?? [];
+  const main = cards[0];
+  const mainMeaning =
+    (topic === "財運" ? undefined : main.meanings?.[meaningKey]?.[main.orientation]) ||
+    (main.orientation === "reversed" ? main.reversedMeaning : main.uprightMeaning) ||
+    main.cosmicMessage;
+  const parts: string[] = [
+    `今晚的信，落在${main.name}${main.orientationLabel}。`,
+    ...sentencesOf(mainMeaning).slice(0, 2),
+  ];
+  if (cards.length > 1) {
+    const last = cards[cards.length - 1];
+    const lastMeaning =
+      (topic === "財運" ? undefined : last.meanings?.[meaningKey]?.[last.orientation]) ||
+      (last.orientation === "reversed" ? last.reversedMeaning : last.uprightMeaning) ||
+      last.cosmicMessage;
+    const lastSentence = sentencesOf(lastMeaning)[0];
+    if (lastSentence) parts.push(`而${last.name}提醒你：${lastSentence}`);
+  }
+  parts.push(topicLine);
+  let message = parts.join("");
+  // 控制在約 100–150 字：太長逐句收尾，太短補一句溫柔收束
+  while (message.length > 150 && parts.length > 2) {
+    parts.splice(parts.length - 2, 1);
+    message = parts.join("");
+  }
+  if (message.length < 100) {
+    message += "你不需要一次想通全部，先陪自己把今晚過好，明天的你會更有力氣面對。";
+  }
+  if (message.length > 160) message = `${message.slice(0, 158)}…`;
   return {
-    message: `${hook}${tail}`,
-    reminder: "解鎖完整版，看見這張牌真正想提醒你的事。",
+    message,
+    reminder: "想把這段心事看得更清楚，深度占卜會陪你把整封信讀完。",
   };
 }
 
@@ -1229,287 +1249,77 @@ async function generateStoryImage(
   cardImageSrc: string,
   resultText: string,
   siteUrl: string,
+  topic?: string,
 ): Promise<Blob> {
-  const W = 1080;
-  const H = 1920;
+  const W = 1080, H = 1920;
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is unavailable.");
-
   const ff = "'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif";
+  ctx.fillStyle = "#0d1226"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(201,168,106,0.45)"; ctx.lineWidth = 2;
+  ctx.strokeRect(36, 36, W - 72, H - 72);
 
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0, "#05071d");
-  bgGrad.addColorStop(0.55, "#0d0b2a");
-  bgGrad.addColorStop(1, "#1a0e2e");
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, W, H);
-
+  // 上方：Logo＋日期＋主題
   try {
-    const bgImg = await loadImage("/reference/story-bg.png");
-    ctx.drawImage(bgImg, 0, 0, W, H);
-  } catch {
-    /* gradient fallback */
-  }
-
-  const starDefs = [
-    { x: 120, y: 88, size: 28, alpha: 0.55 },
-    { x: W - 148, y: 130, size: 20, alpha: 0.38 },
-    { x: 96, y: H - 240, size: 22, alpha: 0.45 },
-    { x: W - 116, y: H - 268, size: 18, alpha: 0.38 },
-  ];
-  ctx.textAlign = "left";
-  for (const s of starDefs) {
-    ctx.font = `${s.size}px serif`;
-    ctx.fillStyle = `rgba(247,217,135,${s.alpha})`;
-    ctx.fillText("✦", s.x, s.y + s.size);
-  }
-
-  let curY = 100;
+    const logo = await loadImage("/images/brand/logo-mark.webp");
+    ctx.save(); ctx.beginPath(); ctx.arc(W / 2, 150, 58, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(logo, W / 2 - 58, 92, 116, 116); ctx.restore();
+  } catch { /* logo optional */ }
   ctx.textAlign = "center";
+  ctx.font = `600 64px ${ff}`; ctx.fillStyle = "#f2ead8";
+  ctx.fillText("宇宙偷偷話", W / 2, 292);
+  const now = new Date();
+  ctx.font = `400 32px ${ff}`; ctx.fillStyle = "#dcc08d";
+  ctx.fillText(`${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日${topic ? ` · ${topic}` : ""}`, W / 2, 348);
 
-  ctx.font = `600 30px ${ff}`;
-  ctx.fillStyle = "rgba(247,217,135,0.88)";
-  ctx.fillText("UNIVERSE WHISPER", W / 2, curY + 36);
-  curY += 80;
-
-  ctx.font = `700 84px ${ff}`;
-  ctx.fillStyle = "#f7d987";
-  ctx.shadowBlur = 20;
-  ctx.shadowColor = "rgba(247,217,135,0.36)";
-  ctx.fillText("宇宙偷偷話", W / 2, curY + 84);
-  ctx.shadowBlur = 0;
-  curY += 106;
-
-  ctx.font = `400 30px ${ff}`;
-  ctx.fillStyle = "rgba(255,247,230,0.76)";
-  ctx.fillText("今晚宇宙給你的訊息...", W / 2, curY + 34);
-  curY += 64;
-
-  const CARD_W = 290;
-  const CARD_H = 440;
-  const cardCX = W / 2;
-  const cardCY = curY + 64 + CARD_H / 2;
-
-  ctx.save();
-  ctx.shadowBlur = 64;
-  ctx.shadowColor = "rgba(247,217,135,0.38)";
-  ctx.fillStyle = "rgba(247,217,135,0.18)";
-  canvasRoundRect(ctx, cardCX - CARD_W / 2 - 22, cardCY - CARD_H / 2 - 22, CARD_W + 44, CARD_H + 44, 44);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(cardCX, cardCY);
-  ctx.rotate((-3 * Math.PI) / 180);
-  canvasRoundRect(ctx, -CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 30);
-  ctx.clip();
-  ctx.fillStyle = "#130b32";
-  ctx.fillRect(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H);
+  // 中間：牌圖與牌名
+  const CARD_W = 380, CARD_H = 570, cardX = (W - CARD_W) / 2, cardY = 410;
+  ctx.strokeStyle = "rgba(201,168,106,0.6)"; ctx.lineWidth = 2;
+  ctx.strokeRect(cardX - 12, cardY - 12, CARD_W + 24, CARD_H + 24);
+  ctx.fillStyle = "#141a33"; ctx.fillRect(cardX, cardY, CARD_W, CARD_H);
   try {
     const cardImg = await loadImage(cardImageSrc);
-    ctx.drawImage(cardImg, -CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H);
+    ctx.drawImage(cardImg, cardX, cardY, CARD_W, CARD_H);
   } catch {
-    ctx.fillStyle = "#f7d987";
-    ctx.font = "80px serif";
-    ctx.textAlign = "center";
-    ctx.fillText("✦", 0, 28);
+    ctx.font = "90px serif"; ctx.fillStyle = "#c9a86a";
+    ctx.fillText("☾", W / 2, cardY + CARD_H / 2 + 30);
   }
-  ctx.restore();
+  ctx.font = `600 62px ${ff}`; ctx.fillStyle = "#f2ead8";
+  ctx.fillText(cardNameZh.slice(0, 12), W / 2, cardY + CARD_H + 104);
+  ctx.font = `400 30px ${ff}`; ctx.fillStyle = "#dcc08d";
+  ctx.fillText(cardNameEn.slice(0, 36), W / 2, cardY + CARD_H + 154);
 
-  ctx.save();
-  ctx.translate(cardCX, cardCY);
-  ctx.rotate((-3 * Math.PI) / 180);
-  canvasRoundRect(ctx, -CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 30);
-  ctx.strokeStyle = "rgba(247,217,135,0.82)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.restore();
+  // 下方：奶油白信紙＋精選摘要（固定字級，過長只取摘要）
+  const BOX_X = 110, BOX_Y = 1270, BOX_W = W - 220, BOX_H = 430;
+  ctx.fillStyle = "#f6efdd"; ctx.fillRect(BOX_X, BOX_Y, BOX_W, BOX_H);
+  ctx.strokeStyle = "rgba(169,131,74,0.5)"; ctx.lineWidth = 2;
+  ctx.strokeRect(BOX_X + 10, BOX_Y + 10, BOX_W - 20, BOX_H - 20);
+  ctx.textAlign = "left";
+  ctx.font = `600 30px ${ff}`; ctx.fillStyle = "#7a5c2c";
+  ctx.fillText("宇 宙 的 信", BOX_X + 56, BOX_Y + 74);
+  const summary = compressToSentences(
+    resultText.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, ""),
+    55, 96,
+  ) || "宇宙正在把訊息慢慢整理好。先深呼吸，把心放回自己身上，答案會用溫柔的方式靠近你。";
+  ctx.font = `400 40px ${ff}`; ctx.fillStyle = "#3d2c1e";
+  const lines = wrapCanvasText(ctx, summary, BOX_W - 112, { maxLines: 6, ellipsis: true });
+  lines.forEach((line, i) => ctx.fillText(line, BOX_X + 56, BOX_Y + 150 + i * 74));
 
-  curY = cardCY + CARD_H / 2 + 56;
-
+  // 底部：落款＋網址
   ctx.textAlign = "center";
-  ctx.font = `700 72px ${ff}`;
-  ctx.fillStyle = "#f7d987";
-  ctx.shadowBlur = 16;
-  ctx.shadowColor = "rgba(45,24,20,0.48)";
-  ctx.fillText(cardNameZh.slice(0, 12), W / 2, curY + 72);
-  ctx.shadowBlur = 0;
-  curY += 88;
-
-  ctx.font = `600 30px ${ff}`;
-  ctx.fillStyle = "rgba(255,247,230,0.80)";
-  ctx.fillText(cardNameEn.slice(0, 36), W / 2, curY + 32);
-  curY += 54;
-
-  const BPAD_X = 64;
-  const BPAD_Y = 46;
-  const BOX_W = 920;
-  const BOX_X = (W - BOX_W) / 2;
-  const BOX_Y = curY + 54;
-
-  // 文字來源維持原本，僅移除截斷（不再 slice，改用自動縮放完整顯示）
-  const cleanResult = resultText
-    .replace(/\*\*/g, "")
-    .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const badgeRowH = 52;
-  // 固定訊息區高度：主要文字一律自動換行＋自動縮放完整顯示於此區，框體大小穩定不超出
-  const MSG_AREA_H = 300;
-  const BOX_H = BPAD_Y * 2 + badgeRowH + 32 + MSG_AREA_H;
-
-  ctx.save();
-  canvasRoundRect(ctx, BOX_X, BOX_Y, BOX_W, BOX_H, 52);
-  ctx.clip();
-  const boxGrad = ctx.createLinearGradient(BOX_X, BOX_Y, BOX_X + BOX_W * 0.5, BOX_Y + BOX_H);
-  boxGrad.addColorStop(0, "rgba(255,247,230,0.95)");
-  boxGrad.addColorStop(0.48, "rgba(248,232,216,0.91)");
-  boxGrad.addColorStop(1, "rgba(246,219,226,0.87)");
-  ctx.fillStyle = boxGrad;
-  ctx.fillRect(BOX_X, BOX_Y, BOX_W, BOX_H);
-  ctx.restore();
-
-  ctx.save();
-  ctx.shadowBlur = 80;
-  ctx.shadowColor = "rgba(5,7,24,0.3)";
-  canvasRoundRect(ctx, BOX_X, BOX_Y, BOX_W, BOX_H, 52);
-  ctx.strokeStyle = "rgba(202,168,95,0.55)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-
-  const badgeText = "抽牌結果";
-  ctx.font = `700 26px ${ff}`;
-  const badgeTW = ctx.measureText(badgeText).width;
-  const badgePX = 28;
-  const badgeFW = badgeTW + badgePX * 2;
-  const badgeBX = (W - badgeFW) / 2;
-  const badgeBY = BOX_Y + BPAD_Y;
-
-  ctx.save();
-  ctx.shadowBlur = 24;
-  ctx.shadowColor = "rgba(202,168,95,0.42)";
-  canvasRoundRect(ctx, badgeBX, badgeBY, badgeFW, badgeRowH, 28);
-  ctx.fillStyle = "#caa85f";
-  ctx.fill();
-  ctx.restore();
-
-  ctx.textAlign = "center";
-  ctx.font = `700 26px ${ff}`;
-  ctx.fillStyle = "white";
-  ctx.fillText(badgeText, W / 2, badgeBY + 34);
-
-  const sepY = badgeBY + badgeRowH / 2;
-  ctx.strokeStyle = "rgba(189,148,75,0.6)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(BOX_X + BPAD_X, sepY);
-  ctx.lineTo(badgeBX - 18, sepY);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(badgeBX + badgeFW + 18, sepY);
-  ctx.lineTo(BOX_X + BOX_W - BPAD_X, sepY);
-  ctx.stroke();
-
-  // 主要文字：自動換行＋自動縮放，完整顯示於固定訊息區內，不截斷、不加省略號、不超出白框
-  const msgStartY = badgeBY + badgeRowH + 32;
-  drawFittedTextInBox(
-    ctx,
-    cleanResult || "宇宙正在整理這次抽牌的核心訊息。",
-    BOX_X + BPAD_X,
-    msgStartY,
-    BOX_W - BPAD_X * 2,
-    MSG_AREA_H,
-    {
-      fontFamily: ff,
-      maxFontSize: 34,
-      minFontSize: 20,
-      color: "#241937",
-      fontWeight: "400",
-    },
-  );
-
-  ctx.font = `400 24px ${ff}`;
-  ctx.fillStyle = "rgba(255,247,230,0.42)";
-  ctx.textAlign = "center";
-  ctx.fillText(siteUrl, W / 2, H - 72);
+  ctx.font = `400 34px ${ff}`; ctx.fillStyle = "#dcc08d";
+  ctx.fillText("有些心事，說不出口", W / 2, H - 150);
+  ctx.font = `400 30px ${ff}`; ctx.fillStyle = "rgba(242,234,216,0.72)";
+  ctx.fillText(siteUrl.replace(/^https?:\/\//, ""), W / 2, H - 96);
 
   return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error("Canvas image generation failed."));
-      },
-      "image/png",
-    );
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Canvas image generation failed."))), "image/png");
   });
 }
-
 
 // ── 三張牌限動分享圖（9:16，1080x1920）─────────────────────────────────────────
-
-/**
- * 自動換行 + 自動縮放，將 text 完整填入 Canvas 矩形區域。
- * 從 maxFontSize 開始，依 boxW 自動切行；若總高度超過 boxH 就 fontSize-1 再試，
- * 直到 fit 或觸及 minFontSize；最後垂直置中繪製所有行。
- * 不加省略號、不裁切文字（lineHeight 隨 fontSize 一起縮放）。
- */
-function drawFittedTextInBox(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  boxX: number,
-  boxY: number,
-  boxW: number,
-  boxH: number,
-  options: {
-    fontFamily: string;
-    maxFontSize?: number;
-    minFontSize?: number;
-    color?: string;
-    fontWeight?: string;
-  },
-): void {
-  const {
-    fontFamily,
-    maxFontSize = 34,
-    minFontSize = 20,
-    color = "rgba(255,247,230,0.95)",
-    fontWeight = "500",
-  } = options;
-
-  const clean = text.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
-  if (!clean) return;
-
-  let fontSize = maxFontSize;
-  let lines: string[] = [];
-
-  while (fontSize >= minFontSize) {
-    ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
-    lines = wrapCanvasText(ctx, clean, boxW);
-    const lineH = Math.round(fontSize * 1.65);
-    const totalH = lines.length * lineH;
-    if (totalH <= boxH) break;
-    fontSize -= 1;
-  }
-
-  const lineH = Math.round(fontSize * 1.65);
-  const totalH = lines.length * lineH;
-  const startY = boxY + Math.round((boxH - totalH) / 2) + Math.round(fontSize * 0.85);
-
-  ctx.save();
-  ctx.font      = `${fontWeight} ${fontSize}px ${fontFamily}`;
-  ctx.fillStyle = color;
-  ctx.textAlign = "center";
-  const cx = boxX + Math.round(boxW / 2);
-  lines.forEach((line, i) => {
-    ctx.fillText(line, cx, startY + i * lineH);
-  });
-  ctx.restore();
-}
 
 async function generateThreeCardStoryImage(
   questionText: string,
@@ -1518,357 +1328,81 @@ async function generateThreeCardStoryImage(
   overallAnswer: string,
   siteUrl: string,
 ): Promise<Blob> {
-  const W = 1080;
-  const H = 1920;
-
+  const W = 1080, H = 1920;
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is unavailable.");
-
   const ff = "'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif";
-  const GOLD  = "#d8bd70";
-  const MOON  = "rgba(255,247,230,0.95)";
-  const DIM   = "rgba(255,247,230,0.65)";
-  const FAINT = "rgba(255,247,230,0.36)";
+  ctx.fillStyle = "#0d1226"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(201,168,106,0.45)"; ctx.lineWidth = 2;
+  ctx.strokeRect(36, 36, W - 72, H - 72);
 
-  // ── 背景 ──────────────────────────────────────────────────────────────────
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0,    "#05071d");
-  bgGrad.addColorStop(0.45, "#0d0b2a");
-  bgGrad.addColorStop(1,    "#1a0e2e");
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, W, H);
   try {
-    const bgImg = await loadImage("/reference/story-bg.png");
-    ctx.globalAlpha = 0.7;
-    ctx.drawImage(bgImg, 0, 0, W, H);
-    ctx.globalAlpha = 1;
-  } catch { /* gradient fallback */ }
-
-  // ── 星星裝飾 ──────────────────────────────────────────────────────────────
-  const starDefs = [
-    { x: 88,      y: 88,      sz: 22, a: 0.55 },
-    { x: W - 108, y: 118,     sz: 18, a: 0.40 },
-    { x: 84,      y: H - 210, sz: 20, a: 0.45 },
-    { x: W - 96,  y: H - 240, sz: 16, a: 0.38 },
-  ];
-  for (const s of starDefs) {
-    ctx.font = s.sz + "px serif";
-    ctx.fillStyle = "rgba(216,189,112," + s.a + ")";
-    ctx.textAlign = "left";
-    ctx.fillText("✦", s.x, s.y + s.sz);
+    const logo = await loadImage("/images/brand/logo-mark.webp");
+    ctx.save(); ctx.beginPath(); ctx.arc(W / 2, 140, 52, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(logo, W / 2 - 52, 88, 104, 104); ctx.restore();
+  } catch { /* logo optional */ }
+  ctx.textAlign = "center";
+  ctx.font = `600 60px ${ff}`; ctx.fillStyle = "#f2ead8";
+  ctx.fillText("宇宙偷偷話", W / 2, 278);
+  const now = new Date();
+  ctx.font = `400 31px ${ff}`; ctx.fillStyle = "#dcc08d";
+  const q = questionText.trim();
+  ctx.fillText(`${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日 · 三張牌占卜`, W / 2, 332);
+  if (q) {
+    ctx.font = `400 30px ${ff}`; ctx.fillStyle = "rgba(242,234,216,0.78)";
+    ctx.fillText(`「${q.length > 24 ? `${q.slice(0, 23)}…` : q}」`, W / 2, 388);
   }
 
-  const hLine = (y: number, alpha = 0.20) => {
-    ctx.strokeStyle = "rgba(216,189,112," + alpha + ")";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(72, y);
-    ctx.lineTo(W - 72, y);
-    ctx.stroke();
-  };
-
-  // ── 品牌標題 ──────────────────────────────────────────────────────────────
-  ctx.textAlign = "center";
-  ctx.font = "600 28px " + ff;
-  ctx.fillStyle = "rgba(216,189,112,0.78)";
-  ctx.fillText("UNIVERSE WHISPER", W / 2, 108);
-
-  ctx.font = "700 62px " + ff;
-  ctx.fillStyle = GOLD;
-  ctx.shadowBlur = 24;
-  ctx.shadowColor = "rgba(216,189,112,0.36)";
-  ctx.fillText("我抽到的宇宙訊息", W / 2, 178);
-  ctx.shadowBlur = 0;
-
-  hLine(214);
-
-  // ── 問題區（精簡單行）────────────────────────────────────────────────────
-  ctx.font = "400 24px " + ff;
-  ctx.fillStyle = "rgba(216,189,112,0.65)";
-  ctx.fillText("我的問題", W / 2, 250);
-
-  const qRaw  = questionText.length > 28 ? questionText.slice(0, 26) + "…" : questionText;
-  const qText = "「" + qRaw + "」";
-  ctx.font = "400 30px " + ff;
-  ctx.fillStyle = DIM;
-  ctx.fillText(qText, W / 2, 292);
-
-  hLine(318, 0.14);
-
-  // ── 預先載入三張牌圖片 ───────────────────────────────────────────────────
-  const cardImgs = await Promise.all(
-    spreadCards.slice(0, 3).map((c) =>
-      loadImage(c.image).catch(() => null)
-    )
-  );
-
-  // ── 三張牌主視覺 ──────────────────────────────────────────────────────────
-  // 側牌 222×333，中牌 254×381（比例 2:3，中間較大較高）
-  const SIDE_W = 222, SIDE_H = 333;
-  const CTR_W  = 254, CTR_H  = 381;
-  const CARD_GAP = 18;
-  const TOTAL_CARD_W = SIDE_W + CARD_GAP + CTR_W + CARD_GAP + SIDE_W; // 734
-  const CARD_LEFT = Math.round((W - TOTAL_CARD_W) / 2);                // 173
-
-  const cardLayouts = [
-    { x: CARD_LEFT,                                       y: 345, w: SIDE_W, h: SIDE_H },
-    { x: CARD_LEFT + SIDE_W + CARD_GAP,                   y: 324, w: CTR_W,  h: CTR_H  },
-    { x: CARD_LEFT + SIDE_W + CARD_GAP + CTR_W + CARD_GAP, y: 345, w: SIDE_W, h: SIDE_H },
-  ];
+  // 三張牌與牌名
+  const cardImgs = await Promise.all(spreadCards.slice(0, 3).map((c) => loadImage(c.image).catch(() => null)));
+  const CW = 262, CH = 393, GAP = 28, totalW = CW * 3 + GAP * 2, startX = (W - totalW) / 2, cardY = 440;
   const DEFAULT_POS = ["過去", "現在", "未來"];
-
   for (let i = 0; i < 3; i++) {
-    const { x, y, w, h } = cardLayouts[i];
+    const x = startX + i * (CW + GAP);
     const card = spreadCards[i];
-    const img  = cardImgs[i];
-
-    // 金色光暈
-    ctx.save();
-    ctx.shadowBlur = 44;
-    ctx.shadowColor = "rgba(216,189,112,0.42)";
-    ctx.fillStyle   = "rgba(216,189,112,0.12)";
-    canvasRoundRect(ctx, x - 12, y - 12, w + 24, h + 24, 28);
-    ctx.fill();
-    ctx.restore();
-
-    // 牌面（裁切圓角）
-    ctx.save();
-    canvasRoundRect(ctx, x, y, w, h, 18);
-    ctx.clip();
-    ctx.fillStyle = "#130b32";
-    ctx.fillRect(x, y, w, h);
-    if (img) {
-      ctx.drawImage(img, x, y, w, h);
-    } else {
-      ctx.font = "72px serif";
-      ctx.fillStyle = "rgba(216,189,112,0.5)";
-      ctx.textAlign = "center";
-      ctx.fillText("✦", x + w / 2, y + h / 2 + 24);
-    }
-    ctx.restore();
-
-    // 金色細框
-    ctx.save();
-    ctx.strokeStyle = "rgba(216,189,112,0.48)";
-    ctx.lineWidth = 2;
-    canvasRoundRect(ctx, x, y, w, h, 18);
-    ctx.stroke();
-    ctx.restore();
+    ctx.strokeStyle = "rgba(201,168,106,0.6)"; ctx.lineWidth = 2;
+    ctx.strokeRect(x - 8, cardY - 8, CW + 16, CH + 16);
+    ctx.fillStyle = "#141a33"; ctx.fillRect(x, cardY, CW, CH);
+    if (cardImgs[i]) ctx.drawImage(cardImgs[i]!, x, cardY, CW, CH);
+    else { ctx.font = "64px serif"; ctx.fillStyle = "#c9a86a"; ctx.fillText("☾", x + CW / 2, cardY + CH / 2 + 22); }
+    ctx.font = `400 27px ${ff}`; ctx.fillStyle = "#dcc08d";
+    ctx.fillText(card?.position ?? DEFAULT_POS[i], x + CW / 2, cardY + CH + 56);
+    ctx.font = `600 34px ${ff}`; ctx.fillStyle = "#f2ead8";
+    ctx.fillText((card?.nameZh ?? card?.name ?? "").slice(0, 8), x + CW / 2, cardY + CH + 104);
+    ctx.font = `400 26px ${ff}`; ctx.fillStyle = "rgba(242,234,216,0.72)";
+    ctx.fillText(card?.orientationLabel ?? "", x + CW / 2, cardY + CH + 146);
   }
 
-  // ── 牌名標籤（三欄）─────────────────────────────────────────────────────
-  const colCX = [
-    cardLayouts[0].x + SIDE_W / 2,
-    cardLayouts[1].x + CTR_W  / 2,
-    cardLayouts[2].x + SIDE_W / 2,
-  ];
-  const LABEL_TOP = 345 + SIDE_H + 20; // ~698
-
-  for (let i = 0; i < 3; i++) {
-    const card = spreadCards[i];
-    const pos  = card.position  ?? DEFAULT_POS[i] ?? "";
-    const name = card.nameZh   ?? card.name       ?? "";
-    const ori  = card.orientationLabel            ?? "";
-    const cx   = colCX[i];
-
-    ctx.textAlign = "center";
-
-    ctx.font      = "600 22px " + ff;
-    ctx.fillStyle = "rgba(216,189,112,0.75)";
-    ctx.fillText(pos, cx, LABEL_TOP);
-
-    ctx.font      = "700 28px " + ff;
-    ctx.fillStyle = MOON;
-    ctx.fillText(name, cx, LABEL_TOP + 36);
-
-    ctx.font      = "400 21px " + ff;
-    ctx.fillStyle = ori === "逆位"
-      ? "rgba(255,176,96,0.80)"
-      : "rgba(216,189,112,0.60)";
-    ctx.fillText(ori, cx, LABEL_TOP + 66);
-  }
-
-  // ── 主金句卡片（霧面玻璃面板，固定安全文字區）───────────────────────────
-  const PANEL_X = 88;
-  const PANEL_Y = 832;
-  const PANEL_W = W - 176;
-  const PANEL_H = 340;
-  const PANEL_R = 24;
-
-  ctx.save();
-  canvasRoundRect(ctx, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, PANEL_R);
-  ctx.fillStyle = "rgba(5,7,29,0.76)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(216,189,112,0.30)";
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.restore();
-
-  // ✦ 小裝飾
-  ctx.textAlign = "center";
-  ctx.font      = "20px serif";
-  ctx.fillStyle = "rgba(216,189,112,0.55)";
-  ctx.fillText("✦", W / 2, PANEL_Y + 34);
-
-  // 中間解讀文字：自動換行 + 自動縮放，完整顯示 overallSummary
-  const quoteAreaX = PANEL_X + 48;
-  const quoteAreaY = PANEL_Y + 52;
-  const quoteAreaW = PANEL_W - 96;
-  const quoteAreaH = PANEL_H - 72;
-  const safeAnswer = overallAnswer.trim() || "這三張牌正在提醒你：先把眼前最重要的事情整理清楚，再慢慢走向下一步。";
-
-  drawFittedTextInBox(ctx, safeAnswer, quoteAreaX, quoteAreaY, quoteAreaW, quoteAreaH, {
-    fontFamily: ff,
-    maxFontSize: 34,
-    minFontSize: 20,
-    color: MOON,
-    fontWeight: "500",
-  });
-
-  // ── 關鍵字 Chip ───────────────────────────────────────────────────────────
-  const CHIPS_Y = PANEL_Y + PANEL_H + 38; // ~1210
-  const chips = spreadCards.slice(0, 3).map((card) => {
-    const kws = card.orientation === "upright"
-      ? card.uprightKeywords
-      : card.reversedKeywords;
-    const kw = (kws?.[0] ?? card.keywords?.[0] ?? card.position ?? "宇宙") as string;
-    return kw.length > 6 ? kw.slice(0, 6) : kw;
-  });
-
-  const CHIP_PAD_X = 30;
-  const CHIP_H     = 50;
-  const CHIP_R     = 25;
-  const CHIP_GAP   = 20;
-  ctx.font = "500 23px " + ff;
-  const chipWidths = chips.map((c) => ctx.measureText(c).width + CHIP_PAD_X * 2);
-  const totalChipW = chipWidths.reduce((a, b) => a + b, 0) + CHIP_GAP * (chips.length - 1);
-  let chipX = Math.round((W - totalChipW) / 2);
-
-  chips.forEach((chip, i) => {
-    const cw = chipWidths[i];
-    ctx.save();
-    canvasRoundRect(ctx, chipX, CHIPS_Y, cw, CHIP_H, CHIP_R);
-    ctx.fillStyle   = "rgba(216,189,112,0.11)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(216,189,112,0.44)";
-    ctx.lineWidth   = 1.5;
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.textAlign = "center";
-    ctx.font      = "500 23px " + ff;
-    ctx.fillStyle = GOLD;
-    ctx.fillText(chip, chipX + cw / 2, CHIPS_Y + CHIP_H / 2 + 8);
-
-    chipX += cw + CHIP_GAP;
-  });
-
-  // ── 心靈收束短句（標籤列下方，不重新呼叫 AI）────────────────────────────
-  const CLOSING_LINES = [
-    "先別急著逼自己決定，答案會在你慢下來之後更清楚。",
-    "有些路不是不能走，而是要先學會不再勉強自己。",
-    "當你願意停下來整理內心，下一步就會比現在更清晰。",
-    "不是沒有答案，只是現在還不是最好的時間點。",
-    "讓自己呼吸一下，宇宙的訊息會在你準備好時更清楚。",
-  ];
-  // 根據答案內容決定性地選一句（同樣答案永遠選同一句）
-  const rawAnswer = overallAnswer.replace(/\n+/g, " ").trim();
-  const closingIdx  = rawAnswer.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0) % CLOSING_LINES.length;
-  const closingLine = CLOSING_LINES[closingIdx]!;
-
-  const CLOSING_Y = CHIPS_Y + CHIP_H + 44; // ~1304
-  ctx.textAlign = "center";
-  ctx.font      = "400 24px " + ff;
-  ctx.fillStyle = "rgba(255,247,230,0.52)";
-  ctx.fillText(closingLine, W / 2, CLOSING_Y);
-
-  // ── CTA ───────────────────────────────────────────────────────────────────
-  const CTA_Y = 1440;
-  hLine(CTA_Y);
+  // 信紙摘要
+  const BOX_X = 110, BOX_Y = 1080, BOX_W = W - 220, BOX_H = 520;
+  ctx.fillStyle = "#f6efdd"; ctx.fillRect(BOX_X, BOX_Y, BOX_W, BOX_H);
+  ctx.strokeStyle = "rgba(169,131,74,0.5)"; ctx.lineWidth = 2;
+  ctx.strokeRect(BOX_X + 10, BOX_Y + 10, BOX_W - 20, BOX_H - 20);
+  ctx.textAlign = "left";
+  ctx.font = `600 30px ${ff}`; ctx.fillStyle = "#7a5c2c";
+  ctx.fillText("宇 宙 的 信", BOX_X + 56, BOX_Y + 74);
+  const summary = compressToSentences(
+    overallAnswer.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, ""),
+    70, 130,
+  ) || "這三張牌正在提醒你：先把眼前最重要的事情整理清楚，再慢慢走向下一步。";
+  ctx.font = `400 40px ${ff}`; ctx.fillStyle = "#3d2c1e";
+  const lines = wrapCanvasText(ctx, summary, BOX_W - 112, { maxLines: 7, ellipsis: true });
+  lines.forEach((line, i) => ctx.fillText(line, BOX_X + 56, BOX_Y + 152 + i * 74));
 
   ctx.textAlign = "center";
-  ctx.font      = "700 46px " + ff;
-  ctx.fillStyle = MOON;
-  ctx.shadowBlur = 18;
-  ctx.shadowColor = "rgba(216,189,112,0.28)";
-  ctx.fillText("來抽你的三張牌 ✨", W / 2, CTA_Y + 78);
-  ctx.shadowBlur = 0;
-
-  ctx.font      = "600 28px " + ff;
-  ctx.fillStyle = GOLD;
-  ctx.fillText("Universe Whisper", W / 2, CTA_Y + 134);
-
-  ctx.font      = "400 22px " + ff;
-  ctx.fillStyle = FAINT;
-  ctx.fillText(siteUrl.replace(/^https?:\/\//, ""), W / 2, CTA_Y + 180);
-
-  // ── 小型 LINE QR（底部 CTA 右下角，靠近城堡，不壓主文）─────────────────
-  const QR_SIZE   = 104;
-  const QR_PAD    = 7;
-  const QR_BOX    = QR_SIZE + QR_PAD * 2;
-  const QR_X      = W - 64 - QR_BOX;      // 右對齊
-  const QR_Y      = CTA_Y + 36;           // 與 CTA 區並排，不壓到網址
-  const QR_R      = 10;
-
-  try {
-    const { default: QRCode } = await import("qrcode");
-    const qrDataUrl = await QRCode.toDataURL("https://lin.ee/ObZxFcx", {
-      width: QR_SIZE,
-      margin: 1,
-      color: { dark: "#1a0e2e", light: "#fdf6e8" },
-    });
-    const qrImg = await loadImage(qrDataUrl);
-
-    // 圓角奶白底座
-    ctx.save();
-    canvasRoundRect(ctx, QR_X, QR_Y, QR_BOX, QR_BOX, QR_R);
-    ctx.fillStyle   = "#fdf6e8";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(216,189,112,0.36)";
-    ctx.lineWidth   = 1.5;
-    ctx.stroke();
-    ctx.restore();
-
-    // QR 圖片
-    ctx.drawImage(qrImg, QR_X + QR_PAD, QR_Y + QR_PAD, QR_SIZE, QR_SIZE);
-
-    // QR 下方小字
-    ctx.textAlign = "center";
-    const qrCX = QR_X + QR_BOX / 2;
-    ctx.font      = "600 17px " + ff;
-    ctx.fillStyle = "rgba(216,189,112,0.82)";
-    ctx.fillText("加入官方 LINE", qrCX, QR_Y + QR_BOX + 22);
-
-    ctx.font      = "400 14px " + ff;
-    ctx.fillStyle = "rgba(255,247,230,0.40)";
-    ctx.fillText("領取你的宇宙訊息", qrCX, QR_Y + QR_BOX + 42);
-  } catch {
-    /* QR 產生失敗時靜默跳過 */
-  }
-
-  // 底部漸層
-  const vg = ctx.createLinearGradient(0, H - 180, 0, H);
-  vg.addColorStop(0, "rgba(5,7,29,0)");
-  vg.addColorStop(1, "rgba(5,7,29,0.55)");
-  ctx.fillStyle = vg;
-  ctx.fillRect(0, H - 180, W, 180);
+  ctx.font = `400 34px ${ff}`; ctx.fillStyle = "#dcc08d";
+  ctx.fillText("有些心事，說不出口", W / 2, H - 150);
+  ctx.font = `400 30px ${ff}`; ctx.fillStyle = "rgba(242,234,216,0.72)";
+  ctx.fillText(siteUrl.replace(/^https?:\/\//, ""), W / 2, H - 96);
 
   return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error("Three-card story image generation failed."));
-      },
-      "image/png",
-    );
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Three-card story image generation failed."))), "image/png");
   });
 }
 
-// ?????????????????????????????????????????????????????????????????????????????
-// Main component
+
 // ?????????????????????????????????????????????????????????????????????????????
 
 // ── 共用複製按鈕元件 ──────────────────────────────────────────────────────────
@@ -2418,7 +1952,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
   /** 狀態 B：次數用完且無有效通行碼 → 選牌區應鎖定 */
   const isBlockedState = isOutOfFreeDraws && !hasActivePass;
   const currentSpreadGroup = spreadQuestionGroups[topic];
-  const freeSummary = useMemo(() => buildFreeSummary(cards), [cards]);
+  const freeSummary = useMemo(() => buildFreeSummary(cards, topic), [cards, topic]);
   const isSingleResult = mode === "single_tarot" && cards.length === 1;
   const storyCard = isSingleResult ? cards[0] : undefined;
   const storyCopy = useMemo(
@@ -2559,7 +2093,8 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
         setLineResultId(pending.resultId);
         setStatus("revealed");
         setReadingStatus("loading");
-        // 自動呼叫 validate API 解鎖完整解讀
+        // 自動呼叫 validate API 解鎖完整解讀（付款成功後自動解鎖，通行碼僅備援）
+        trackEvent("generation_start");
         void (async () => {
           try {
             const res = await fetch("/api/redeem/validate", {
@@ -2577,17 +2112,23 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
               errorCode?: string;
             }>(res, { ok: false });
             if (data.ok && data.fullText) {
+              trackEvent("reading_delivered");
+              window.localStorage.removeItem(TAROT_PENDING_PAYMENT_KEY);
               setFullReading(data.fullText);
               setPaidUnlocked(true);
               setReadingStatus("done");
             } else {
-              // 解鎖失敗，讓使用者手動輸入通行碼
+              // 生成/解鎖失敗：保留暫存與通行碼，重新整理即可重試，不需再次付款
+              trackEvent("generation_failed");
               setReadingStatus("done");
               setPreDrawCode(codeParam);
+              setError("完整解讀生成暫時失敗，你已付款的內容不會消失。請重新整理頁面再試一次，不需再次付款；通行碼也已為你保留在下方。");
             }
           } catch {
+            trackEvent("generation_failed");
             setReadingStatus("done");
             setPreDrawCode(codeParam);
+            setError("完整解讀生成暫時失敗，你已付款的內容不會消失。請重新整理頁面再試一次，不需再次付款；通行碼也已為你保留在下方。");
           }
         })();
       } else {
@@ -2596,7 +2137,9 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
         preDrawCodeRef.current = codeParam;
       }
 
-      window.localStorage.removeItem(TAROT_PENDING_PAYMENT_KEY);
+      if (!(pending.paymentPurpose === "tarot_unlock_full" && pending.resultId)) {
+        window.localStorage.removeItem(TAROT_PENDING_PAYMENT_KEY);
+      }
     } catch { /* ignore */ }
   }, []);
 
@@ -2778,6 +2321,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
     // ── PERF-C: AI reading API ────────────────────────────────────────────────
     console.time("[perf] C3: tarot-reading API (total)");
+    trackEvent("generation_start");
     setReadingStatus("loading");
     setFullReading("");
 
@@ -2801,15 +2345,18 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
     console.log("[tarot-reading] result", data);
 
     if (response.status === 429) {
+      trackEvent("generation_failed");
       console.timeEnd("[perf] C3: tarot-reading API (total)");
       throw new Error(data.error || "解讀暫時無法產生，請稍後再試。");
     }
     if (!response.ok) {
+      trackEvent("generation_failed");
       console.timeEnd("[perf] C3: tarot-reading API (total)");
       throw new Error(data.error || "解讀暫時失敗，請稍後再試。");
     }
 
     const reading = data.reading?.trim() || READING_FALLBACK_TEXT;
+    trackEvent("reading_delivered");
     setFullReading(reading);
     setReadingStatus("done");
     // 免費次數：AI 解讀成功後才扣（需求：不在點擊按鈕時就扣）
@@ -2907,7 +2454,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
       resultId = existingId;
       console.log("[redeem] reusing existing resultId:", resultId);
     } else {
-      const freshSummary = buildFreeSummary(targetCards);
+      const freshSummary = buildFreeSummary(targetCards, topic);
       const createRes = await fetch("/api/results/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -3624,6 +3171,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
         storyCard?.image ?? "",
         storyCopy.resultText,
         siteUrl,
+        topic,
       );
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -3732,17 +3280,12 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
   // ?????????????????????????????????????????????????????????????????????????
 
   return (
-    <div className="cosmic-tool-panel relative mt-6 overflow-hidden rounded-[2rem] border border-gold/15 p-4 shadow-[0_24px_70px_rgba(4,7,26,0.32)] sm:mt-8 sm:p-7 lg:p-9">
-      <div className="pointer-events-none absolute inset-0 opacity-70">
-        <span className="floating-star left-[7%] top-[8%]" />
-        <span className="floating-star left-[88%] top-[20%] animation-delay-150" />
-        <span className="floating-star left-[74%] top-[82%] animation-delay-300" />
-      </div>
+    <div className="relative mt-4 p-1 sm:mt-6 sm:p-2">
 
       {/* ✨ Operation guide ✨ */}
       <ol className="relative z-10 mb-6 grid grid-cols-3 gap-2 sm:gap-3">
         {["選主題", "寫下問題", "抽牌看訊息"].map((step, i) => (
-          <li key={i} className="flex min-w-0 items-center justify-center gap-2 rounded-full border border-gold/20 bg-white/[0.055] px-2 py-2 text-center text-xs font-medium text-moon/78 shadow-[0_10px_24px_rgba(4,7,26,0.14)] sm:justify-start sm:px-4 sm:text-sm">
+          <li key={i} className="flex min-w-0 items-center justify-center gap-2 px-1 py-2 text-center text-[13px] font-medium text-moon/75 sm:justify-start sm:text-sm">
             <span className="step-dot">
               {i + 1}
             </span>
@@ -3767,9 +3310,9 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
               setCards([]);
               resetReading();
             }}
-            className={`min-h-[52px] rounded-2xl border px-2 text-base font-bold shadow-[0_10px_24px_rgba(4,7,26,0.14)] transition active:scale-95 sm:rounded-full sm:px-5 ${
+            className={`min-h-[52px] rounded-[6px] border px-2 text-base font-bold transition active:scale-95 sm:px-5 ${
               topic === item
-                ? "border-[#d8bd70]/70 bg-[#d8bd70] text-midnight shadow-[0_0_24px_rgba(216,189,112,0.22)]"
+                ? "border-[#c9a86a] bg-[#c9a86a] text-midnight"
                 : "border-white/12 bg-white/[0.065] text-moon/76 hover:border-lavender/30 hover:bg-white/12"
             }`}
           >
@@ -3844,7 +3387,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
       {/* ✨ Single-card example questions ✨ */}
 
       {/* ?? Question input ?? */}
-      <div className="glass-panel relative z-10 mt-6 rounded-[1.6rem] p-4 sm:p-6">
+      <div className="relative z-10 mt-6">
         <p className="font-display text-lg font-bold text-moon">把想問的事交給宇宙</p>
         <p className="mt-1 text-sm text-moon/52">
           {isAdmin
@@ -3858,7 +3401,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
             setQuestion(event.target.value);
             setSelectedSpreadQuestion("");
           }}
-          className="mt-4 min-h-32 w-full resize-none rounded-[1.35rem] border border-white/14 bg-midnight/75 p-4 text-base leading-7 text-moon shadow-inner outline-none transition placeholder:text-moon/36 focus:border-gold/70 focus:ring-2 focus:ring-gold/20 sm:min-h-28"
+          className="mt-4 min-h-28 w-full resize-none rounded-[6px] border border-[#c9a86a]/35 bg-[#0d1226] p-4 text-[17px] leading-[1.8] text-moon outline-none transition placeholder:text-moon/45 focus:border-[#c9a86a]"
           placeholder={textareaPlaceholders[topic]}
         />
       </div>
@@ -4143,13 +3686,14 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 resultText={storyCopy.resultText}
                 adviceText={storyCopy.adviceText}
                 siteUrl={siteUrl}
+                topic={topic}
               />
               <div className="mt-5 flex flex-col gap-3">
                 <button
                   type="button"
                   onClick={downloadStoryImage}
                   disabled={storyDownloadStatus === "working"}
-                  className="rounded-full border border-[#d8bd70]/35 bg-[#d8bd70] px-5 py-3 text-sm font-semibold text-midnight shadow-[0_0_24px_rgba(216,189,112,0.24)] transition hover:bg-moon active:scale-95 disabled:cursor-wait disabled:opacity-70"
+                  className="btn-primary w-full disabled:cursor-wait disabled:opacity-70"
                 >
                   {storyDownloadStatus === "working" ? "正在產生圖片..." : "下載限動圖片"}
                 </button>
@@ -4215,7 +3759,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 type="button"
                 onClick={() => void openThreeCardStoryModal()}
                 disabled={threeCardStoryStatus === "working"}
-                className="rounded-full bg-[#d8bd70] px-6 py-3 text-sm font-semibold text-midnight shadow-[0_0_20px_rgba(216,189,112,0.24)] transition hover:bg-moon active:scale-95 disabled:cursor-wait disabled:opacity-70"
+                className="btn-primary disabled:cursor-wait disabled:opacity-70"
               >
                 {threeCardStoryStatus === "working" ? "正在產生圖片..." : "產生限動圖"}
               </button>
@@ -4244,11 +3788,26 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
             </div>
           ) : null}
 
+          {!hasFullAccess ? (
+            <figure className="mx-auto w-full max-w-[340px]">
+              <NextImage
+                src="/images/brand/envelope.webp"
+                alt="手繪插畫：封著古金火漆印章的宇宙秘密信件"
+                width={1000}
+                height={667}
+                className="block h-auto w-full rounded-[6px] ring-1 ring-[#c9a86a]/35"
+              />
+              <figcaption className="mt-3 text-center text-xs tracking-[0.22em] text-moon/45">
+                這封信，今晚拆給你看
+              </figcaption>
+            </figure>
+          ) : null}
+
           {/* 2a. Three-card locked: 每張牌名 + 短解 + freeSummary — NO fullReading content */}
           {!isSingleResult && !hasFullAccess ? (
-            <div className="cosmic-reading-card rounded-[1.75rem] border border-lavender/20 bg-midnight/58 p-5 shadow-glow sm:p-6">
-              <p className="text-sm tracking-[0.22em] text-lavender/70">宇宙先給你的提示</p>
-              <h3 className="mt-2 text-2xl font-semibold text-moon">你這次抽到的三張牌</h3>
+            <div className="letter-paper">
+              <p className="letter-eyebrow">今晚的信 · 基礎解讀</p>
+              <h3 className="letter-title mt-2">你這次抽到的三張牌</h3>
 
               {/* 每張牌：位置 + 牌名 + 正逆位 + 短解（45~80字） */}
               <ul className="mt-4 space-y-3">
@@ -4264,10 +3823,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                       })()
                     : (card.keywords?.slice(0, 3).join("、") || "");
                   return (
-                    <li
-                      key={card.id}
-                      className="rounded-2xl border border-white/8 bg-white/[0.04] p-4"
-                    >
+                    <li key={card.id} className="letter-rule pt-4 first:border-t-0 first:pt-0">
                       {/* 牌 header */}
                       <div className="flex items-center gap-2">
                         <span className="shrink-0 rounded-full border border-[#d8bd70]/35 bg-midnight/60 px-2.5 py-0.5 text-xs font-medium text-[#d8bd70]">
@@ -4286,26 +3842,23 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                       </div>
                       {/* 短解 */}
                       {shortMsg ? (
-                        <p className="mt-2 text-sm leading-[1.75] text-moon/72">{shortMsg}</p>
+                        <p className="letter-body mt-2">{shortMsg}</p>
                       ) : null}
                     </li>
                   );
                 })}
               </ul>
 
-              {/* 免費版總結 80~120 字 — 只讀 cosmicMessage，不洩漏 AI fullReading */}
-              <div className="mt-4 rounded-2xl border border-white/8 bg-white/[0.04] p-4">
+              {/* 免費基礎解讀約 100–150 字 — 預寫牌義組裝，不洩漏 AI fullReading */}
+              <div className="letter-rule mt-6 pt-5">
                 {readingStatus === "loading" ? (
-                  <p className="text-sm text-moon/50">宇宙正在把牌義整理成你的訊息...</p>
+                  <p className="letter-body letter-muted">宇宙正在把牌義整理成你的訊息...</p>
                 ) : (
-                  <>
-                    <p className="text-xs tracking-[0.18em] text-lavender/60 mb-2">宇宙給你的提示</p>
-                    <p className="text-base leading-[1.85] text-moon/84">{freeSummary.message}</p>
-                  </>
+                  <p className="letter-body">{freeSummary.message}</p>
                 )}
               </div>
 
-              <p className="mt-4 text-sm leading-7 text-moon/55">
+              <p className="letter-muted mt-5 text-[15px] leading-[1.8]">
                 完整解讀將帶你看見三張牌真正指向的原因、你目前最該避開的風險，以及接下來 3～7 天的具體建議。
               </p>
             </div>
@@ -4313,15 +3866,15 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
           {/* 2b. Single-card locked: show freeSummary only — no fullReading leaked */}
           {isSingleResult && !hasFullAccess ? (
-            <div className="cosmic-reading-card rounded-[1.75rem] border border-lavender/20 bg-midnight/58 p-5 shadow-glow sm:p-6">
-              <p className="text-sm tracking-[0.22em] text-lavender/70">宇宙先給你的提示</p>
-              <div className="mt-4 rounded-2xl border border-white/8 bg-white/[0.04] p-4">
+            <div className="letter-paper">
+              <p className="letter-eyebrow">今晚的信 · 基礎解讀</p>
+              <div className="mt-4">
                 {readingStatus === "loading" ? (
-                  <p className="text-base leading-8 text-moon/76">宇宙正在把牌義整理成你的訊息...</p>
+                  <p className="letter-body letter-muted">宇宙正在把牌義整理成你的訊息...</p>
                 ) : (
                   <>
-                    <p className="text-base leading-8 text-moon/84">{freeSummary.message}</p>
-                    <p className="mt-3 rounded-xl border border-moon/12 bg-moon/6 px-3 py-2 text-sm leading-7 text-moon/70">
+                    <p className="letter-body">{freeSummary.message}</p>
+                    <p className="letter-rule letter-muted mt-5 pt-4 text-[16px] leading-[1.85]">
                       {freeSummary.reminder}
                     </p>
                   </>
@@ -4332,17 +3885,20 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
           {/* 3. Unlock CTA — shown when NOT fully unlocked, mode-aware copy */}
           {!hasFullAccess ? (
-            <div className="gold-panel paywall-card relative overflow-hidden rounded-[1.75rem] p-5 sm:p-7 lg:p-8">
+            <div className="gold-panel paywall-card relative overflow-hidden rounded-[10px] p-6 sm:p-8 lg:p-10">
 
               {/* 標題 */}
-              <p className="text-sm tracking-[0.22em] text-[#d8bd70]/78">解鎖完整牌陣解讀</p>
-              <h3 className="font-display mt-2 text-2xl font-bold leading-snug text-moon sm:text-3xl">
-                解鎖完整解讀，<span className="gold-text">看清下一步</span>
+              <p className="text-xs tracking-[0.28em] text-[#c9a86a]/90">完整解讀</p>
+              <h3 className="font-display mt-3 text-2xl font-semibold leading-relaxed text-moon sm:text-3xl">
+                想把這段心事，<span className="gold-text">看得更清楚嗎？</span>
               </h3>
+              <p className="mt-3 max-w-[34em] text-sm leading-7 text-moon/62">
+                免費的基礎解讀先陪你到這裡。深度占卜會依你的問題，把多張牌串起來，陪你看清關係的走向與下一步。
+              </p>
 
               {/* 完整解讀包含內容條列 */}
               <p className="mt-4 text-sm font-semibold text-moon/80">
-                NT$49 解鎖後，你會看到（約 300–500 字完整解讀）：
+                NT$49 的完整解讀裡，你會讀到（約 300–500 字）：
               </p>
               <ul className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
                 {(isSingleResult
@@ -4371,8 +3927,8 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
               </ul>
 
               {/* 完整解讀預覽：前段清晰、後段模糊，讓客人先看到品質 */}
-              <div className="relative mt-5 overflow-hidden rounded-2xl border border-white/8 bg-white/[0.04] px-4 py-3">
-                <p className="text-xs tracking-[0.18em] text-[#d8bd70]/70">完整解讀預覽</p>
+              <div className="relative mt-6 overflow-hidden rounded-[8px] border border-[#c9a86a]/25 bg-[#0d1226]/60 px-5 py-4">
+                <p className="text-xs tracking-[0.24em] text-[#c9a86a]/85">完整解讀，先讀一小段</p>
                 <p className="mt-2 text-sm leading-7 text-moon/80">
                   {cards[0]
                     ? `${cards[0].name}${cards[0].orientationLabel}出現在這個位置，代表你其實已經握有一個可行的起點，只是還沒決定先往哪裡用力……`
@@ -4381,12 +3937,12 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 <p aria-hidden="true" className="mt-1 select-none text-sm leading-7 text-moon/70 blur-[5px]">
                   真正卡住你的不是機會不夠，而是你同時接了太多事。接下來三天，先放下其中一件，答案會自己浮現。是否適合立刻行動，牌面給的建議是……
                 </p>
-                <p className="mt-2 text-xs text-moon/45">解鎖後查看完整結論、盲點與 3～7 天提醒。</p>
+                <p className="mt-2 text-xs text-moon/45">後面的結論、盲點與 3～7 天提醒，會在完整解讀裡慢慢展開。</p>
               </div>
 
               {/* 每日免費一次說明 */}
-              <p className="mt-5 rounded-2xl border border-white/8 bg-white/[0.04] px-4 py-3 text-sm leading-7 text-moon/60">
-                免費版提供牌面與一句提示；完整解讀 NT$49 解鎖，付款後立即查看。
+              <p className="mt-5 border-t border-[#c9a86a]/22 pt-4 text-sm leading-7 text-moon/60">
+                免費版提供牌面與基礎解讀；深度占卜 NT$49，付款後自動解鎖，不需另外輸入通行碼。
               </p>
 
               {/* 主要按鈕：付費解鎖 */}
@@ -4396,7 +3952,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                   onClick={() => { setSelectedPlan(PASS_PLANS[0]); openPaidDrawModal(); }}
                   className="btn-primary cosmic-cta-primary w-full sm:w-auto sm:min-w-[320px]"
                 >
-                  NT$49 解鎖完整解讀
+                  NT$49，看完整解讀
                 </button>
                 <p className="mt-2 text-xs leading-6 text-moon/45">
                   付款後立即解鎖本次結果。系統異常或重複扣款，24 小時內聯繫
@@ -4442,7 +3998,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                       key={plan.key}
                       type="button"
                       onClick={() => { setSelectedPlan(plan); openPaidDrawModal(); }}
-                      className="min-h-[76px] rounded-2xl border border-gold/30 bg-midnight/45 p-4 text-left transition hover:-translate-y-0.5 hover:border-gold/65 hover:bg-white/[0.07] active:scale-[0.98]"
+                      className="min-h-[76px] rounded-[8px] border border-[#c9a86a]/35 bg-[#0d1226]/55 p-4 text-left transition hover:border-[#c9a86a]/70 hover:bg-white/[0.04] active:scale-[0.98]"
                     >
                       <p className="text-xs text-[#d8bd70]">{plan.label}</p>
                       <p className="mt-0.5 text-lg font-bold text-moon">{plan.price} 元</p>
@@ -4455,12 +4011,12 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
             </div>
           ) : (
             /* 4. Full reading (when unlocked) */
-            <div className="cosmic-reading-card rounded-[1.75rem] border border-lavender/20 bg-midnight/58 p-5 shadow-glow sm:p-6">
-              <p className="text-sm tracking-[0.22em] text-lavender/70">完整解讀</p>
-              <h3 className="mt-2 text-2xl font-semibold text-moon">完整宇宙訊息</h3>
+            <div className="letter-paper">
+              <p className="letter-eyebrow">完整解讀</p>
+              <h3 className="letter-title mt-2">完整宇宙訊息</h3>
               {/* 三張牌版專屬副標題 */}
               {!isSingleResult && (
-                <p className="mt-1.5 text-sm leading-6 text-moon/50">
+                <p className="letter-muted mt-2 text-[15px] leading-[1.8]">
                   三張牌會從背景、現在狀態與接下來的方向，替你整理出更完整的訊息。
                 </p>
               )}
@@ -4470,8 +4026,8 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                     <p className="mb-2 text-xs tracking-[0.18em] text-lavender/58">
                       專屬解讀撰寫中…
                     </p>
-                    <div className="rounded-2xl border border-white/8 bg-white/[0.04] p-4">
-                      <p className="text-base leading-8 text-moon/68">
+                    <div>
+                      <p className="letter-body letter-muted">
                         正在為你撰寫專屬解讀…
                       </p>
                     </div>
