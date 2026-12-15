@@ -1,4 +1,4 @@
-export const PAID_CONSENT_VERSION = "2026-06-09-paid-v1";
+export const PAID_CONSENT_VERSION = "2026-12-15-paid-v2";
 
 export type PaidConsentFlags = {
   ageAndGuardianConsent: boolean;
