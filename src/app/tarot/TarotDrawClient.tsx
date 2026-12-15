@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from "next/image";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { ShareStoryCard } from "@/components/ShareStoryCard";
@@ -16,6 +17,7 @@ import {
 } from "@/components/PaymentConsentChecklist";
 import { PAID_CONSENT_VERSION } from "@/lib/paidConsents";
 import { readJsonResponse } from "@/lib/readJsonResponse";
+import { trackEvent } from "@/lib/trackEvent";
 import { normalizePlainText } from "@/lib/textUtils";
 
 type DrawStatus = "idle" | "drawing" | "selecting" | "revealing" | "revealed";
@@ -971,28 +973,50 @@ function ThreeCardReadingDisplay({
   );
 }
 
-function buildFreeSummary(cards: TarotCardFaceData[]) {
-  // 免費版即時組裝：只用牌面資料（cosmicMessage），不呼叫 AI、不讀完整解讀
-  const fallback = cards.map((c) => c.cosmicMessage).filter(Boolean).join(" ");
-  const source = (fallback || "").replace(/\s+/g, " ").trim();
-
-  // 免費鉤子：一句有結論感的話（取第一句完整句子），不複述問題、不給完整結論
-  const firstSentence = (() => {
-    const m = source.match(/^[^。！？]{8,90}[。！？]/);
-    if (m) return m[0];
-    return source.length > 72 ? `${source.slice(0, 70)}…` : source;
-  })();
-  const hook = firstSentence
-    ? `這組牌的訊息很直接：${firstSentence}`
-    : "這組牌正在提醒你一件你其實已經感覺到的事。";
-  const tail =
-    cards.length > 1
-      ? "完整解讀會把三張牌串起來，告訴你先處理哪一件事、哪一步先不要做。"
-      : "完整解讀會告訴你這張牌真正指向的原因，以及接下來先做哪一步。";
-
+function buildFreeSummary(cards: TarotCardFaceData[], topic?: TarotTopicOption) {
+  // 免費基礎解讀（約 100–150 字）：預寫牌義前端組裝，不呼叫 AI。
+  // 依主題＋正逆位取牌義，讓使用者先感受解讀品質，再引導深度占卜。
+  if (!cards.length) return { message: "", reminder: "" };
+  const meaningKey = topic ? toMeaningTopic(topic) : "love";
+  const topicLine =
+    topic === "愛情" ? "放在感情裡看，先分清你想要的，和你害怕失去的。"
+    : topic === "工作" ? "放在工作裡看，先分清你想留下的，和你只是習慣了的。"
+    : topic === "財運" ? "放在金錢上看，先穩住節奏，再決定下一步怎麼走。"
+    : "先不用急著做決定，讓心安靜下來，答案會慢慢清楚。";
+  const sentencesOf = (t?: string) =>
+    (t || "").replace(/\s+/g, "").match(/[^。！？]+[。！？]/g) ?? [];
+  const main = cards[0];
+  const mainMeaning =
+    (topic === "財運" ? undefined : main.meanings?.[meaningKey]?.[main.orientation]) ||
+    (main.orientation === "reversed" ? main.reversedMeaning : main.uprightMeaning) ||
+    main.cosmicMessage;
+  const parts: string[] = [
+    `今晚的信，落在${main.name}${main.orientationLabel}。`,
+    ...sentencesOf(mainMeaning).slice(0, 2),
+  ];
+  if (cards.length > 1) {
+    const last = cards[cards.length - 1];
+    const lastMeaning =
+      (topic === "財運" ? undefined : last.meanings?.[meaningKey]?.[last.orientation]) ||
+      (last.orientation === "reversed" ? last.reversedMeaning : last.uprightMeaning) ||
+      last.cosmicMessage;
+    const lastSentence = sentencesOf(lastMeaning)[0];
+    if (lastSentence) parts.push(`而${last.name}提醒你：${lastSentence}`);
+  }
+  parts.push(topicLine);
+  let message = parts.join("");
+  // 控制在約 100–150 字：太長逐句收尾，太短補一句溫柔收束
+  while (message.length > 150 && parts.length > 2) {
+    parts.splice(parts.length - 2, 1);
+    message = parts.join("");
+  }
+  if (message.length < 100) {
+    message += "你不需要一次想通全部，先陪自己把今晚過好，明天的你會更有力氣面對。";
+  }
+  if (message.length > 160) message = `${message.slice(0, 158)}…`;
   return {
-    message: `${hook}${tail}`,
-    reminder: "解鎖完整版，看見這張牌真正想提醒你的事。",
+    message,
+    reminder: "想把這段心事看得更清楚，深度占卜會陪你把整封信讀完。",
   };
 }
 
@@ -1248,7 +1272,7 @@ async function generateStoryImage(
   ctx.fillRect(0, 0, W, H);
 
   try {
-    const bgImg = await loadImage("/reference/story-bg.png");
+    const bgImg = await loadImage("/images/brand/hero-mobile.webp");
     ctx.drawImage(bgImg, 0, 0, W, H);
   } catch {
     /* gradient fallback */
@@ -1541,7 +1565,7 @@ async function generateThreeCardStoryImage(
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
   try {
-    const bgImg = await loadImage("/reference/story-bg.png");
+    const bgImg = await loadImage("/images/brand/hero-mobile.webp");
     ctx.globalAlpha = 0.7;
     ctx.drawImage(bgImg, 0, 0, W, H);
     ctx.globalAlpha = 1;
@@ -2418,7 +2442,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
   /** 狀態 B：次數用完且無有效通行碼 → 選牌區應鎖定 */
   const isBlockedState = isOutOfFreeDraws && !hasActivePass;
   const currentSpreadGroup = spreadQuestionGroups[topic];
-  const freeSummary = useMemo(() => buildFreeSummary(cards), [cards]);
+  const freeSummary = useMemo(() => buildFreeSummary(cards, topic), [cards, topic]);
   const isSingleResult = mode === "single_tarot" && cards.length === 1;
   const storyCard = isSingleResult ? cards[0] : undefined;
   const storyCopy = useMemo(
@@ -2559,7 +2583,8 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
         setLineResultId(pending.resultId);
         setStatus("revealed");
         setReadingStatus("loading");
-        // 自動呼叫 validate API 解鎖完整解讀
+        // 自動呼叫 validate API 解鎖完整解讀（付款成功後自動解鎖，通行碼僅備援）
+        trackEvent("generation_start");
         void (async () => {
           try {
             const res = await fetch("/api/redeem/validate", {
@@ -2577,17 +2602,23 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
               errorCode?: string;
             }>(res, { ok: false });
             if (data.ok && data.fullText) {
+              trackEvent("reading_delivered");
+              window.localStorage.removeItem(TAROT_PENDING_PAYMENT_KEY);
               setFullReading(data.fullText);
               setPaidUnlocked(true);
               setReadingStatus("done");
             } else {
-              // 解鎖失敗，讓使用者手動輸入通行碼
+              // 生成/解鎖失敗：保留暫存與通行碼，重新整理即可重試，不需再次付款
+              trackEvent("generation_failed");
               setReadingStatus("done");
               setPreDrawCode(codeParam);
+              setError("完整解讀生成暫時失敗，你已付款的內容不會消失。請重新整理頁面再試一次，不需再次付款；通行碼也已為你保留在下方。");
             }
           } catch {
+            trackEvent("generation_failed");
             setReadingStatus("done");
             setPreDrawCode(codeParam);
+            setError("完整解讀生成暫時失敗，你已付款的內容不會消失。請重新整理頁面再試一次，不需再次付款；通行碼也已為你保留在下方。");
           }
         })();
       } else {
@@ -2596,7 +2627,9 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
         preDrawCodeRef.current = codeParam;
       }
 
-      window.localStorage.removeItem(TAROT_PENDING_PAYMENT_KEY);
+      if (!(pending.paymentPurpose === "tarot_unlock_full" && pending.resultId)) {
+        window.localStorage.removeItem(TAROT_PENDING_PAYMENT_KEY);
+      }
     } catch { /* ignore */ }
   }, []);
 
@@ -2778,6 +2811,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
     // ── PERF-C: AI reading API ────────────────────────────────────────────────
     console.time("[perf] C3: tarot-reading API (total)");
+    trackEvent("generation_start");
     setReadingStatus("loading");
     setFullReading("");
 
@@ -2801,15 +2835,18 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
     console.log("[tarot-reading] result", data);
 
     if (response.status === 429) {
+      trackEvent("generation_failed");
       console.timeEnd("[perf] C3: tarot-reading API (total)");
       throw new Error(data.error || "解讀暫時無法產生，請稍後再試。");
     }
     if (!response.ok) {
+      trackEvent("generation_failed");
       console.timeEnd("[perf] C3: tarot-reading API (total)");
       throw new Error(data.error || "解讀暫時失敗，請稍後再試。");
     }
 
     const reading = data.reading?.trim() || READING_FALLBACK_TEXT;
+    trackEvent("reading_delivered");
     setFullReading(reading);
     setReadingStatus("done");
     // 免費次數：AI 解讀成功後才扣（需求：不在點擊按鈕時就扣）
@@ -2907,7 +2944,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
       resultId = existingId;
       console.log("[redeem] reusing existing resultId:", resultId);
     } else {
-      const freshSummary = buildFreeSummary(targetCards);
+      const freshSummary = buildFreeSummary(targetCards, topic);
       const createRes = await fetch("/api/results/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -4244,10 +4281,25 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
             </div>
           ) : null}
 
+          {!hasFullAccess ? (
+            <figure className="mx-auto w-full max-w-[520px]">
+              <NextImage
+                src="/images/brand/envelope.webp"
+                alt="手繪插畫：封著古金火漆印章的宇宙秘密信件"
+                width={1000}
+                height={667}
+                className="block h-auto w-full rounded-[6px] ring-1 ring-[#c9a86a]/35"
+              />
+              <figcaption className="mt-3 text-center text-xs tracking-[0.22em] text-moon/45">
+                這封信，今晚拆給你看
+              </figcaption>
+            </figure>
+          ) : null}
+
           {/* 2a. Three-card locked: 每張牌名 + 短解 + freeSummary — NO fullReading content */}
           {!isSingleResult && !hasFullAccess ? (
             <div className="cosmic-reading-card rounded-[1.75rem] border border-lavender/20 bg-midnight/58 p-5 shadow-glow sm:p-6">
-              <p className="text-sm tracking-[0.22em] text-lavender/70">宇宙先給你的提示</p>
+              <p className="text-sm tracking-[0.22em] text-lavender/70">今晚的信 · 基礎解讀</p>
               <h3 className="mt-2 text-2xl font-semibold text-moon">你這次抽到的三張牌</h3>
 
               {/* 每張牌：位置 + 牌名 + 正逆位 + 短解（45~80字） */}
@@ -4293,13 +4345,13 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 })}
               </ul>
 
-              {/* 免費版總結 80~120 字 — 只讀 cosmicMessage，不洩漏 AI fullReading */}
+              {/* 免費基礎解讀約 100–150 字 — 預寫牌義組裝，不洩漏 AI fullReading */}
               <div className="mt-4 rounded-2xl border border-white/8 bg-white/[0.04] p-4">
                 {readingStatus === "loading" ? (
                   <p className="text-sm text-moon/50">宇宙正在把牌義整理成你的訊息...</p>
                 ) : (
                   <>
-                    <p className="text-xs tracking-[0.18em] text-lavender/60 mb-2">宇宙給你的提示</p>
+                    <p className="text-xs tracking-[0.18em] text-lavender/60 mb-2">今晚的信 · 基礎解讀</p>
                     <p className="text-base leading-[1.85] text-moon/84">{freeSummary.message}</p>
                   </>
                 )}
@@ -4314,7 +4366,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
           {/* 2b. Single-card locked: show freeSummary only — no fullReading leaked */}
           {isSingleResult && !hasFullAccess ? (
             <div className="cosmic-reading-card rounded-[1.75rem] border border-lavender/20 bg-midnight/58 p-5 shadow-glow sm:p-6">
-              <p className="text-sm tracking-[0.22em] text-lavender/70">宇宙先給你的提示</p>
+              <p className="text-sm tracking-[0.22em] text-lavender/70">今晚的信 · 基礎解讀</p>
               <div className="mt-4 rounded-2xl border border-white/8 bg-white/[0.04] p-4">
                 {readingStatus === "loading" ? (
                   <p className="text-base leading-8 text-moon/76">宇宙正在把牌義整理成你的訊息...</p>
@@ -4332,17 +4384,20 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
           {/* 3. Unlock CTA — shown when NOT fully unlocked, mode-aware copy */}
           {!hasFullAccess ? (
-            <div className="gold-panel paywall-card relative overflow-hidden rounded-[1.75rem] p-5 sm:p-7 lg:p-8">
+            <div className="gold-panel paywall-card relative overflow-hidden rounded-[10px] p-6 sm:p-8 lg:p-10">
 
               {/* 標題 */}
-              <p className="text-sm tracking-[0.22em] text-[#d8bd70]/78">解鎖完整牌陣解讀</p>
-              <h3 className="font-display mt-2 text-2xl font-bold leading-snug text-moon sm:text-3xl">
-                解鎖完整解讀，<span className="gold-text">看清下一步</span>
+              <p className="text-xs tracking-[0.28em] text-[#c9a86a]/90">完整解讀</p>
+              <h3 className="font-display mt-3 text-2xl font-semibold leading-relaxed text-moon sm:text-3xl">
+                想把這段心事，<span className="gold-text">看得更清楚嗎？</span>
               </h3>
+              <p className="mt-3 max-w-[34em] text-sm leading-7 text-moon/62">
+                免費的基礎解讀先陪你到這裡。深度占卜會依你的問題，把多張牌串起來，陪你看清關係的走向與下一步。
+              </p>
 
               {/* 完整解讀包含內容條列 */}
               <p className="mt-4 text-sm font-semibold text-moon/80">
-                NT$49 解鎖後，你會看到（約 300–500 字完整解讀）：
+                NT$49 的完整解讀裡，你會讀到（約 300–500 字）：
               </p>
               <ul className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
                 {(isSingleResult
@@ -4371,8 +4426,8 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
               </ul>
 
               {/* 完整解讀預覽：前段清晰、後段模糊，讓客人先看到品質 */}
-              <div className="relative mt-5 overflow-hidden rounded-2xl border border-white/8 bg-white/[0.04] px-4 py-3">
-                <p className="text-xs tracking-[0.18em] text-[#d8bd70]/70">完整解讀預覽</p>
+              <div className="relative mt-6 overflow-hidden rounded-[8px] border border-[#c9a86a]/25 bg-[#0d1226]/60 px-5 py-4">
+                <p className="text-xs tracking-[0.24em] text-[#c9a86a]/85">完整解讀，先讀一小段</p>
                 <p className="mt-2 text-sm leading-7 text-moon/80">
                   {cards[0]
                     ? `${cards[0].name}${cards[0].orientationLabel}出現在這個位置，代表你其實已經握有一個可行的起點，只是還沒決定先往哪裡用力……`
@@ -4381,12 +4436,12 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 <p aria-hidden="true" className="mt-1 select-none text-sm leading-7 text-moon/70 blur-[5px]">
                   真正卡住你的不是機會不夠，而是你同時接了太多事。接下來三天，先放下其中一件，答案會自己浮現。是否適合立刻行動，牌面給的建議是……
                 </p>
-                <p className="mt-2 text-xs text-moon/45">解鎖後查看完整結論、盲點與 3～7 天提醒。</p>
+                <p className="mt-2 text-xs text-moon/45">後面的結論、盲點與 3～7 天提醒，會在完整解讀裡慢慢展開。</p>
               </div>
 
               {/* 每日免費一次說明 */}
-              <p className="mt-5 rounded-2xl border border-white/8 bg-white/[0.04] px-4 py-3 text-sm leading-7 text-moon/60">
-                免費版提供牌面與一句提示；完整解讀 NT$49 解鎖，付款後立即查看。
+              <p className="mt-5 border-t border-[#c9a86a]/22 pt-4 text-sm leading-7 text-moon/60">
+                免費版提供牌面與基礎解讀；深度占卜 NT$49，付款後自動解鎖，不需另外輸入通行碼。
               </p>
 
               {/* 主要按鈕：付費解鎖 */}
@@ -4396,7 +4451,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                   onClick={() => { setSelectedPlan(PASS_PLANS[0]); openPaidDrawModal(); }}
                   className="btn-primary cosmic-cta-primary w-full sm:w-auto sm:min-w-[320px]"
                 >
-                  NT$49 解鎖完整解讀
+                  NT$49，看完整解讀
                 </button>
                 <p className="mt-2 text-xs leading-6 text-moon/45">
                   付款後立即解鎖本次結果。系統異常或重複扣款，24 小時內聯繫
@@ -4442,7 +4497,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                       key={plan.key}
                       type="button"
                       onClick={() => { setSelectedPlan(plan); openPaidDrawModal(); }}
-                      className="min-h-[76px] rounded-2xl border border-gold/30 bg-midnight/45 p-4 text-left transition hover:-translate-y-0.5 hover:border-gold/65 hover:bg-white/[0.07] active:scale-[0.98]"
+                      className="min-h-[76px] rounded-[8px] border border-[#c9a86a]/35 bg-[#0d1226]/55 p-4 text-left transition hover:border-[#c9a86a]/70 hover:bg-white/[0.04] active:scale-[0.98]"
                     >
                       <p className="text-xs text-[#d8bd70]">{plan.label}</p>
                       <p className="mt-0.5 text-lg font-bold text-moon">{plan.price} 元</p>

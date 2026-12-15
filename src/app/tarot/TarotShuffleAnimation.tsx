@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useEffect, useRef, useState } from "react";
 import { TarotCardBack, TarotCardFace, type TarotCardFaceData } from "@/components/TarotCardFace";
 
@@ -58,47 +60,40 @@ export function TarotShuffleAnimation({
 
   // ─── Derived text ────────────────────────────────────────────────────────
   const headingText =
-    stage === "drawing"    ? "星光正在洗牌"
+    stage === "drawing"    ? "宇宙正在為你寫信"
     : stage === "selecting"
-      ? cardCount === 1    ? "請選一張牌"
-                           : `請選擇三張牌（${pickedIndices.length} / 3）`
-    : "牌面正在醒來";
+      ? cardCount === 1    ? "選一封屬於你的信"
+                           : `選三封信，慢慢拆（${pickedIndices.length} / 3）`
+    : "信，正在拆開";
 
   const subText =
     stage === "selecting"
-      ? cardCount === 1 ? "從牌面中感受吸引你的那一張"
-                        : "依序點選三張，感受宇宙的引導"
+      ? cardCount === 1 ? "不用想太多，選最先讓你停下來的那一封"
+                        : "依序點選三封，過去、現在與接下來，會一封一封打開"
       : null;
 
   const ritualLines = [
-    "宇宙正在聽你說話……",
-    "請在心裡默念你的問題",
-    "當你準備好時，選一張牌",
+    "把心裡那件事，輕輕放在這裡就好。",
+    "不用說得很完整，星星聽得懂。",
   ];
 
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
-    <section className="gold-panel relative z-10 mt-7 overflow-hidden rounded-[2rem] p-4 text-center sm:p-7 lg:p-9">
+    <section className="gold-panel relative z-10 mt-7 overflow-hidden rounded-[10px] p-4 text-center sm:p-7 lg:p-9">
 
-      {/* Gold dust particles */}
-      <div className="pointer-events-none absolute inset-0 opacity-70">
-        <span className="ritual-dust left-[12%] top-[18%]" />
-        <span className="ritual-dust left-[82%] top-[24%] [animation-delay:0.8s]" />
-        <span className="ritual-dust left-[48%] top-[78%] [animation-delay:1.4s]" />
-      </div>
 
       {/* Skip button */}
       <button
         type="button"
         onClick={onSkip}
-        className="absolute right-4 top-4 z-10 min-h-[44px] rounded-full border border-white/14 bg-white/8 px-4 py-2 text-xs font-medium text-moon/75 backdrop-blur-sm transition hover:border-gold/45 hover:bg-white/12 hover:text-moon active:scale-95"
+        className="absolute right-4 top-4 z-10 min-h-[44px] rounded-[6px] border border-[#c9a86a]/40 bg-[#10162e]/70 px-4 py-2 text-xs font-medium tracking-[0.14em] text-[#f2ead8]/80 transition hover:border-[#c9a86a]/70 hover:text-[#f2ead8] active:scale-95"
       >
         略過動畫
       </button>
 
       {/* Header */}
       <div className="relative z-10 mx-auto max-w-2xl pt-8 sm:pt-4">
-        <p className="eyebrow">Cosmic Ritual</p>
+        <p className="text-xs tracking-[0.3em] text-[#c9a86a]/85">來自宇宙的秘密信件</p>
         <h3 className="font-display mt-3 text-2xl font-bold text-moon sm:text-3xl">{headingText}</h3>
         {stage === "drawing" && (
           <div className="mt-4 space-y-2">
@@ -143,21 +138,21 @@ export function TarotShuffleAnimation({
                   disabled={isExhausted}
                   aria-label={`選擇第 ${idx + 1} 張牌`}
                   className={[
-                    "relative rounded-[1.2rem] outline-none",
+                    "relative rounded-[10px] outline-none",
                     "transition-all duration-200",
                     "focus-visible:ring-2 focus-visible:ring-[#d8bd70]/70",
                     isPicked
-                      ? "scale-[1.08] drop-shadow-[0_0_24px_rgba(216,189,112,1)] ring-2 ring-[#d8bd70]"
+                      ? "scale-[1.05] ring-2 ring-[#c9a86a]"
                       : isExhausted
                       ? "cursor-not-allowed opacity-30"
-                      : "cursor-pointer hover:scale-105 hover:drop-shadow-[0_0_14px_rgba(216,189,112,0.75)] active:scale-[1.08]",
+                      : "cursor-pointer hover:scale-[1.03] active:scale-[1.05]",
                   ].join(" ")}
                   style={{ minHeight: 132 }}
                 >
                   {isPicked && (
                     <>
-                      <div className="pointer-events-none absolute inset-0 z-10 rounded-[1.2rem] shadow-[0_0_26px_rgba(216,189,112,0.95)]" />
-                      <span className="pointer-events-none absolute -right-1.5 -top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#f7d987] to-gold text-sm font-extrabold text-midnight shadow-[0_0_16px_rgba(216,189,112,0.8)]" aria-hidden="true">✓</span>
+                      <div className="pointer-events-none absolute inset-0 z-10 rounded-[10px] ring-1 ring-[#c9a86a]/70" />
+                      <span className="wax-stamp pointer-events-none absolute -right-1.5 -top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#a9834a,#7d5f2e_72%)] text-sm font-bold text-[#f6ecd2] shadow-[inset_0_0_0_1px_rgba(255,248,225,0.45)]" aria-hidden="true">✓</span>
                     </>
                   )}
                   <TarotCardBack compact />
@@ -170,6 +165,17 @@ export function TarotShuffleAnimation({
 
       {/* ── Stage: revealing — flip reveal ──────────────────────────────── */}
       {stage === "revealing" && (
+        <>
+        <figure className="relative z-10 mx-auto mt-6 w-full max-w-[420px]">
+          <span aria-hidden="true" className="wax-seal-pulse pointer-events-none absolute left-1/2 top-[46%] z-10 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#a9834a,#7d5f2e_72%)] font-display text-lg text-[#f6ecd2] shadow-[inset_0_0_0_1px_rgba(255,248,225,0.45),0_4px_14px_rgba(3,5,16,0.5)]">☾</span>
+          <Image
+            src="/images/brand/envelope.webp"
+            alt="手繪插畫：封著古金火漆印章的宇宙秘密信件"
+            width={1000}
+            height={667}
+            className="envelope-open block h-auto w-full rounded-[6px] ring-1 ring-[#c9a86a]/35"
+          />
+        </figure>
         <div className="relative z-10 mt-8 grid grid-cols-1 items-start gap-8 md:grid-cols-2 xl:grid-cols-3">
           {(revealedCards.length ? revealedCards : [null]).map((card, i) => (
             <article key={card ? `${card.id}-${i}` : i}
@@ -179,6 +185,7 @@ export function TarotShuffleAnimation({
             </article>
           ))}
         </div>
+        </>
       )}
     </section>
   );
