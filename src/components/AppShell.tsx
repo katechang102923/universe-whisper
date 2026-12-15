@@ -9,6 +9,7 @@ const footerServiceLinks = [
   { href: "/tarot", label: "免費塔羅抽牌" },
   { href: "/tarot/love", label: "感情塔羅" },
   { href: "/tarot/work", label: "工作塔羅" },
+  { href: "/tarot?topic=life", label: "生活塔羅" },
   { href: "/tarot/money", label: "財運塔羅" },
   { href: "/tarot/three-card", label: "三張牌占卜" },
   { href: "/daily", label: "今日星座運勢" },
