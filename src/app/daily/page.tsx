@@ -21,8 +21,8 @@ export const metadata: Metadata = {
 export default function DailyPage() {
   return (
     <AppShell>
-      <section className="uw-scope mx-auto w-full max-w-5xl py-8 sm:py-12">
-        <PageNavActions className="mb-6" />
+      <section className="uw-scope mx-auto w-full max-w-[1180px] py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
         <DailyFortuneClient />
       </section>
     </AppShell>

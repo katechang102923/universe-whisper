@@ -176,7 +176,7 @@ function CategoryCard({ label, stars, text }: {
   label: string; stars: number; text: string;
 }) {
   return (
-    <article className="glass-panel rounded-lg p-5">
+    <article className="border-t border-[#c9a86a]/35 pt-4">
       <div className="flex items-center justify-between gap-3 border-b border-[#c9a86a]/25 pb-3">
         <h3 className="font-display text-lg font-semibold text-[#f2ead8]">{label}</h3>
         <Stars count={stars} size="sm" />
@@ -506,7 +506,7 @@ export function DailyFortuneClient() {
       <header className="flex items-start justify-between gap-5">
         <div className="min-w-0">
           <p className="eyebrow">每日星語</p>
-          <h1 className="font-display mt-3 text-4xl font-semibold text-[#f2ead8] sm:text-5xl">
+          <h1 className="font-display mt-2 text-3xl font-semibold text-[#f2ead8] sm:text-[2.75rem]">
             今日星座運勢
           </h1>
           <p className="mt-3 text-base leading-8 text-[#f2ead8]/84">
@@ -519,13 +519,13 @@ export function DailyFortuneClient() {
             運勢每日依台灣日期更新，同一天看到的內容相同。
           </p>
         </div>
-        <div className="plate-frame hidden shrink-0 rounded-lg p-1.5 sm:block">
+        <div className="plate-frame shrink-0 rounded-md p-1">
           <Image
             src="/images/brand/daily-fortune.webp"
             alt=""
             width={480}
             height={480}
-            className="h-28 w-28 rounded-md object-cover lg:h-36 lg:w-36"
+            className="h-20 w-20 rounded-sm object-cover sm:h-28 sm:w-28 lg:h-36 lg:w-36"
           />
         </div>
       </header>
@@ -582,7 +582,7 @@ export function DailyFortuneClient() {
                 {ZODIAC_SYMBOLS[slug]}
               </span>
               <span className="text-base font-medium leading-tight">{ZODIAC_LABELS[slug]}</span>
-              <span className={`text-xs leading-tight ${active ? "" : "text-[#c9bce4]"}`}>
+              <span className={`text-sm leading-tight ${active ? "" : "text-[#c9bce4]"}`}>
                 {ZODIAC_DATES[slug]}
               </span>
             </button>
@@ -593,7 +593,7 @@ export function DailyFortuneClient() {
       {/* 結果閱讀區 */}
       <div ref={detailRef} className="mt-8 scroll-mt-24">
         {!selectedSlug && (
-          <div className="gold-panel rounded-lg px-6 py-10 text-center">
+          <div className="border-y border-[#c9a86a]/30 px-4 py-8 text-center">
             <p className="font-display text-xl text-[#f2ead8]">點選上方星座，查看今日運勢</p>
             <p className="mx-auto mt-2 max-w-md text-base leading-8 text-[#f2ead8]/80">
               會記住你上次選的星座，下次打開直接看今天的提醒。
@@ -603,7 +603,7 @@ export function DailyFortuneClient() {
 
         {selectedSlug && sign && (
           <section aria-label={`${sign.signName}今日運勢`}>
-            <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+            <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-10">
               {/* 星座插圖：統一 2:3 書頁插圖框 */}
               <div className="plate-frame mx-auto w-full max-w-[300px] rounded-lg p-2">
                 <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-[#0d1226]">
@@ -643,7 +643,7 @@ export function DailyFortuneClient() {
                 </div>
 
                 {/* 五項星等：一列看完，不再逐行長捲 */}
-                <dl className="glass-panel mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg px-4 py-4 min-[420px]:grid-cols-3 sm:grid-cols-5">
+                <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-y border-[#c9a86a]/25 py-4 min-[420px]:grid-cols-3 sm:grid-cols-5">
                   {starRows.map(({ label, stars }) => (
                     <div key={label} className="min-w-0">
                       <dt className="text-sm text-[#c9bce4]">{label}</dt>
@@ -667,7 +667,7 @@ export function DailyFortuneClient() {
                     { label: "幸運數字", value: sign.luckyNumber },
                     { label: "幸運時間", value: sign.luckyTime },
                   ].map(({ label, value }) => (
-                    <div key={label} className="glass-panel min-w-0 rounded-md px-2 py-3 text-center">
+                    <div key={label} className="min-w-0 border-t border-[#c9a86a]/30 px-1 py-3 text-center">
                       <dt className="text-sm text-[#c9bce4]">{label}</dt>
                       <dd className="mt-1 break-words text-base font-semibold text-[#dcc08d]">{value}</dd>
                     </div>
@@ -708,7 +708,7 @@ export function DailyFortuneClient() {
             </div>
 
             {/* 四個面向：桌機兩欄、手機一欄 */}
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="mt-8 grid gap-x-10 gap-y-7 sm:grid-cols-2">
               <CategoryCard label="愛情運" stars={sign.loveStars} text={sign.loveText} />
               <CategoryCard label="工作運" stars={sign.workStars} text={sign.workText} />
               <CategoryCard label="財運" stars={sign.moneyStars} text={sign.moneyText} />
