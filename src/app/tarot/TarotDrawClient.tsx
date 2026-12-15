@@ -1304,7 +1304,7 @@ async function generateStoryImage(
     55, 96,
   ) || "宇宙正在把訊息慢慢整理好。先深呼吸，把心放回自己身上，答案會用溫柔的方式靠近你。";
   ctx.font = `400 40px ${ff}`; ctx.fillStyle = "#3d2c1e";
-  const lines = wrapCanvasText(ctx, summary, BOX_W - 112, { maxLines: 6, ellipsis: true });
+  const lines = wrapCanvasText(ctx, summary, BOX_W - 112, { maxLines: 4, ellipsis: true });
   lines.forEach((line, i) => ctx.fillText(line, BOX_X + 56, BOX_Y + 150 + i * 74));
 
   // 底部：落款＋網址
@@ -1388,7 +1388,7 @@ async function generateThreeCardStoryImage(
     70, 130,
   ) || "這三張牌正在提醒你：先把眼前最重要的事情整理清楚，再慢慢走向下一步。";
   ctx.font = `400 40px ${ff}`; ctx.fillStyle = "#3d2c1e";
-  const lines = wrapCanvasText(ctx, summary, BOX_W - 112, { maxLines: 7, ellipsis: true });
+  const lines = wrapCanvasText(ctx, summary, BOX_W - 112, { maxLines: 5, ellipsis: true });
   lines.forEach((line, i) => ctx.fillText(line, BOX_X + 56, BOX_Y + 152 + i * 74));
 
   ctx.textAlign = "center";
