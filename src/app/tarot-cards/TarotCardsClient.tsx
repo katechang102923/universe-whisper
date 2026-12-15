@@ -6,6 +6,16 @@ import { useEffect, useMemo, useState } from "react";
 import type { TarotCard } from "@/data/tarotCards";
 
 const suitOrder = ["major", "wands", "cups", "swords", "pentacles"] as const;
+type SuitFilter = "all" | (typeof suitOrder)[number];
+
+const filters: { key: SuitFilter; label: string }[] = [
+  { key: "all", label: "全部" },
+  { key: "major", label: "大阿爾克那" },
+  { key: "wands", label: "權杖" },
+  { key: "cups", label: "聖杯" },
+  { key: "swords", label: "寶劍" },
+  { key: "pentacles", label: "錢幣" },
+];
 
 const groupLabels: Record<(typeof suitOrder)[number], string> = {
   major: "大阿爾克那",
@@ -21,33 +31,40 @@ function classification(card: TarotCard) {
 
 function PlaceholderCard() {
   return (
-    <div className="flex h-full items-center justify-center bg-[radial-gradient(circle_at_50%_32%,rgba(247,241,223,0.28),rgba(216,189,112,0.16)_28%,rgba(109,77,242,0.18)_58%,transparent)] text-4xl text-moon/78">
-      ✦
+    <div className="flex h-full items-center justify-center bg-[#151b36] text-4xl text-[#dcc08d]">
+      ☾
     </div>
   );
 }
 
 function DetailBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <article className="rounded-[1.6rem] border border-white/10 bg-white/[0.052] p-5 shadow-[0_18px_50px_rgba(0,0,0,0.16)]">
-      <h3 className="text-sm font-semibold tracking-[0.18em] text-[#d8bd70]/86">{title}</h3>
-      <p className="mt-4 whitespace-pre-line text-base leading-8 text-moon/78">{children}</p>
+    <article className="glass-panel rounded-lg p-5">
+      <h3 className="border-b border-[#c9a86a]/25 pb-2 text-base font-semibold tracking-[0.14em] text-[#dcc08d]">
+        {title}
+      </h3>
+      <p className="mt-3 whitespace-pre-line text-base leading-8 text-[#f2ead8]/88">{children}</p>
     </article>
   );
 }
 
 export function TarotCardsClient({ cards }: { cards: TarotCard[] }) {
   const [selectedCard, setSelectedCard] = useState<TarotCard | null>(null);
+  const [filter, setFilter] = useState<SuitFilter>("all");
+  const [query, setQuery] = useState("");
 
-  const groupedCards = useMemo(
-    () =>
-      suitOrder.map((suit) => ({
-        suit,
-        label: groupLabels[suit],
-        cards: cards.filter((card) => card.suit === suit),
-      })),
-    [cards],
-  );
+  const visibleCards = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return cards.filter((card) => {
+      if (filter !== "all" && card.suit !== filter) return false;
+      if (!q) return true;
+      return (
+        card.nameZh.toLowerCase().includes(q) ||
+        card.nameEn.toLowerCase().includes(q) ||
+        card.keywords.some((k) => k.toLowerCase().includes(q))
+      );
+    });
+  }, [cards, filter, query]);
 
   useEffect(() => {
     if (!selectedCard) return;
@@ -68,111 +85,167 @@ export function TarotCardsClient({ cards }: { cards: TarotCard[] }) {
 
   return (
     <>
-      <section className="mt-10 space-y-14 sm:space-y-16">
-        {groupedCards.map((group) => (
-          <div key={group.suit} className="rounded-[2rem] border border-white/8 bg-white/[0.025] p-3 shadow-[0_20px_60px_rgba(4,7,26,0.16)] sm:p-5">
-            <div className="flex items-end justify-between gap-4 px-1">
-              <div>
-                <p className="text-xs uppercase tracking-[0.28em] text-[#d8bd70]/70">{group.suit}</p>
-                <h2 className="mt-2 text-2xl font-semibold text-moon">{group.label}卡牌</h2>
-              </div>
-              <p className="rounded-full border border-white/10 bg-white/[0.055] px-3 py-1 text-sm text-moon/48">{group.cards.length} 張</p>
-            </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-              {group.cards.map((card) => (
-                <button
-                  key={card.id}
-                  type="button"
-                  onClick={() => setSelectedCard(card)}
-                  className="group rounded-[1.65rem] border border-[#d8bd70]/20 bg-midnight/62 p-2.5 text-left shadow-[0_16px_44px_rgba(0,0,0,0.24)] transition duration-300 hover:-translate-y-1 hover:border-[#d8bd70]/58 hover:shadow-[0_0_38px_rgba(216,189,112,0.22)] active:scale-[0.98] sm:p-3"
-                >
-                  <div className="relative flex aspect-[2/3] items-center justify-center overflow-hidden rounded-[1.25rem] border border-white/10 bg-black/20 p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:rounded-2xl">
-                    {card.image ? (
-                      <Image
-                        src={card.image}
-                        alt={`${card.nameZh} ${card.nameEn}`}
-                        fill
-                        sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 220px"
-                        className="rounded-xl object-contain transition duration-300 group-hover:brightness-110"
-                      />
-                    ) : (
-                      <PlaceholderCard />
-                    )}
-                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(247,241,223,0.22),transparent_34%)] opacity-0 transition group-hover:opacity-100" />
-                  </div>
-                  <div className="px-1 pb-1">
-                    <h3 className="mt-3 text-base font-semibold leading-tight text-moon">{card.nameZh}</h3>
-                    <p className="mt-1 text-xs leading-snug text-lavender/58">{card.nameEn}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
+      <section className="book-section mt-12" aria-label="塔羅牌圖鑑">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow">牌義圖鑑</p>
+            <h2 className="font-display mt-2 text-3xl font-semibold text-[#f2ead8]">
+              七十八張牌，慢慢翻
+            </h2>
           </div>
-        ))}
+          <p className="text-base text-[#c9bce4]" aria-live="polite">
+            顯示 {visibleCards.length} / {cards.length} 張
+          </p>
+        </div>
+
+        {/* 分類與搜尋 */}
+        <div className="mt-6 flex flex-col gap-3">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="依牌組分類">
+            {filters.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                aria-pressed={filter === f.key}
+                onClick={() => setFilter(f.key)}
+                className={[
+                  "min-h-[44px] rounded-md border px-4 py-2 text-base transition-colors",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dcc08d]",
+                  filter === f.key
+                    ? "border-[#8f713c] bg-[#c3a468] font-semibold text-[#241d33]"
+                    : "border-[#c9a86a]/35 bg-[#121830] text-[#f2ead8] hover:border-[#c9a86a]/65",
+                ].join(" ")}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <label className="block">
+            <span className="sr-only">搜尋牌名（中文或英文）</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="搜尋牌名，例如：愚者、The Fool、星星"
+              className="min-h-[52px] w-full rounded-md border border-[#c9a86a]/45 bg-[#0d1226] px-4 text-base text-[#f2ead8] outline-none focus:border-[#dcc08d]"
+            />
+          </label>
+        </div>
+
+        {visibleCards.length === 0 ? (
+          <div className="gold-panel mt-6 rounded-lg px-6 py-10 text-center">
+            <p className="font-display text-xl text-[#f2ead8]">找不到符合的牌</p>
+            <p className="mx-auto mt-2 max-w-md text-base leading-8 text-[#f2ead8]/82">
+              換個牌名試試，或清除搜尋回到全部七十八張。
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setFilter("all");
+              }}
+              className="btn-ghost mt-5 min-h-[48px] px-6 py-2.5 text-base"
+            >
+              清除搜尋與分類
+            </button>
+          </div>
+        ) : (
+          <div className="mt-6 grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+            {visibleCards.map((card) => (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => setSelectedCard(card)}
+                aria-label={`查看${card.nameZh}完整牌義`}
+                className="group min-w-0 rounded-lg border border-[#c9a86a]/30 bg-[#121830] p-2 text-left transition-colors hover:border-[#c9a86a]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dcc08d] sm:p-2.5"
+              >
+                <span className="relative block aspect-[2/3] overflow-hidden rounded-md border border-[#c9a86a]/25 bg-[#0d1226]">
+                  {card.image ? (
+                    <Image
+                      src={card.image}
+                      alt={`${card.nameZh} ${card.nameEn}`}
+                      fill
+                      loading="lazy"
+                      sizes="(max-width: 479px) 44vw, (max-width: 1023px) 30vw, (max-width: 1279px) 22vw, 190px"
+                      className="object-contain p-1"
+                    />
+                  ) : (
+                    <PlaceholderCard />
+                  )}
+                </span>
+                <span className="block px-1 pb-1 pt-2.5">
+                  <span className="font-display block truncate text-base font-semibold leading-snug text-[#f2ead8]">
+                    {card.nameZh}
+                  </span>
+                  <span className="mt-0.5 block truncate text-sm leading-snug text-[#c9bce4]">
+                    {card.nameEn}
+                  </span>
+                  <span className="mt-1 block text-sm text-[#dcc08d]">
+                    {groupLabels[card.suit]}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       {selectedCard ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/72 backdrop-blur-sm sm:items-center sm:px-5"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 sm:items-center sm:px-5"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setSelectedCard(null);
           }}
         >
-          {/*
-            ── Close button ──────────────────────────────────────────────────
-            Intentionally placed OUTSIDE the scrollable <section> so that:
-              1. It never scrolls away with the modal content on mobile.
-              2. Its z-[60] puts it above the modal (overlay is z-50).
-              3. `position: absolute` inside `fixed inset-0` overlay = viewport-
-                 relative, matching `position: fixed` semantics.
-              4. `safe-area-inset-top` handles iPhone notch / Dynamic Island.
-              5. Touch target is 44 × 44 px (h-11 w-11 = 44px each side).
-            ─────────────────────────────────────────────────────────────────── */}
           <button
             type="button"
             aria-label="關閉塔羅牌介紹"
             onClick={() => setSelectedCard(null)}
-            className="fixed right-4 z-[70] flex h-11 w-11 items-center justify-center rounded-full border border-white/14 bg-black/70 text-xl text-moon backdrop-blur-sm transition hover:bg-white/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            className="fixed right-4 z-[70] flex h-11 w-11 items-center justify-center rounded-md border border-[#c9a86a]/50 bg-[#0d1226] text-xl text-[#f2ead8] transition-colors hover:bg-[#151b36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dcc08d]"
             style={{ top: "calc(env(safe-area-inset-top, 0px) + 16px)" }}
           >
             ×
           </button>
 
-          <section className="relative max-h-[100svh] w-full overflow-y-auto border border-[#d8bd70]/36 bg-midnight shadow-[0_0_70px_rgba(216,189,112,0.22)] sm:max-h-[92vh] sm:max-w-5xl sm:rounded-[2.25rem]">
-            <div className="pointer-events-none absolute inset-0 star-field opacity-30" />
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(216,189,112,0.18),transparent_28%),radial-gradient(circle_at_90%_22%,rgba(203,184,255,0.18),transparent_28%)]" />
-
-            <div className="relative z-10 grid gap-8 p-5 pb-8 sm:p-8 lg:grid-cols-[minmax(250px,330px)_1fr] lg:gap-10">
-              {/* pt-14 on mobile: clears the fixed close button above the modal.
-                  sm:pt-2: desktop modal has plenty of internal padding already. */}
-              <div className="pt-14 sm:pt-2">
-                <div className="relative mx-auto flex aspect-[2/3] w-full max-w-[420px] items-center justify-center rounded-3xl border border-[#d8bd70]/46 bg-black/20 p-3 shadow-[0_0_46px_rgba(216,189,112,0.18)]">
-                  {selectedCard.image ? (
-                    <Image
-                      src={selectedCard.image}
-                      alt={`${selectedCard.nameZh} ${selectedCard.nameEn}`}
-                      fill
-                      sizes="(max-width: 640px) 90vw, 420px"
-                      className="rounded-2xl object-contain"
-                      priority
-                    />
-                  ) : (
-                    <PlaceholderCard />
-                  )}
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selectedCard.nameZh}牌義`}
+            className="gold-panel relative max-h-[100svh] w-full overflow-y-auto sm:max-h-[92vh] sm:max-w-5xl sm:rounded-lg"
+          >
+            <div className="grid gap-7 p-5 pb-8 pt-16 sm:p-8 sm:pt-8 lg:grid-cols-[minmax(240px,320px)_1fr] lg:gap-10">
+              <div>
+                <div className="plate-frame mx-auto max-w-[340px] rounded-lg p-2">
+                  <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-[#0d1226]">
+                    {selectedCard.image ? (
+                      <Image
+                        src={selectedCard.image}
+                        alt={`${selectedCard.nameZh} ${selectedCard.nameEn}`}
+                        fill
+                        sizes="(max-width: 640px) 80vw, 340px"
+                        className="object-contain p-1"
+                        priority
+                      />
+                    ) : (
+                      <PlaceholderCard />
+                    )}
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-6">
-                <p className="text-xs uppercase tracking-[0.3em] text-[#d8bd70]/78">{classification(selectedCard)}</p>
+              <div className="min-w-0 space-y-5">
                 <div>
-                  <h2 className="text-4xl font-semibold text-moon sm:text-5xl">{selectedCard.nameZh}</h2>
-                  <p className="mt-2 text-lg text-lavender/76">{selectedCard.nameEn}</p>
+                  <p className="text-sm tracking-[0.2em] text-[#dcc08d]">
+                    {classification(selectedCard)}
+                  </p>
+                  <h2 className="font-display mt-2 text-4xl font-semibold text-[#f2ead8]">
+                    {selectedCard.nameZh}
+                  </h2>
+                  <p className="mt-1 text-lg text-[#c9bce4]">{selectedCard.nameEn}</p>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   {selectedCard.keywords.map((keyword) => (
-                    <span key={keyword} className="rounded-full border border-white/10 bg-white/8 px-3 py-1 text-sm text-moon/76">
+                    <span key={keyword} className="chip">
                       {keyword}
                     </span>
                   ))}
@@ -185,16 +258,34 @@ export function TarotCardsClient({ cards }: { cards: TarotCard[] }) {
 
                 <DetailBlock title="牌卡象徵">{selectedCard.symbolism}</DetailBlock>
 
-                <div className="rounded-[1.8rem] border border-[#d8bd70]/30 bg-[#d8bd70]/10 p-5 shadow-[0_0_38px_rgba(216,189,112,0.12)]">
-                  <h3 className="text-sm font-semibold tracking-[0.18em] text-[#d8bd70]/86">宇宙提醒</h3>
-                  <p className="mt-4 text-lg leading-9 text-moon/82">{selectedCard.universeMessage}</p>
+                {(selectedCard.love || selectedCard.career || selectedCard.advice) && (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {selectedCard.love && (
+                      <DetailBlock title="愛情面向">{selectedCard.love}</DetailBlock>
+                    )}
+                    {selectedCard.career && (
+                      <DetailBlock title="工作面向">{selectedCard.career}</DetailBlock>
+                    )}
+                    {selectedCard.money && (
+                      <DetailBlock title="金錢面向">{selectedCard.money}</DetailBlock>
+                    )}
+                    {selectedCard.advice && (
+                      <DetailBlock title="行動提醒">{selectedCard.advice}</DetailBlock>
+                    )}
+                  </div>
+                )}
+
+                <div className="paper-panel rounded-md p-5 sm:p-6">
+                  <h3 className="text-sm font-semibold tracking-[0.18em] text-[#7a5c2c]">
+                    宇宙提醒
+                  </h3>
+                  <p className="mt-2 text-lg leading-9 text-[#33241a]">
+                    {selectedCard.universeMessage}
+                  </p>
                 </div>
 
-                <Link
-                  href="/tarot"
-                  className="inline-flex w-full items-center justify-center rounded-full bg-moon px-6 py-4 text-base font-semibold text-midnight shadow-[0_0_30px_rgba(247,241,223,0.24)] transition hover:bg-white sm:w-auto"
-                >
-                  🌙 抽一組專屬宇宙訊息
+                <Link href="/tarot" className="btn-primary w-full sm:w-auto">
+                  抽一組專屬宇宙訊息
                 </Link>
               </div>
             </div>
