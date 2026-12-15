@@ -68,7 +68,7 @@ const topics = [
     icon: "💗",
     title: "感情塔羅",
     desc: "他怎麼想我？這段關係下一步會如何？",
-    glow: "from-rose-400/25 via-fuchsia-400/10 to-transparent",
+    glow: "from-rose-400/10 via-fuchsia-400/5 to-transparent",
     ring: "hover:border-rose-300/50",
   },
   {
@@ -76,7 +76,7 @@ const topics = [
     icon: "🌙",
     title: "工作塔羅",
     desc: "該不該換工作？現在卡住的原因是什麼？",
-    glow: "from-lavender/25 via-nebula/10 to-transparent",
+    glow: "from-lavender/10 via-nebula/5 to-transparent",
     ring: "hover:border-lavender/50",
   },
   {
@@ -84,7 +84,7 @@ const topics = [
     icon: "✦",
     title: "財運塔羅",
     desc: "近期財運走向？這筆支出適合嗎？",
-    glow: "from-gold/25 via-amber-300/10 to-transparent",
+    glow: "from-gold/10 via-amber-300/5 to-transparent",
     ring: "hover:border-gold/60",
   },
 ];
@@ -100,41 +100,36 @@ export default function Home() {
       />
 
       {/* ── Hero ─────────────────────────────────────────────────────── */}
-      <section className="relative overflow-visible pb-10 pt-6 sm:pb-14 sm:pt-10 lg:pt-14">
-        <span className="floating-star left-[6%] top-[10%]" />
-        <span className="floating-star right-[12%] top-[16%] [animation-delay:1.2s]" />
-        <span className="floating-star bottom-[22%] left-[24%] [animation-delay:2.4s]" />
-        <span className="floating-star right-[4%] bottom-[30%] [animation-delay:3.6s]" />
-
-        <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6">
-          {/* 左：主標 + CTA（手機單欄置中，桌機靠左） */}
-          <div className="text-center lg:text-left">
+      <section className="relative overflow-hidden pb-12 pt-8 sm:pb-16 sm:pt-12 lg:pt-16">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-14">
+          {/* 左：主標 + CTA */}
+          <div className="relative z-10 min-w-0 text-center lg:text-left">
             <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-              <span className="chip">✦ 每日免費一次</span>
+              <span className="chip">每日免費一次</span>
               <span className="chip">不用登入</span>
               <span className="chip">完整解讀 NT$49</span>
             </div>
 
-            <h1 className="font-display mx-auto mt-5 max-w-[13em] text-[2.45rem] font-bold leading-[1.18] text-moon sm:text-6xl lg:mx-0 lg:text-[4.1rem]">
+            <h1 className="font-display mx-auto mt-6 max-w-[10.5em] text-[2.35rem] font-bold leading-[1.25] text-moon sm:text-5xl lg:mx-0 lg:text-[3.35rem] xl:text-[3.6rem]">
               他到底怎麼想？
               <br />
-              <span className="gold-text">抽三張牌，</span>
-              <br className="sm:hidden" />
+              <span className="text-gold">抽三張牌，</span>
+              <br />
               看清這段關係
             </h1>
-            <p className="mx-auto mt-5 max-w-xl text-base leading-8 text-moon/78 sm:text-lg lg:mx-0">
+            <p className="mx-auto mt-5 max-w-[34em] text-base leading-8 text-moon/75 sm:text-lg lg:mx-0">
               感情卡關、工作猶豫、財運不安——把問題寫下來，過去、現在、未來三張牌陪你看清脈絡。免費看牌面與一句提示，30 秒開始。
             </p>
 
             <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start">
-              <Link href="/tarot?spread=three" className="btn-primary cosmic-cta-primary w-full sm:w-auto">
-                ✦ 免費抽三張牌
+              <Link href="/tarot?spread=three" className="btn-primary w-full sm:w-auto">
+                免費抽三張牌
               </Link>
               <Link href="/astro-profile" className="btn-ghost w-full sm:w-auto">
                 免費算四核心星座
               </Link>
             </div>
-            <p className="mt-4 text-xs leading-6 text-moon/48">
+            <p className="mt-4 text-xs leading-6 text-moon/50">
               每天免費一次 · 抽完可存到{" "}
               <a href={lineAddFriendUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 transition hover:text-moon/75">
                 LINE
@@ -143,40 +138,29 @@ export default function Home() {
             </p>
 
             {/* 今日宇宙訊息 */}
-            <div className="glass-panel mx-auto mt-7 max-w-xl rounded-3xl px-5 py-4 text-left lg:mx-0">
+            <div className="mx-auto mt-8 max-w-[34em] border-l-2 border-gold/50 pl-4 text-left lg:mx-0">
               <p className="eyebrow">今日宇宙訊息</p>
-              <p className="font-display mt-2 text-lg leading-8 text-moon">{todayMessage}</p>
+              <p className="font-display mt-2 text-lg leading-8 text-moon/90">{todayMessage}</p>
             </div>
           </div>
 
-          {/* 右：塔羅牌扇形視覺 */}
-          <div className="relative mx-auto w-full max-w-[520px]">
-            <div className="hero-fan" aria-hidden="true">
-              <div className="hero-glow-ring" />
-              <div className="hero-fan-card hero-fan-left">
-                <Image src="/tarot-images/major-moon-cat.webp" alt="" width={228} height={342} />
-              </div>
-              <div className="hero-fan-card hero-fan-right">
-                <Image src="/tarot-images/major-star-cat.webp" alt="" width={228} height={342} />
-              </div>
-              <div className="hero-fan-card hero-fan-mid">
-                <Image src="/tarot-images/major-lovers-cat.webp" alt="戀人牌" width={228} height={342} priority />
-              </div>
-            </div>
-            <div className="relative z-10 -mt-6 flex items-end justify-center gap-3">
+          {/* 右：單張牌，編輯式留白排版 */}
+          <figure className="relative z-0 mx-auto w-full max-w-[300px] sm:max-w-[330px] lg:ml-auto lg:mr-2 lg:max-w-[340px]">
+            <div className="overflow-hidden rounded-[4px] border border-gold/40 shadow-[0_24px_60px_rgba(2,4,18,0.45)]">
               <Image
-                src="/images/hero/main-cosmic-cat.webp"
-                alt="宇宙占卜貓"
-                width={150}
-                height={100}
-                className="cat-float w-[118px] drop-shadow-[0_10px_36px_rgba(109,77,242,0.55)] sm:w-[150px]"
+                src="/tarot-images/major-lovers-cat.webp"
+                alt="戀人牌"
+                width={456}
+                height={684}
+                priority
+                className="block h-auto w-full"
               />
-              <div className="glass-panel mb-2 rounded-2xl px-4 py-3 text-left">
-                <p className="text-xs text-moon/55">過去 · 現在 · 未來</p>
-                <p className="mt-0.5 text-sm font-semibold text-moon">三張牌，看完整脈絡</p>
-              </div>
             </div>
-          </div>
+            <figcaption className="mt-4 flex items-baseline justify-between text-xs tracking-[0.18em] text-moon/55">
+              <span>THE LOVERS · 戀人</span>
+              <span>過去 · 現在 · 未來</span>
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -191,7 +175,7 @@ export default function Home() {
             <Link
               key={t.href}
               href={t.href}
-              className={`glass-panel group relative overflow-hidden rounded-[1.75rem] p-5 transition duration-300 hover:-translate-y-1.5 active:scale-[0.98] sm:p-6 ${t.ring}`}
+              className={`glass-panel group relative overflow-hidden rounded-[1.75rem] p-5 transition duration-300 hover:-translate-y-0.5 active:scale-[0.98] sm:p-6 ${t.ring}`}
             >
               <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${t.glow}`} />
               <div className="relative">
@@ -247,7 +231,7 @@ export default function Home() {
 
           {/* 付費 */}
           <div className="gold-panel paywall-card relative overflow-hidden rounded-[1.75rem] p-6 sm:p-7">
-            <span className="absolute right-5 top-5 rounded-full bg-gradient-to-r from-[#f7d987] to-gold px-3 py-1 text-xs font-extrabold text-midnight">
+            <span className="absolute right-5 top-5 rounded-full bg-gold px-3 py-1 text-xs font-extrabold text-midnight">
               完整解讀
             </span>
             <p className="text-sm font-bold tracking-widest text-gold">完整版</p>
