@@ -41,8 +41,6 @@ const cosmicMessages = [
   "讓答案慢慢靠近，不必用力追。",
 ];
 
-const lineAddFriendUrl = "https://liff.line.me/2010215499-WrEJvUzE";
-
 const websiteJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -68,6 +66,14 @@ const topics = [
     line: "該留下，還是該離開？",
     img: "/images/brand/topic-work.webp",
     alt: "手繪插畫：羅盤、書籍與星辰",
+    rotate: "rotate-1",
+  },
+  {
+    href: "/tarot?topic=life",
+    title: "生活",
+    line: "最近睡不著的那件事？",
+    img: "/images/brand/daily-fortune.webp",
+    alt: "手繪插畫：太陽、月亮與星座",
     rotate: "rotate-1",
   },
   {
@@ -99,12 +105,12 @@ const dailyEntries = [
     external: false,
   },
   {
-    href: lineAddFriendUrl,
+    href: "/tarot",
     title: "LINE 收藏",
-    line: "把今晚的牌收起來",
+    line: "先抽一張牌，再把結果收進 LINE",
     img: "/images/brand/line-save.webp",
     alt: "手繪插畫：封緘的信件與火漆印章",
-    external: true,
+    external: false,
   },
   {
     href: "/tarot-cards",
@@ -189,7 +195,7 @@ export default function Home() {
         <span className="font-display">{todayMessage}</span>
       </p>
 
-      {/* ── 感情／工作／財運插畫入口 ─────────────────────────────── */}
+      {/* ── 感情／工作／生活／財運插畫入口 ─────────────────────────────── */}
       <section className="py-8 sm:py-12">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="font-display text-2xl font-semibold text-[#f2ead8] sm:text-[1.7rem]">
@@ -199,7 +205,7 @@ export default function Home() {
             從最困住你的那件開始就好
           </p>
         </div>
-        <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-6">
+        <div className="mt-6 grid grid-cols-4 gap-2 sm:gap-6">
           {topics.map((topic) => (
             <Link key={topic.href} href={topic.href} className="group block">
               <div
@@ -260,8 +266,8 @@ export default function Home() {
                     付款後自動解鎖
                   </span>
                 </p>
-                <Link href="/tarot/love" className="btn-primary min-h-[52px] w-full sm:w-auto sm:min-w-[260px]">
-                  先免費抽一張感情牌
+                <Link href="/tarot?spread=three&topic=love" className="btn-primary min-h-[52px] w-full sm:w-auto sm:min-w-[260px]">
+                  免費抽感情牌，看三張牌走向
                 </Link>
               </div>
 
