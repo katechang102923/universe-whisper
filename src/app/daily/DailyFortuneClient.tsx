@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { HoroscopeSign, HoroscopeSigns } from "@/lib/dailyHoroscope";
 import { readJsonResponse } from "@/lib/readJsonResponse";
 
@@ -172,21 +172,30 @@ function Stars({ count, size = "base" }: { count: number; size?: "sm" | "base" |
 
 // ── CategoryCard ─────────────────────────────────────────────────────────────
 
-function CategoryCard({ label, stars, text, gradient }: {
-  label: string; stars: number; text: string; gradient: string;
+function CategoryCard({ label, stars, text }: {
+  label: string; stars: number; text: string;
 }) {
   return (
-    <article className="relative overflow-hidden rounded-[1.65rem] border border-white/10 bg-midnight/54 shadow-[0_16px_46px_rgba(4,7,26,0.22)] transition duration-300 hover:-translate-y-1 hover:border-[#d8bd70]/35">
-      <div className={`h-1 bg-gradient-to-r ${gradient}`} />
-      <div className="p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-base font-semibold text-moon">{label}</h3>
-          <Stars count={stars} size="sm" />
-        </div>
-        <p className="mt-3 text-sm leading-7 text-moon/76">{text}</p>
+    <article className="glass-panel rounded-lg p-5">
+      <div className="flex items-center justify-between gap-3 border-b border-[#c9a86a]/25 pb-3">
+        <h3 className="font-display text-lg font-semibold text-[#f2ead8]">{label}</h3>
+        <Stars count={stars} size="sm" />
       </div>
+      <p className="mt-3 text-base leading-8 text-[#f2ead8]/86">{text}</p>
     </article>
   );
+}
+
+/** 台灣日期顯示：以台北時區格式化，避免裝置時區不同造成日期錯位。 */
+function formatTaipeiDate(dateStr: string): string {
+  const d = new Date(`${dateStr}T12:00:00+08:00`);
+  return new Intl.DateTimeFormat("zh-TW", {
+    timeZone: "Asia/Taipei",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    weekday: "long",
+  }).format(d);
 }
 
 // ── Canvas helpers ────────────────────────────────────────────────────────────
@@ -362,7 +371,7 @@ async function generateZodiacStoryImage(slug: ZodiacSlug, sign: HoroscopeSign, s
 // ── Main component ────────────────────────────────────────────────────────────
 
 export function DailyFortuneClient() {
-  const [todayStr] = useState(() => getTodayTaipei());
+  const [todayStr, setTodayStr] = useState(() => getTodayTaipei());
   const [apiData, setApiData] = useState<DailyHoroscopeData | null>(null);
   const [apiLoading, setApiLoading] = useState(true);
   const [apiError, setApiError] = useState("");
@@ -374,18 +383,43 @@ export function DailyFortuneClient() {
   const detailRef = useRef<HTMLDivElement>(null);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "universe-whisper.vercel.app";
 
+  // 每日運勢由伺服器依台灣日期（Asia/Taipei）產生並快取；失敗時保留本機備援內容並可重試。
+  const loadHoroscope = useCallback(async () => {
+    setApiLoading(true);
+    setApiError("");
+    try {
+      const r = await fetch("/api/daily-horoscope");
+      if (!r.ok) throw new Error("daily horoscope request failed");
+      const d = await readJsonResponse<DailyHoroscopeData>(r, { date: "", signs: {} as HoroscopeSigns });
+      if (!d.date || !d.signs || Object.keys(d.signs).length === 0) {
+        throw new Error("daily horoscope empty");
+      }
+      setApiData(d);
+    } catch {
+      setApiError("今日運勢暫時取不到，先顯示備援內容；可以稍後重新載入。");
+    } finally {
+      setApiLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     const saved = window.localStorage.getItem(LS_KEY) as ZodiacSlug | null;
     if (saved && ZODIAC_ORDER.includes(saved)) queueMicrotask(() => setSelectedSlug(saved));
+    queueMicrotask(() => { void loadHoroscope(); });
+  }, [loadHoroscope]);
 
-    fetch("/api/daily-horoscope")
-      .then((r) => {
-        if (!r.ok) throw new Error("daily horoscope request failed");
-        return readJsonResponse<DailyHoroscopeData>(r, { date: "", signs: {} as HoroscopeSigns });
-      })
-      .then((d) => { setApiData(d); setApiLoading(false); })
-      .catch(() => { setApiError("今天星光訊號有點微弱，稍後再試。"); setApiLoading(false); });
-  }, []);
+  // 跨過台灣午夜時自動換日並重新載入，避免停留在前一天的運勢。
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const now = getTodayTaipei();
+      if (now !== todayStr) {
+        setTodayStr(now);
+        setApiData(null);
+        void loadHoroscope();
+      }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [todayStr, loadHoroscope]);
 
   // Preload all 12 zodiac images on mount so switching signs is instant.
   // We use the browser's native Image object with the same raw webp paths that
@@ -406,7 +440,7 @@ export function DailyFortuneClient() {
 
   // Mobile: scroll to detail when sign selected
   useEffect(() => {
-    if (selectedSlug && detailRef.current) {
+    if (selectedSlug && detailRef.current && window.innerWidth < 1024) {
       window.setTimeout(() => detailRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 80);
     }
   }, [selectedSlug]);
@@ -456,295 +490,231 @@ export function DailyFortuneClient() {
   const isApiDataForSelectedSign = Boolean(selectedSlug && apiData?.signs[selectedSlug]);
 
   // ── Render ────────────────────────────────────────────────────────────────
+  const starRows = sign
+    ? [
+        { label: "總評", stars: sign.overallStars },
+        { label: "愛情", stars: sign.loveStars },
+        { label: "工作", stars: sign.workStars },
+        { label: "財運", stars: sign.moneyStars },
+        { label: "人際", stars: sign.socialStars },
+      ]
+    : [];
+
   return (
-    /*
-      Desktop (lg+):  2-column CSS grid
-        Left  — 420 px fixed: page title + 3×4 sign selector
-        Right — 1fr: fortune detail (or placeholder)
-      Mobile (< lg):  single column, stacked top-to-bottom
-    */
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[420px_minmax(0,1fr)] lg:gap-8">
-
-      {/* ════════════════════════════════════════════════════════════════════
-          LEFT COLUMN — title + selector
-          On mobile this renders first (title above grid).
-          ════════════════════════════════════════════════════════════════════ */}
-      <div>
-
-        {/* Page title (visual; SEO title is in page.tsx metadata) */}
-        <div className="relative">
-          <p className="text-xs uppercase tracking-[0.32em] text-aurora/80">
-            daily cosmic note · 每日星語
+    <div>
+      {/* 頁首：標題、台灣日期與手繪插圖 */}
+      <header className="flex items-start justify-between gap-5">
+        <div className="min-w-0">
+          <p className="eyebrow">每日星語</p>
+          <h1 className="font-display mt-3 text-4xl font-semibold text-[#f2ead8] sm:text-5xl">
+            今日星座運勢
+          </h1>
+          <p className="mt-3 text-base leading-8 text-[#f2ead8]/84">
+            選擇你的星座，看看今天宇宙想提醒你什麼。
           </p>
-          <h1 className="mt-3 text-4xl font-semibold text-moon sm:text-5xl">今日星座運勢</h1>
-          <div className="mt-1.5 h-px w-24 bg-gradient-to-r from-lavender/60 to-transparent" />
-          <p className="mt-4 leading-8 text-moon/72">
-            選擇你的星座，<br className="hidden lg:block" />
-            看看今天宇宙想提醒你什麼。
+          <p className="mt-2 text-base text-[#dcc08d]">
+            {formatTaipeiDate(todayStr)}（台灣時間）
           </p>
-          {/* Decorative stars — visible on sm, hidden when the 2-col grid kicks in */}
-          <span className="absolute right-0 top-0 hidden text-2xl text-lavender/38 sm:block lg:hidden" aria-hidden="true">✦</span>
-          <span className="absolute right-8 top-7 hidden text-base text-aurora/28 sm:block lg:hidden" aria-hidden="true">✦</span>
+          <p className="mt-1 text-sm text-[#f2ead8]/72">
+            運勢每日依台灣日期更新，同一天看到的內容相同。
+          </p>
         </div>
-
-        {/*
-          12-sign selector grid
-          Desktop: 3 columns × 4 rows inside the 420 px left column
-          Mobile:  3 columns × 4 rows (same, just full width)
-          Button height: 48 px
-          Icon: 18–20 px | Name: 13 px | Date: 11 px (hidden mobile)
-        */}
-        <div className="mt-5 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0">
-          {ZODIAC_ORDER.map((slug) => {
-            const active = selectedSlug === slug;
-            return (
-              <button
-                key={slug}
-                type="button"
-                onClick={() => selectSign(slug)}
-                className={[
-                  "flex h-[74px] min-w-[92px] flex-col items-center justify-center gap-[3px]",
-                  "rounded-2xl border px-2 sm:min-w-0",
-                  "transition-all duration-200 active:scale-95",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d8bd70]/60",
-                  active
-                    ? "border-[#d8bd70]/80 bg-[#d8bd70]/16 shadow-[0_0_24px_rgba(216,189,112,0.26)]"
-                    : "border-white/10 bg-midnight/52 shadow-[0_12px_28px_rgba(4,7,26,0.16)] hover:border-[#d8bd70]/36 hover:bg-white/5",
-                ].join(" ")}
-              >
-                {/* Symbol */}
-                <span
-                  className={`text-[18px] leading-none sm:text-[20px] ${active ? "text-[#d8bd70]" : "text-moon/75"}`}
-                  aria-hidden="true"
-                >
-                  {ZODIAC_SYMBOLS[slug]}
-                </span>
-                {/* Chinese name */}
-                <span className={`text-[13px] font-medium leading-tight ${active ? "text-[#d8bd70]" : "text-moon/75"}`}>
-                  {ZODIAC_LABELS[slug]}
-                </span>
-                {/* Date range — hidden on mobile */}
-                <span className={`text-[10px] ${active ? "text-[#d8bd70]/70" : "text-moon/32"}`}>
-                  {ZODIAC_DATES[slug]}
-                </span>
-              </button>
-            );
-          })}
+        <div className="plate-frame hidden shrink-0 rounded-lg p-1.5 sm:block">
+          <Image
+            src="/images/brand/daily-fortune.webp"
+            alt=""
+            width={480}
+            height={480}
+            className="h-28 w-28 rounded-md object-cover lg:h-36 lg:w-36"
+          />
         </div>
+      </header>
 
-        {/*
-          ── Zodiac image card ──────────────────────────────────────────────
-          Fixed display frame: always min(92vw, 320px) × (width × 1.5).
-          The wrapper NEVER changes size between signs.
-
-          object-fit: contain  → image is fully visible, never cropped.
-          14 px inset padding  → image doesn't touch the rounded border.
-          Always rendered      → no layout shift when a sign is first picked.
-          ─────────────────────────────────────────────────────────────────── */}
-        {/*
-          Zodiac image card — outer wrapper is a fixed-size frame.
-          Background is transparent so no grey/dark fill bleeds around the image.
-          Inner image uses inset + contain so it never touches the border edge.
-        */}
-        <div
-          className="mx-auto"
-          style={{
-            width: "min(92vw, 300px)",
-            aspectRatio: "2 / 3",
-            marginTop: 24,
-            borderRadius: 28,
-            overflow: "hidden",
-            position: "relative",
-            flexShrink: 0,
-            background: "transparent",
-            border: "1px solid rgba(255,255,255,0.12)",
-            boxShadow: selectedSlug
-              ? "0 0 28px rgba(109,77,242,0.18), 0 0 12px rgba(216,189,112,0.10)"
-              : "none",
-            transition: "box-shadow 0.25s ease",
-          }}
-        >
-          {!selectedSlug ? (
-            /* Empty state */
-            <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-              <span className="text-5xl text-moon/10">✦</span>
-            </div>
-          ) : (
-            <>
-              {/* Shimmer skeleton — shown until onLoad fires */}
-              {!loadedSlugs.has(selectedSlug) && (
-                <div
-                  className="absolute inset-0 animate-pulse"
-                  style={{
-                    borderRadius: 26,
-                    background:
-                      "linear-gradient(135deg,rgba(203,184,255,0.06) 0%,rgba(216,189,112,0.08) 50%,rgba(203,184,255,0.06) 100%)",
-                  }}
-                  aria-hidden="true"
-                />
-              )}
-
-              {/*
-                Image: 10 px inset from every edge so the picture never
-                touches the rounded border. object-fit:contain keeps the full
-                artwork visible without cropping or grey letterbox from cover.
-              */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={ZODIAC_IMAGES[selectedSlug]}
-                alt={ZODIAC_LABELS[selectedSlug]}
-                onLoad={() =>
-                  setLoadedSlugs((prev) => {
-                    if (prev.has(selectedSlug)) return prev;
-                    const next = new Set(prev);
-                    next.add(selectedSlug);
-                    return next as ReadonlySet<ZodiacSlug>;
-                  })
-                }
-                style={{
-                  display: "block",
-                  position: "absolute",
-                  top: 10,
-                  right: 10,
-                  bottom: 10,
-                  left: 10,
-                  width: "calc(100% - 20px)",
-                  height: "calc(100% - 20px)",
-                  objectFit: "contain",
-                  objectPosition: "center center",
-                  background: "transparent",
-                  borderRadius: 20,
-                  opacity: loadedSlugs.has(selectedSlug) ? 1 : 0,
-                  transition: "opacity 0.28s ease",
-                }}
-              />
-            </>
-          )}
-        </div>
-
-        {/* API loading / error hint (non-blocking) */}
+      {/* 載入／失敗狀態：失敗不擋閱讀，備援內容照常顯示並可重試 */}
+      <div aria-live="polite">
         {apiLoading && (
-          <p className="mt-2 text-xs text-lavender/50">正在取回今天最新訊息…</p>
+          <p className="mt-5 border border-[#c9a86a]/35 bg-[#121830] px-4 py-3 text-base text-[#f2ead8]/86">
+            正在取回今天的運勢…
+          </p>
         )}
-        {apiError && !isApiDataForSelectedSign && (
-          <p className="mt-2 text-xs text-moon/40">{apiError}</p>
+        {!apiLoading && apiError && (
+          <div className="mt-5 flex flex-wrap items-center gap-3 border border-[#c9a86a]/45 bg-[#151b36] px-4 py-3">
+            <p className="min-w-0 flex-1 text-base leading-7 text-[#f2ead8]/90">{apiError}</p>
+            <button
+              type="button"
+              onClick={() => void loadHoroscope()}
+              className="btn-ghost min-h-[44px] px-5 py-2 text-base"
+            >
+              重新載入
+            </button>
+          </div>
+        )}
+        {!apiLoading && !apiError && apiData && apiData.date !== todayStr && (
+          <p className="mt-5 border border-[#c9a86a]/35 bg-[#121830] px-4 py-3 text-base text-[#f2ead8]/86">
+            目前顯示的是 {formatTaipeiDate(apiData.date)} 的運勢，今日內容更新後會自動換上。
+          </p>
         )}
       </div>
 
-      {/* ════════════════════════════════════════════════════════════════════
-          RIGHT COLUMN — fortune detail
-          Sits next to the selector on desktop; below it on mobile.
-          ════════════════════════════════════════════════════════════════════ */}
-      <div ref={detailRef}>
+      {/* 十二星座：手機四欄三列、桌機六欄兩列 */}
+      <div
+        className="mt-6 grid grid-cols-4 gap-2 sm:gap-3 lg:grid-cols-6"
+        role="group"
+        aria-label="選擇星座"
+      >
+        {ZODIAC_ORDER.map((slug) => {
+          const active = selectedSlug === slug;
+          return (
+            <button
+              key={slug}
+              type="button"
+              aria-pressed={active}
+              onClick={() => selectSign(slug)}
+              className={[
+                "flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-md border px-1 py-2",
+                "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dcc08d]",
+                active
+                  ? "border-[#8f713c] bg-[#c3a468] text-[#241d33]"
+                  : "border-[#c9a86a]/30 bg-[#121830] text-[#f2ead8] hover:border-[#c9a86a]/65 hover:bg-[#151b36]",
+              ].join(" ")}
+            >
+              <span className="text-xl leading-none" aria-hidden="true">
+                {ZODIAC_SYMBOLS[slug]}
+              </span>
+              <span className="text-base font-medium leading-tight">{ZODIAC_LABELS[slug]}</span>
+              <span className={`text-xs leading-tight ${active ? "" : "text-[#c9bce4]"}`}>
+                {ZODIAC_DATES[slug]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
-        {/* Placeholder when no sign is selected */}
+      {/* 結果閱讀區 */}
+      <div ref={detailRef} className="mt-8 scroll-mt-24">
         {!selectedSlug && (
-          <div className="rounded-[2rem] border border-white/10 bg-midnight/34 px-6 py-14 text-center shadow-[0_18px_54px_rgba(4,7,26,0.22)] lg:py-20">
-            <p className="text-sm text-moon/46">點選左側星座，查看今日宇宙訊息 ✦</p>
+          <div className="gold-panel rounded-lg px-6 py-10 text-center">
+            <p className="font-display text-xl text-[#f2ead8]">點選上方星座，查看今日運勢</p>
+            <p className="mx-auto mt-2 max-w-md text-base leading-8 text-[#f2ead8]/80">
+              會記住你上次選的星座，下次打開直接看今天的提醒。
+            </p>
           </div>
         )}
 
-        {/* Fortune detail */}
         {selectedSlug && sign && (
-          <>
-            {/* Back link */}
-            <button
-              type="button"
-              onClick={clearSign}
-              className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/14 bg-midnight/50 px-4 py-1.5 text-sm text-moon/65 transition hover:border-white/28 hover:text-moon"
-            >
-              ← 重新選擇
-            </button>
-
-            <section className="relative overflow-hidden rounded-[2rem] border border-lavender/24 bg-gradient-to-br from-white/[0.06] via-midnight/58 to-lavender/[0.06] shadow-[0_24px_76px_rgba(4,7,26,0.30),0_0_32px_rgba(203,184,255,0.10)]">
-
-              {/* Faint zodiac image in background */}
-              <div className="pointer-events-none absolute inset-y-4 right-[-8%] z-0 w-[68%] max-w-[440px] opacity-[0.07] blur-[1.5px] sm:right-0 sm:w-[38%]">
-                <Image src={ZODIAC_IMAGES[selectedSlug]} alt="" fill sizes="440px" className="object-contain" aria-hidden="true" />
+          <section aria-label={`${sign.signName}今日運勢`}>
+            <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+              {/* 星座插圖：統一 2:3 書頁插圖框 */}
+              <div className="plate-frame mx-auto w-full max-w-[300px] rounded-lg p-2">
+                <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-[#0d1226]">
+                  {!loadedSlugs.has(selectedSlug) && (
+                    <div className="absolute inset-0 animate-pulse bg-[#151b36]" aria-hidden="true" />
+                  )}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={ZODIAC_IMAGES[selectedSlug]}
+                    alt={`${ZODIAC_LABELS[selectedSlug]}插圖`}
+                    onLoad={() =>
+                      setLoadedSlugs((prev) => {
+                        if (prev.has(selectedSlug)) return prev;
+                        const next = new Set(prev);
+                        next.add(selectedSlug);
+                        return next as ReadonlySet<ZodiacSlug>;
+                      })
+                    }
+                    className="absolute inset-0 h-full w-full object-contain p-2"
+                    style={{
+                      opacity: loadedSlugs.has(selectedSlug) ? 1 : 0,
+                      transition: "opacity 0.28s ease",
+                    }}
+                  />
+                </div>
+                <p className="py-2 text-center text-sm text-[#dcc08d]">
+                  {ZODIAC_SYMBOLS[selectedSlug]} {sign.signName}・{ZODIAC_DATES[selectedSlug]}
+                </p>
               </div>
 
-              <div className="relative z-10 h-1 bg-gradient-to-r from-nebula/60 via-lavender/80 to-aurora/60" />
-
-              <div className="relative z-10 p-5 sm:p-6">
-
-                {/* Sign title row */}
-                <div className="mb-4 flex items-center gap-3">
-                  <span className="text-3xl text-[#d8bd70] sm:text-4xl" aria-hidden="true">
-                    {ZODIAC_SYMBOLS[selectedSlug]}
-                  </span>
-                  <div>
-                    <h2 className="text-xl font-semibold text-moon sm:text-2xl">
-                      {sign.signName} 今日運勢
-                    </h2>
-                    <p className="text-xs text-moon/40">{ZODIAC_DATES[selectedSlug]}</p>
-                  </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <h2 className="font-display text-3xl font-semibold text-[#f2ead8]">
+                    {sign.signName}今日運勢
+                  </h2>
+                  <p className="text-sm text-[#c9bce4]">{formatTaipeiDate(apiData?.date ?? todayStr)}</p>
                 </div>
 
-                {/* Star ratings */}
-                <div className="mb-4 rounded-[1.35rem] border border-white/10 bg-white/[0.045] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                  <div className="space-y-1.5">
-                    {[
-                      { label: "總評", stars: sign.overallStars, accent: true },
-                      { label: "愛情", stars: sign.loveStars, accent: false },
-                      { label: "工作", stars: sign.workStars, accent: false },
-                      { label: "財運", stars: sign.moneyStars, accent: false },
-                      { label: "人際", stars: sign.socialStars, accent: false },
-                    ].map(({ label, stars, accent }, i) => (
-                      <div key={label} className={`flex items-center justify-between gap-4 ${i === 0 ? "border-b border-white/8 pb-2" : ""}`}>
-                        <span className={`text-sm ${accent ? "font-semibold text-[#d8bd70]" : "text-moon/60"}`}>{label}</span>
-                        <Stars count={stars} size={accent ? "base" : "sm"} />
-                      </div>
-                    ))}
-                  </div>
+                {/* 五項星等：一列看完，不再逐行長捲 */}
+                <dl className="glass-panel mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg px-4 py-4 min-[420px]:grid-cols-3 sm:grid-cols-5">
+                  {starRows.map(({ label, stars }) => (
+                    <div key={label} className="min-w-0">
+                      <dt className="text-sm text-[#c9bce4]">{label}</dt>
+                      <dd className="mt-0.5">
+                        <Stars count={stars} size="sm" />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+
+                {/* 今日提醒：奶油白信紙，閱讀對比最高 */}
+                <div className="paper-panel mt-4 rounded-md p-5 sm:p-6">
+                  <p className="text-sm font-semibold tracking-[0.18em] text-[#7a5c2c]">今日提醒</p>
+                  <p className="mt-2 text-lg leading-9 text-[#33241a]">{sign.summary}</p>
                 </div>
 
-                {/* Download share card button */}
-                <div className="mb-4 flex flex-wrap items-center gap-2">
+                {/* 幸運小欄 */}
+                <dl className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+                  {[
+                    { label: "幸運色", value: sign.luckyColor },
+                    { label: "幸運數字", value: sign.luckyNumber },
+                    { label: "幸運時間", value: sign.luckyTime },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="glass-panel min-w-0 rounded-md px-2 py-3 text-center">
+                      <dt className="text-sm text-[#c9bce4]">{label}</dt>
+                      <dd className="mt-1 break-words text-base font-semibold text-[#dcc08d]">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <div className="mt-5 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={downloadImage}
                     disabled={downloadStatus === "working"}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#d8bd70]/35 bg-[#d8bd70]/10 px-4 py-2 text-sm font-medium text-[#d8bd70] transition hover:bg-[#d8bd70]/20 active:scale-95 disabled:cursor-wait disabled:opacity-60"
+                    className="btn-ghost min-h-[48px] px-6 py-2.5 text-base disabled:cursor-wait disabled:opacity-60"
                   >
-                    {downloadStatus === "working" ? "正在產生圖片…" : "⬇ 下載今日運勢圖"}
+                    {downloadStatus === "working" ? "正在產生圖片…" : "下載今日運勢圖"}
                   </button>
-                  {downloadStatus === "done" && <p className="text-xs text-moon/55">圖片已下載 ✨</p>}
+                  <button
+                    type="button"
+                    onClick={clearSign}
+                    className="min-h-[44px] px-2 text-base text-[#c9bce4] underline underline-offset-4 hover:text-[#f2ead8]"
+                  >
+                    重新選擇星座
+                  </button>
+                  {downloadStatus === "done" && (
+                    <p className="text-base text-[#f2ead8]/86" aria-live="polite">圖片已下載。</p>
+                  )}
                   {downloadStatus === "error" && (
-                    <p className="text-xs text-[#ffb4b4]">{downloadError || "產生失敗，請稍後再試。"}</p>
+                    <p className="text-base text-[#ffb4b4]" aria-live="polite">
+                      {downloadError || "產生失敗，請稍後再試。"}
+                    </p>
                   )}
                 </div>
-
-                {/* Summary */}
-                <div className="mb-4 rounded-[1.6rem] border border-[#d8bd70]/22 bg-gradient-to-br from-[#d8bd70]/10 via-white/[0.045] to-lavender/[0.06] p-5 shadow-[0_18px_50px_rgba(4,7,26,0.18)]">
-                  <p className="text-[10px] tracking-[0.22em] text-lavender/55">今日提醒</p>
-                  <p className="mt-2 text-base leading-8 text-moon/84">{sign.summary}</p>
-                </div>
-
-                {/* Category cards */}
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <CategoryCard label="愛情運" stars={sign.loveStars} text={sign.loveText} gradient="from-pink-300/20 to-lavender/16" />
-                  <CategoryCard label="工作運" stars={sign.workStars} text={sign.workText} gradient="from-aurora/18 to-nebula/16" />
-                  <CategoryCard label="財運"   stars={sign.moneyStars} text={sign.moneyText} gradient="from-[#d8bd70]/20 to-moon/12" />
-                  <CategoryCard label="人際運" stars={sign.socialStars} text={sign.socialText} gradient="from-lavender/22 to-aurora/14" />
-                </div>
-
-                {/* Lucky info */}
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {[
-                    { label: "幸運色",  value: sign.luckyColor },
-                    { label: "幸運數字", value: sign.luckyNumber },
-                    { label: "幸運時間", value: sign.luckyTime },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="flex-1 rounded-2xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-center shadow-[0_10px_24px_rgba(4,7,26,0.12)]" style={{ minWidth: "88px" }}>
-                      <p className="text-[10px] text-moon/42">{label}</p>
-                      <p className="mt-0.5 text-sm font-semibold text-[#d8bd70]">{value}</p>
-                    </div>
-                  ))}
-                </div>
-
+                {!isApiDataForSelectedSign && !apiLoading && (
+                  <p className="mt-3 text-sm text-[#f2ead8]/72">
+                    這是備援內容，重新載入成功後會換成今日正式運勢。
+                  </p>
+                )}
               </div>
-            </section>
-          </>
+            </div>
+
+            {/* 四個面向：桌機兩欄、手機一欄 */}
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <CategoryCard label="愛情運" stars={sign.loveStars} text={sign.loveText} />
+              <CategoryCard label="工作運" stars={sign.workStars} text={sign.workText} />
+              <CategoryCard label="財運" stars={sign.moneyStars} text={sign.moneyText} />
+              <CategoryCard label="人際運" stars={sign.socialStars} text={sign.socialText} />
+            </div>
+          </section>
         )}
       </div>
     </div>
