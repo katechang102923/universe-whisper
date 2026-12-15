@@ -3,7 +3,12 @@
 import NextImage from "next/image";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { ShareStoryCard } from "@/components/ShareStoryCard";
+import { ShareStoryCard, ShareTemplatePicker, type ShareTemplateKey } from "@/components/ShareStoryCard";
+import {
+  generateShareStoryImage,
+  generateThreeCardShareStoryImage,
+  shareImageFile,
+} from "@/lib/shareStory";
 import { TarotCardBack, TarotCardFace, TarotCardFaceCompact, type TarotCardFaceData } from "@/components/TarotCardFace";
 import { TarotShuffleAnimation } from "./TarotShuffleAnimation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -1144,267 +1149,6 @@ function buildStoryCopy(
 // Canvas story image (client-side 1080?1920 PNG)
 // ?????????????????????????????????????????????????????????????????????????????
 
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const timer = window.setTimeout(
-      () => reject(new Error("圖片載入逾時，請稍後再試。")),
-      8000,
-    );
-    img.onload = () => {
-      window.clearTimeout(timer);
-      resolve(img);
-    };
-    img.onerror = () => {
-      window.clearTimeout(timer);
-      reject(new Error(`圖片載入失敗：${src}`));
-    };
-    img.src = src;
-  });
-}
-
-function canvasRoundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-}
-
-function wrapCanvasText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  options?: { maxLines?: number; ellipsis?: boolean },
-): string[] {
-  if (!text) return [];
-  const maxLines = options?.maxLines ?? Number.POSITIVE_INFINITY;
-  const shouldClamp = Number.isFinite(maxLines);
-  const appendEllipsis = (line: string) => {
-    const mark = "…";
-    let fitted = line.trimEnd();
-    while (fitted.length > 0 && ctx.measureText(fitted + mark).width > maxWidth) {
-      fitted = fitted.slice(0, -1);
-    }
-    return fitted ? fitted + mark : mark;
-  };
-
-  const lines: string[] = [];
-  const closingPunctuation = "，。！？；：、,.!?;:)]）】》」』";
-  const paragraphs = text
-    .replace(/\*\*/g, "")
-    .replace(/[ \t\r]+/g, " ")
-    .split(/\n+/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
-
-  for (const paragraph of paragraphs) {
-    let current = "";
-    for (const char of paragraph) {
-      if (!current && char === " ") continue;
-
-      const test = current + char;
-      if (ctx.measureText(test).width > maxWidth && current.length > 0) {
-        if (closingPunctuation.includes(char) && ctx.measureText(test).width <= maxWidth + 18) {
-          lines.push(test.trim());
-          current = "";
-        } else {
-          lines.push(current.trim());
-          current = char === " " ? "" : char;
-        }
-      } else {
-        current = test;
-      }
-    }
-    if (current) lines.push(current.trim());
-  }
-
-  if (shouldClamp && lines.length > maxLines) {
-    const clamped = lines.slice(0, maxLines);
-    if (options?.ellipsis && clamped.length > 0) {
-      clamped[clamped.length - 1] = appendEllipsis(clamped[clamped.length - 1]);
-    }
-    return clamped;
-  }
-
-  return lines;
-}
-
-async function generateStoryImage(
-  cardNameZh: string,
-  cardNameEn: string,
-  cardImageSrc: string,
-  resultText: string,
-  siteUrl: string,
-  topic?: string,
-): Promise<Blob> {
-  const W = 1080, H = 1920;
-  const canvas = document.createElement("canvas");
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas is unavailable.");
-  const ff = "'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif";
-  ctx.fillStyle = "#0d1226"; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "rgba(201,168,106,0.45)"; ctx.lineWidth = 2;
-  ctx.strokeRect(36, 36, W - 72, H - 72);
-
-  // 上方：Logo＋日期＋主題
-  try {
-    const logo = await loadImage("/images/brand/logo-mark.webp");
-    ctx.save(); ctx.beginPath(); ctx.arc(W / 2, 150, 58, 0, Math.PI * 2); ctx.clip();
-    ctx.drawImage(logo, W / 2 - 58, 92, 116, 116); ctx.restore();
-  } catch { /* logo optional */ }
-  ctx.textAlign = "center";
-  ctx.font = `600 64px ${ff}`; ctx.fillStyle = "#f2ead8";
-  ctx.fillText("宇宙偷偷話", W / 2, 292);
-  const now = new Date();
-  ctx.font = `400 32px ${ff}`; ctx.fillStyle = "#dcc08d";
-  ctx.fillText(`${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日${topic ? ` · ${topic}` : ""}`, W / 2, 348);
-
-  // 中間：牌圖與牌名
-  const CARD_W = 380, CARD_H = 570, cardX = (W - CARD_W) / 2, cardY = 410;
-  ctx.strokeStyle = "rgba(201,168,106,0.6)"; ctx.lineWidth = 2;
-  ctx.strokeRect(cardX - 12, cardY - 12, CARD_W + 24, CARD_H + 24);
-  ctx.fillStyle = "#141a33"; ctx.fillRect(cardX, cardY, CARD_W, CARD_H);
-  try {
-    const cardImg = await loadImage(cardImageSrc);
-    ctx.drawImage(cardImg, cardX, cardY, CARD_W, CARD_H);
-  } catch {
-    ctx.font = "90px serif"; ctx.fillStyle = "#c9a86a";
-    ctx.fillText("☾", W / 2, cardY + CARD_H / 2 + 30);
-  }
-  ctx.font = `600 62px ${ff}`; ctx.fillStyle = "#f2ead8";
-  ctx.fillText(cardNameZh.slice(0, 12), W / 2, cardY + CARD_H + 104);
-  ctx.font = `400 30px ${ff}`; ctx.fillStyle = "#dcc08d";
-  ctx.fillText(cardNameEn.slice(0, 36), W / 2, cardY + CARD_H + 154);
-
-  // 下方：奶油白信紙＋精選摘要（固定字級，過長只取摘要）
-  const BOX_X = 110, BOX_Y = 1270, BOX_W = W - 220, BOX_H = 430;
-  ctx.fillStyle = "#f6efdd"; ctx.fillRect(BOX_X, BOX_Y, BOX_W, BOX_H);
-  ctx.strokeStyle = "rgba(169,131,74,0.5)"; ctx.lineWidth = 2;
-  ctx.strokeRect(BOX_X + 10, BOX_Y + 10, BOX_W - 20, BOX_H - 20);
-  ctx.textAlign = "left";
-  ctx.font = `600 30px ${ff}`; ctx.fillStyle = "#7a5c2c";
-  ctx.fillText("宇 宙 的 信", BOX_X + 56, BOX_Y + 74);
-  const summary = compressToSentences(
-    resultText.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, ""),
-    55, 96,
-  ) || "宇宙正在把訊息慢慢整理好。先深呼吸，把心放回自己身上，答案會用溫柔的方式靠近你。";
-  ctx.font = `400 40px ${ff}`; ctx.fillStyle = "#3d2c1e";
-  const lines = wrapCanvasText(ctx, summary, BOX_W - 112, { maxLines: 4, ellipsis: true });
-  lines.forEach((line, i) => ctx.fillText(line, BOX_X + 56, BOX_Y + 150 + i * 74));
-
-  // 底部：落款＋網址
-  ctx.textAlign = "center";
-  ctx.font = `400 34px ${ff}`; ctx.fillStyle = "#dcc08d";
-  ctx.fillText("有些心事，說不出口", W / 2, H - 150);
-  ctx.font = `400 30px ${ff}`; ctx.fillStyle = "rgba(242,234,216,0.72)";
-  ctx.fillText(siteUrl.replace(/^https?:\/\//, ""), W / 2, H - 96);
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Canvas image generation failed."))), "image/png");
-  });
-}
-
-// ── 三張牌限動分享圖（9:16，1080x1920）─────────────────────────────────────────
-
-async function generateThreeCardStoryImage(
-  questionText: string,
-  spreadCards: TarotCardFaceData[],
-  _cardInsights: string[],
-  overallAnswer: string,
-  siteUrl: string,
-): Promise<Blob> {
-  const W = 1080, H = 1920;
-  const canvas = document.createElement("canvas");
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas is unavailable.");
-  const ff = "'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif";
-  ctx.fillStyle = "#0d1226"; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "rgba(201,168,106,0.45)"; ctx.lineWidth = 2;
-  ctx.strokeRect(36, 36, W - 72, H - 72);
-
-  try {
-    const logo = await loadImage("/images/brand/logo-mark.webp");
-    ctx.save(); ctx.beginPath(); ctx.arc(W / 2, 140, 52, 0, Math.PI * 2); ctx.clip();
-    ctx.drawImage(logo, W / 2 - 52, 88, 104, 104); ctx.restore();
-  } catch { /* logo optional */ }
-  ctx.textAlign = "center";
-  ctx.font = `600 60px ${ff}`; ctx.fillStyle = "#f2ead8";
-  ctx.fillText("宇宙偷偷話", W / 2, 278);
-  const now = new Date();
-  ctx.font = `400 31px ${ff}`; ctx.fillStyle = "#dcc08d";
-  const q = questionText.trim();
-  ctx.fillText(`${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日 · 三張牌占卜`, W / 2, 332);
-  if (q) {
-    ctx.font = `400 30px ${ff}`; ctx.fillStyle = "rgba(242,234,216,0.78)";
-    ctx.fillText(`「${q.length > 24 ? `${q.slice(0, 23)}…` : q}」`, W / 2, 388);
-  }
-
-  // 三張牌與牌名
-  const cardImgs = await Promise.all(spreadCards.slice(0, 3).map((c) => loadImage(c.image).catch(() => null)));
-  const CW = 262, CH = 393, GAP = 28, totalW = CW * 3 + GAP * 2, startX = (W - totalW) / 2, cardY = 440;
-  const DEFAULT_POS = ["過去", "現在", "未來"];
-  for (let i = 0; i < 3; i++) {
-    const x = startX + i * (CW + GAP);
-    const card = spreadCards[i];
-    ctx.strokeStyle = "rgba(201,168,106,0.6)"; ctx.lineWidth = 2;
-    ctx.strokeRect(x - 8, cardY - 8, CW + 16, CH + 16);
-    ctx.fillStyle = "#141a33"; ctx.fillRect(x, cardY, CW, CH);
-    if (cardImgs[i]) ctx.drawImage(cardImgs[i]!, x, cardY, CW, CH);
-    else { ctx.font = "64px serif"; ctx.fillStyle = "#c9a86a"; ctx.fillText("☾", x + CW / 2, cardY + CH / 2 + 22); }
-    ctx.font = `400 27px ${ff}`; ctx.fillStyle = "#dcc08d";
-    ctx.fillText(card?.position ?? DEFAULT_POS[i], x + CW / 2, cardY + CH + 56);
-    ctx.font = `600 34px ${ff}`; ctx.fillStyle = "#f2ead8";
-    ctx.fillText((card?.nameZh ?? card?.name ?? "").slice(0, 8), x + CW / 2, cardY + CH + 104);
-    ctx.font = `400 26px ${ff}`; ctx.fillStyle = "rgba(242,234,216,0.72)";
-    ctx.fillText(card?.orientationLabel ?? "", x + CW / 2, cardY + CH + 146);
-  }
-
-  // 信紙摘要
-  const BOX_X = 110, BOX_Y = 1080, BOX_W = W - 220, BOX_H = 520;
-  ctx.fillStyle = "#f6efdd"; ctx.fillRect(BOX_X, BOX_Y, BOX_W, BOX_H);
-  ctx.strokeStyle = "rgba(169,131,74,0.5)"; ctx.lineWidth = 2;
-  ctx.strokeRect(BOX_X + 10, BOX_Y + 10, BOX_W - 20, BOX_H - 20);
-  ctx.textAlign = "left";
-  ctx.font = `600 30px ${ff}`; ctx.fillStyle = "#7a5c2c";
-  ctx.fillText("宇 宙 的 信", BOX_X + 56, BOX_Y + 74);
-  const summary = compressToSentences(
-    overallAnswer.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, ""),
-    70, 130,
-  ) || "這三張牌正在提醒你：先把眼前最重要的事情整理清楚，再慢慢走向下一步。";
-  ctx.font = `400 40px ${ff}`; ctx.fillStyle = "#3d2c1e";
-  const lines = wrapCanvasText(ctx, summary, BOX_W - 112, { maxLines: 5, ellipsis: true });
-  lines.forEach((line, i) => ctx.fillText(line, BOX_X + 56, BOX_Y + 152 + i * 74));
-
-  ctx.textAlign = "center";
-  ctx.font = `400 34px ${ff}`; ctx.fillStyle = "#dcc08d";
-  ctx.fillText("有些心事，說不出口", W / 2, H - 150);
-  ctx.font = `400 30px ${ff}`; ctx.fillStyle = "rgba(242,234,216,0.72)";
-  ctx.fillText(siteUrl.replace(/^https?:\/\//, ""), W / 2, H - 96);
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Three-card story image generation failed."))), "image/png");
-  });
-}
-
-
-// ?????????????????????????????????????????????????????????????????????????????
-
 // ── 共用複製按鈕元件 ──────────────────────────────────────────────────────────
 
 function CopyCodeButton({
@@ -1911,6 +1655,7 @@ export function TarotDrawClient({
     "idle" | "working" | "done" | "error"
   >("idle");
   const [storyError, setStoryError] = useState("");
+  const [shareTemplate, setShareTemplate] = useState<ShareTemplateKey>("starry-night");
   // 三張牌限動圖狀態
   const [threeCardStoryStatus, setThreeCardStoryStatus] = useState<
     "idle" | "working" | "done" | "error"
@@ -3172,14 +2917,17 @@ export function TarotDrawClient({
     setStoryError("");
     try {
       setStoryDownloadStatus("working");
-      const blob = await generateStoryImage(
-        storyCard?.nameZh ?? storyCard?.name ?? "",
-        storyCard?.nameEn ?? storyCard?.name ?? "",
-        storyCard?.image ?? "",
-        storyCopy.resultText,
+      const blob = await generateShareStoryImage({
+        template: shareTemplate,
+        card: {
+          nameZh: storyCard?.nameZh ?? storyCard?.name ?? "",
+          orientationLabel: storyCard?.orientationLabel,
+          image: storyCard?.image ?? "",
+        },
+        readingText: storyCopy.resultText,
         siteUrl,
-        topic,
-      );
+        topicLabel: topic,
+      });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -3203,6 +2951,42 @@ export function TarotDrawClient({
     }
   }
 
+  async function shareStoryImage() {
+    if (storyDownloadStatus === "working") return;
+    setStoryError("");
+    try {
+      setStoryDownloadStatus("working");
+      const blob = await generateShareStoryImage({
+        template: shareTemplate,
+        card: {
+          nameZh: storyCard?.nameZh ?? storyCard?.name ?? "",
+          orientationLabel: storyCard?.orientationLabel,
+          image: storyCard?.image ?? "",
+        },
+        readingText: storyCopy.resultText,
+        siteUrl,
+        topicLabel: topic,
+      });
+      const shared = await shareImageFile(blob, "universe-whisper-story.png");
+      if (!shared) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "universe-whisper-story.png";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+      setStoryDownloadStatus("done");
+      window.setTimeout(() => setStoryDownloadStatus("idle"), 3500);
+    } catch (err) {
+      console.error("[share-story] Native share failed", err);
+      setStoryError(err instanceof Error ? err.message : String(err));
+      setStoryDownloadStatus("error");
+    }
+  }
+
   // -- 三張牌限動圖 handlers -------------------------------------------------
 
   async function openThreeCardStoryModal() {
@@ -3217,14 +3001,17 @@ export function TarotDrawClient({
 
     setThreeCardStoryStatus("working");
     try {
-      const qText = question.trim() || "你把問題放在心裡，宇宙也有聽見。";
-      const blob = await generateThreeCardStoryImage(
-        qText,
-        cards,
-        threeCardInsights,
-        threeCardOverallAnswer,
+      const blob = await generateThreeCardShareStoryImage({
+        template: shareTemplate,
+        cards: cards.map((c) => ({
+          nameZh: c.nameZh ?? c.name,
+          orientationLabel: c.orientationLabel,
+          position: c.position,
+          image: c.image,
+        })),
+        readingText: threeCardOverallAnswer,
         siteUrl,
-      );
+      });
       const url = URL.createObjectURL(blob);
       setThreeCardStoryBlobUrl(url);
       setThreeCardStoryStatus("done");
@@ -3234,6 +3021,12 @@ export function TarotDrawClient({
       setThreeCardStoryError(err instanceof Error ? err.message : String(err));
       setThreeCardStoryStatus("error");
     }
+  }
+
+  function handleShareTemplateChange(key: ShareTemplateKey) {
+    setShareTemplate(key);
+    setThreeCardStoryBlobUrl((prev) => { if (prev) URL.revokeObjectURL(prev); return ""; });
+    setThreeCardStoryStatus("idle");
   }
 
   function closeThreeCardStoryModal() {
@@ -3619,16 +3412,19 @@ export function TarotDrawClient({
                   <span>分類：{topic}</span>
                 </div>
               </div>
-              <ShareStoryCard
-                ref={storyCardRef}
-                cardNameZh={storyCard.nameZh ?? storyCard.name}
-                cardNameEn={storyCard.nameEn ?? storyCard.name}
-                cardImageUrl={storyCard.image}
-                resultText={storyCopy.resultText}
-                adviceText={storyCopy.adviceText}
-                siteUrl={siteUrl}
-                topic={topic}
-              />
+              <ShareTemplatePicker value={shareTemplate} onChange={handleShareTemplateChange} />
+              <div className="mt-4">
+                <ShareStoryCard
+                  ref={storyCardRef}
+                  cardNameZh={storyCard.nameZh ?? storyCard.name}
+                  orientationLabel={storyCard.orientationLabel}
+                  cardImageUrl={storyCard.image}
+                  resultText={storyCopy.resultText}
+                  siteUrl={siteUrl}
+                  topic={topic}
+                  template={shareTemplate}
+                />
+              </div>
               <div className="mt-5 flex flex-col gap-3">
                 <button
                   type="button"
@@ -3637,6 +3433,14 @@ export function TarotDrawClient({
                   className="btn-primary w-full disabled:cursor-wait disabled:opacity-70"
                 >
                   {storyDownloadStatus === "working" ? "正在產生圖片..." : "下載限動圖片"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void shareStoryImage()}
+                  disabled={storyDownloadStatus === "working"}
+                  className="btn-ghost w-full disabled:cursor-wait disabled:opacity-70"
+                >
+                  分享圖片
                 </button>
                 {storyDownloadStatus === "done" ? (
                   <p className="text-base text-moon/80">圖片已下載，可以分享限動。</p>
@@ -3696,6 +3500,9 @@ export function TarotDrawClient({
           {!isSingleResult && cards.length === 3 ? (
             <div className="glass-panel rounded-[8px] p-5 text-center sm:p-6">
               <p className="text-base tracking-[0.12em] text-[#dcc08d] mb-3">你的三張牌限動圖</p>
+              <div className="mx-auto mb-4 max-w-[420px] text-left">
+                <ShareTemplatePicker value={shareTemplate} onChange={handleShareTemplateChange} />
+              </div>
               <button
                 type="button"
                 onClick={() => void openThreeCardStoryModal()}
