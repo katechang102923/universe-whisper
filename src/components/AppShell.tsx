@@ -4,6 +4,13 @@ import { SiteNav } from "@/components/SiteNav";
 import { TrafficAnalyticsTracker } from "@/components/TrafficAnalyticsTracker";
 
 const footerLinks = [
+  { href: "/tarot", label: "免費塔羅抽牌" },
+  { href: "/tarot/love", label: "感情塔羅" },
+  { href: "/tarot/work", label: "工作塔羅" },
+  { href: "/tarot/money", label: "財運塔羅" },
+  { href: "/tarot/three-card", label: "三張牌占卜" },
+  { href: "/daily", label: "今日星座運勢" },
+  { href: "/astro-profile", label: "四核心星座" },
   { href: "/tarot-cards", label: "塔羅牌介紹" },
   { href: "/payment-info", label: "付款說明" },
   { href: "/privacy", label: "隱私政策" },
@@ -34,7 +41,7 @@ export function AppShell({
           </div>
         </header>
         {children}
-        <footer className={`mt-auto border-t border-[#c9a86a]/22 text-sm text-[#f2ead8]/60 ${adminMode ? "py-4" : "py-10"}`}>
+        <footer className={`mt-auto border-t border-[#c9a86a]/22 text-sm text-[#f2ead8]/72 ${adminMode ? "py-4" : "py-8"}`}>
           {adminMode ? (
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#f2ead8]/42">
               <span>宇宙偷偷話 · 後台管理</span>
