@@ -68,6 +68,14 @@ export default function FourCorePage() {
             <p className="mt-4 max-w-2xl text-base leading-8 text-[#f2ead8]/86 sm:text-lg sm:leading-9">
               很多人只知道自己的太陽星座，但其實影響一個人的，還有月亮、上升與金星。我們把這四個放在一起，稱為「四核心星座」。把它們一起看，會比只看太陽星座更貼近真實的你。
             </p>
+            <div className="mt-6">
+              <Link href="/astro-profile" className="btn-primary w-full sm:w-auto">
+                免費查詢我的四核心星座
+              </Link>
+              <p className="mt-3 text-base leading-7 text-[#f2ead8]/78">
+                太陽、月亮、上升與金星免費產生；想看五章完整解析，再決定是否以 NT$149 解鎖。
+              </p>
+            </div>
           </div>
           <div className="plate-frame shrink-0 rounded-md p-1">
             <Image
