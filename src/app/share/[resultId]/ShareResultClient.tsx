@@ -31,11 +31,9 @@ export default function ShareResultClient({
     <>
       {/* 完整解讀（已解鎖） */}
       {isUnlocked && fullText && (
-        <div className="mt-5 rounded-[1.5rem] border border-lavender/20 bg-midnight/58 p-5 shadow-glow sm:p-6">
-          <p className="mb-3 text-sm tracking-[0.22em] text-lavender/70">完整解讀</p>
-          <p className="whitespace-pre-line text-base leading-8 text-moon/84">
-            {fullText}
-          </p>
+        <div className="letter-paper mt-5">
+          <p className="letter-eyebrow">完整／深度解讀</p>
+          <p className="letter-body share-text mt-3">{fullText}</p>
         </div>
       )}
 
@@ -46,27 +44,27 @@ export default function ShareResultClient({
 
       {/* 保存結果區塊（已解鎖後顯示） */}
       {isUnlocked && (
-        <div className="mt-6 rounded-[1.5rem] border border-white/10 bg-midnight/50 p-5 sm:p-6">
-          <p className="text-sm font-semibold tracking-[0.14em] text-moon">
+        <div className="glass-panel mt-6 rounded-md p-5 sm:p-6">
+          <p className="font-display text-base font-semibold tracking-[0.08em] text-[#f2ead8]">
             將本次結果保存起來
           </p>
-          <p className="mt-1.5 text-sm leading-7 text-moon/55">
+          <p className="mt-1.5 text-base leading-8 text-[#f2ead8]/80">
             你可以把本次完整解讀傳送到 LINE，或寄到 Email 收藏，之後想回來看也找得到。
           </p>
 
           {/* LINE 區塊 */}
-          <div className="mt-5 border-t border-white/8 pt-5">
-            <p className="text-xs font-medium tracking-[0.16em] text-moon/55 uppercase">
+          <div className="mt-5 border-t border-[#c9a86a]/25 pt-5">
+            <p className="text-sm font-semibold tracking-[0.12em] text-[#dcc08d]">
               傳送到 LINE
             </p>
-            <p className="mt-1.5 text-xs leading-6 text-moon/40">
+            <p className="mt-1.5 text-sm leading-7 text-[#f2ead8]/80">
               加入官方帳號並輸入驗證碼，系統會自動回覆本次結果。
             </p>
             <a
               href={LINE_ADD_FRIEND_URL}
               target="_blank"
               rel="noreferrer"
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 active:scale-[0.98] sm:w-auto sm:justify-start"
+              className="mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-md px-5 py-3 text-base font-semibold text-white transition hover:opacity-90 active:scale-[0.985] sm:w-auto"
               style={{ background: "#06C755" }}
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-white" aria-hidden="true">
@@ -77,11 +75,11 @@ export default function ShareResultClient({
           </div>
 
           {/* Email 區塊 */}
-          <div className="mt-5 border-t border-white/8 pt-5">
-            <p className="text-xs font-medium tracking-[0.16em] text-moon/55 uppercase">
+          <div className="mt-5 border-t border-[#c9a86a]/25 pt-5">
+            <p className="text-sm font-semibold tracking-[0.12em] text-[#dcc08d]">
               寄送到 Email
             </p>
-            <p className="mt-1.5 text-xs leading-6 text-moon/40">
+            <p className="mt-1.5 text-sm leading-7 text-[#f2ead8]/80">
               輸入你的 Email，我們會把本次完整解讀寄給你收藏。
             </p>
             <EmailResultBlock resultId={resultId} />
