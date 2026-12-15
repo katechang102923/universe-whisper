@@ -112,7 +112,7 @@ export default async function ShareResultPage({
   if (!result) {
     return (
       <AppShell>
-        <section className="reading-container py-16 text-center">
+        <section className="mx-auto w-full max-w-[880px] py-14 text-center">
           <p className="state-empty">找不到這次的宇宙訊息，可能已過期或連結不完整。</p>
           <Link href="/tarot" className="btn-primary mt-6">
             重新抽牌
@@ -142,11 +142,11 @@ export default async function ShareResultPage({
 
   return (
     <AppShell>
-      <section className="reading-container py-8 sm:py-12">
-        <PageNavActions className="mb-6" />
+      <section className="mx-auto w-full max-w-[1120px] py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
         {/* Header */}
         <div className="flex items-center gap-3">
-          <div className="relative h-10 w-10 overflow-hidden rounded-full">
+          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-[#c9a86a]/40">
             <Image
               src="/images/hero/main-cosmic-cat.webp"
               alt="宇宙偷偷話"
@@ -162,20 +162,20 @@ export default async function ShareResultPage({
           {buildCardTitle(result)}
         </h1>
 
-        <p className="mt-3 text-sm leading-7 text-[#f2ead8]/75">
+        <p className="mt-3 max-w-2xl text-base leading-8 text-[#f2ead8]/80">
           這是分享頁，只顯示抽到的牌與解讀摘要，不會顯示抽牌時輸入的私人問題。
         </p>
 
         {/* Cards */}
         {cardLine ? (
-          <div className="glass-panel mt-5 rounded-md px-4 py-3">
-            <p className="break-words text-base leading-8 tracking-[0.06em] text-[#dcc08d]">{cardLine}</p>
-          </div>
+          <p className="mt-4 border-y border-[#c9a86a]/30 py-3 text-base leading-8 tracking-[0.06em] text-[#dcc08d]">
+            <span className="break-words">{cardLine}</span>
+          </p>
         ) : null}
 
         {/* 摘要（free summary） */}
         {summaryText ? (
-          <div className="letter-paper mt-5">
+          <div className="letter-paper mt-6 max-w-[880px]">
             <p className="letter-eyebrow">宇宙給你的訊息</p>
             <p className="letter-body share-text mt-3">{summaryText}</p>
           </div>
@@ -189,7 +189,7 @@ export default async function ShareResultPage({
         />
 
         {/* CTA */}
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8 flex flex-wrap gap-3 border-t border-[#c9a86a]/25 pt-6">
           <Link
             href="/tarot"
             className="btn-primary"
@@ -211,7 +211,7 @@ export default async function ShareResultPage({
         </div>
 
         {/* Site branding */}
-        <p className="mt-10 break-all text-center text-sm tracking-[0.12em] text-[#f2ead8]/60">
+        <p className="mt-8 break-all text-sm tracking-[0.12em] text-[#f2ead8]/70">
           {siteUrl.replace(/^https?:\/\//, "")}
         </p>
       </section>

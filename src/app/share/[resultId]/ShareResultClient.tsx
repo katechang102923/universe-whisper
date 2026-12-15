@@ -31,7 +31,7 @@ export default function ShareResultClient({
     <>
       {/* 完整解讀（已解鎖） */}
       {isUnlocked && fullText && (
-        <div className="letter-paper mt-5">
+        <div className="letter-paper mt-6 max-w-[880px]">
           <p className="letter-eyebrow">完整／深度解讀</p>
           <p className="letter-body share-text mt-3">{fullText}</p>
         </div>
@@ -44,20 +44,21 @@ export default function ShareResultClient({
 
       {/* 保存結果區塊（已解鎖後顯示） */}
       {isUnlocked && (
-        <div className="glass-panel mt-6 rounded-md p-5 sm:p-6">
-          <p className="font-display text-base font-semibold tracking-[0.08em] text-[#f2ead8]">
+        <div className="mt-8 max-w-[880px] border-t border-[#c9a86a]/35 pt-6">
+          <h2 className="font-display text-xl font-semibold text-[#f2ead8]">
             將本次結果保存起來
-          </p>
+          </h2>
           <p className="mt-1.5 text-base leading-8 text-[#f2ead8]/80">
             你可以把本次完整解讀傳送到 LINE，或寄到 Email 收藏，之後想回來看也找得到。
           </p>
 
           {/* LINE 區塊 */}
-          <div className="mt-5 border-t border-[#c9a86a]/25 pt-5">
-            <p className="text-sm font-semibold tracking-[0.12em] text-[#dcc08d]">
+          <div className="mt-6 grid gap-8 sm:grid-cols-2">
+          <div className="min-w-0 border-t border-[#c9a86a]/25 pt-5">
+            <p className="text-base font-semibold tracking-[0.08em] text-[#dcc08d]">
               傳送到 LINE
             </p>
-            <p className="mt-1.5 text-sm leading-7 text-[#f2ead8]/80">
+            <p className="mt-1.5 text-base leading-8 text-[#f2ead8]/84">
               加入官方帳號並輸入驗證碼，系統會自動回覆本次結果。
             </p>
             <a
@@ -75,14 +76,15 @@ export default function ShareResultClient({
           </div>
 
           {/* Email 區塊 */}
-          <div className="mt-5 border-t border-[#c9a86a]/25 pt-5">
-            <p className="text-sm font-semibold tracking-[0.12em] text-[#dcc08d]">
+          <div className="min-w-0 border-t border-[#c9a86a]/25 pt-5">
+            <p className="text-base font-semibold tracking-[0.08em] text-[#dcc08d]">
               寄送到 Email
             </p>
-            <p className="mt-1.5 text-sm leading-7 text-[#f2ead8]/80">
+            <p className="mt-1.5 text-base leading-8 text-[#f2ead8]/84">
               輸入你的 Email，我們會把本次完整解讀寄給你收藏。
             </p>
             <EmailResultBlock resultId={resultId} />
+          </div>
           </div>
         </div>
       )}
