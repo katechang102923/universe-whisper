@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function TarotLovePage() {
   return (
     <TopicLandingPage
-      eyebrow="LOVE TAROT"
+      eyebrow="感情主題"
       title="感情塔羅抽牌"
       intro="當你為一段感情感到困惑，有時候需要的不是標準答案，而是一個能幫你看清自己心情的提醒。感情塔羅抽牌讓你針對心裡的問題免費抽一張牌，從牌面的意象重新整理現在的關係與感受。"
       sections={[
@@ -28,9 +28,12 @@ export default function TarotLovePage() {
           body: "你會看到針對問題的一句話結論、牌面重點，以及最近幾天可以試著怎麼做的方向建議。內容著重在幫你照顧自己的心情與步調，而不是預測一定會發生的結果。",
         },
       ]}
-      ctaHref="/tarot?spread=single"
-      ctaLabel="免費抽一張感情塔羅 ✨"
+      ctaHref="/tarot?spread=single&topic=love"
+      ctaLabel="免費抽一張感情塔羅"
       note="內容僅供娛樂與自我探索參考，不代表保證結果，也不構成復合、挽回或任何感情承諾。"
+      imageSrc="/images/brand/topic-love.webp"
+      imageAlt="手繪插畫：星夜下為感情抽牌的占卜桌"
+      ruleNote="每日免費抽牌一次（台灣時間午夜重置），先看牌面與基礎解讀；完整解讀 NT$49，付款後自動解鎖。"
       relatedLinks={[
         { href: "/tarot/three-card", label: "三張牌占卜" },
         { href: "/tarot/work", label: "工作塔羅抽牌" },
