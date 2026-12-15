@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 
 declare global {
   interface Window {
@@ -345,8 +346,10 @@ export function LineConnectClient() {
 
   return (
     <main className="star-field relative min-h-screen overflow-hidden px-5 py-10 text-[#f2ead8]">
-      <section className="relative z-10 mx-auto flex min-h-[78vh] w-full max-w-xl flex-col items-center justify-center text-center">
-        <div className="glass-panel w-full rounded-md p-6 sm:p-8" aria-live="polite">
+      <section className="relative z-10 mx-auto flex min-h-[78vh] w-full max-w-2xl flex-col items-center justify-center text-center">
+        <div className="w-full border-y border-[#c9a86a]/35 px-2 py-8 sm:px-8" aria-live="polite">
+          <Image src="/images/brand/line-save.webp" alt="" width={480} height={480}
+            className="hero-blend mx-auto mb-4 h-28 w-28 object-cover sm:h-36 sm:w-36" />
           <p className="eyebrow">LINE 傳送結果</p>
           <h1 className="font-display mt-3 break-words text-3xl font-semibold leading-snug">{statusText[status]}</h1>
           <p className="mx-auto mt-4 max-w-md break-words text-base leading-8 text-[#f2ead8]/80">
@@ -359,7 +362,7 @@ export function LineConnectClient() {
           {status !== "done" && status !== "error" ? (
             <div className="mt-7 flex items-center justify-center gap-3" role="status">
               <span className="spinner" />
-              <span className="text-sm text-[#f2ead8]/75">傳送中，請稍候</span>
+              <span className="text-base text-[#f2ead8]/82">傳送中，請稍候</span>
             </div>
           ) : null}
 
