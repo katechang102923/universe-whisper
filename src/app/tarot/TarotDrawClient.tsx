@@ -507,6 +507,46 @@ function normalizeForReadingDedup(text: string): string {
   return text.replace(/[\s，。、！？：；「」『』（）()…—\-~～·]/g, "");
 }
 
+/**
+ * 首屏結論只取第一句（精簡結論），其餘留在下方完整解讀。
+ * 第一句過長時在子句處收尾，避免右欄被整段結論撐長。
+ */
+function heroLeadSentence(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (!flat) return "";
+  const m = flat.match(/^[\s\S]*?[。！？]/);
+  const sentence = (m ? m[0] : flat).trim();
+  if (sentence.length <= 90) return sentence;
+  const sub = sentence.slice(0, 90);
+  const cut = Math.max(
+    sub.lastIndexOf("，"),
+    sub.lastIndexOf("；"),
+    sub.lastIndexOf("、"),
+  );
+  return cut > 45 ? `${sub.slice(0, cut)}。` : `${sub}…`;
+}
+
+/**
+ * 下方完整解讀移除已在首屏顯示的結論首句，其餘原文保留、不重複也不刪減。
+ * 以正規化字元比對前綴，容忍標點／空白差異。
+ */
+function stripHeroLead(body: string, hero: string): string {
+  const heroKey = normalizeForReadingDedup(hero);
+  if (!heroKey) return body;
+  const trimmed = body.trim();
+  if (trimmed.startsWith(hero)) {
+    return trimmed.slice(hero.length).replace(/^[\s，。、；：]+/, "").trim();
+  }
+  if (!normalizeForReadingDedup(trimmed).startsWith(heroKey)) return body;
+  let matched = 0;
+  let i = 0;
+  while (i < trimmed.length && matched < heroKey.length) {
+    if (normalizeForReadingDedup(trimmed[i])) matched += 1;
+    i += 1;
+  }
+  return trimmed.slice(i).replace(/^[\s，。、；：]+/, "").trim();
+}
+
 /** 回傳 keep(body)：完全相同的長段落只保留第一次出現（短句不去重，避免誤刪）。 */
 function createReadingDedup() {
   const seen = new Set<string>();
@@ -616,7 +656,7 @@ function ReadingParagraphs({ body, lead = false }: { body: string; lead?: boolea
           key={i}
           className={
             lead && i === 0
-              ? "text-xl font-semibold leading-[1.75] text-[#33241a]"
+              ? "text-[17px] font-medium leading-[1.8] text-[#3d2c1e] sm:text-lg"
               : "letter-body"
           }
         >
@@ -693,7 +733,8 @@ function ReadingSectionList({
     list
       .map((s, i) => ({
         label: labelFor(s),
-        body: stripDuplicateCardHeaderLines(s.body),
+        // 首屏只顯示結論首句；下方保留其餘原文，不重複首句。
+        body: stripHeroLead(stripDuplicateCardHeaderLines(s.body), heroConclusion),
         lead: leadFirst && i === 0,
       }))
       .filter((item) => item.body && item.body !== READING_FALLBACK_TEXT && keep(item.body));
@@ -1166,7 +1207,10 @@ function ThreeCardReadingDisplay({
     chunks.filter((chunk) => keep(chunk.body));
 
   const overallChunks = dedupChunks(
-    splitLabeledParagraphs(s.overallSummary, OVERALL_SUMMARY_LABELS),
+    splitLabeledParagraphs(s.overallSummary, OVERALL_SUMMARY_LABELS)
+      // 首屏只顯示結論首句；下方保留其餘原文，不重複首句。
+      .map((chunk) => ({ ...chunk, body: stripHeroLead(chunk.body, heroConclusion) }))
+      .filter((chunk) => chunk.body),
   );
   const preambleBody = s.preamble && keep(s.preamble) ? s.preamble : "";
 
@@ -1898,6 +1942,7 @@ export function TarotDrawClient({
   const [drawAccessMode, setDrawAccessMode] = useState<"free" | "code" | null>(null);
   const paymentTimerRef = useRef<number | null>(null);
   const readingSectionRef = useRef<HTMLElement | null>(null);
+  const operationSectionRef = useRef<HTMLElement | null>(null);
   const savedPaidResultKeyRef = useRef("");
   // Ref for the pending code — avoids React 18 batching overwrite issues.
   // Always reflects the latest value regardless of render cycle.
@@ -1989,16 +2034,18 @@ export function TarotDrawClient({
     return "目前無法產生總結，請稍後再試。";
   }, [cards, fullReading]);
 
-  // 首屏精簡結論：牌旁先給結論（橫向平衡），下方完整解讀全寬展開且不重複這段。
-  // 三張取「牌陣總結」第一段、單張取「一句話結論」，與下方顯示元件同一解析，
-  // 傳入 heroConclusion 做顯示去重；內容本身不刪。
+  // 首屏精簡結論：牌旁只先給結論首句（正常正文字級），其餘內容移到下方
+  // 全寬完整解讀且不重複首句。三張取「牌陣總結」第一段首句、單張取
+  // 「一句話結論」首句，與下方顯示元件同一解析；內容本身不刪。
   const heroConclusion = useMemo(() => {
     if (!fullReading) return "";
     if (isSingleResult) {
       const section = parseReadingSectionsForDisplay(fullReading).find(
         (item) => item.title.split(/[：:]/)[0].trim() === "一句話結論",
       );
-      return section ? stripDuplicateCardHeaderLines(section.body).trim() : "";
+      return section
+        ? heroLeadSentence(stripDuplicateCardHeaderLines(section.body))
+        : "";
     }
     if (cards.length >= 3) {
       const display = parseThreeCardSectionsForDisplay(fullReading);
@@ -2006,7 +2053,7 @@ export function TarotDrawClient({
         display.overallSummary,
         OVERALL_SUMMARY_LABELS,
       );
-      return chunks[0]?.body ?? "";
+      return heroLeadSentence(chunks[0]?.body ?? "");
     }
     return "";
   }, [fullReading, isSingleResult, cards.length]);
@@ -2229,6 +2276,19 @@ export function TarotDrawClient({
     setLineClaimStatus("idle");
     setLineClaimCode("");
     setLineClaimError("");
+  }
+
+  /** 結果頁「重新抽牌」：回到操作區（次數／通行碼狀態不變，依既有規則顯示）。 */
+  function handleRedraw() {
+    setStatus("idle");
+    setCards([]);
+    setIsRestoredResult(false);
+    setSpreadQuestionsOpen(false);
+    setShareModalOpen(false);
+    resetReading();
+    window.setTimeout(() => {
+      operationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
   }
 
   // ??? API helpers ??????????????????????????????????????????????????????????
@@ -3236,10 +3296,14 @@ export function TarotDrawClient({
   return (
     <div className="relative mt-5 min-w-0">
       {/* 操作區：桌機左操作（牌陣／主題／問題／抽牌）右品牌牌背儀式區；
-          手機緊湊上下，選擇集中、抽牌按鈕不長捲。無步驟導覽、無多層框。 */}
+          手機緊湊上下，選擇集中、抽牌按鈕不長捲。無步驟導覽、無多層框。
+          抽牌完成後整區隱藏（推薦問題／主題／輸入不再佔結果上方），
+          結果成為頁面主體；重新抽牌入口在結果區上方。 */}
+      {!canShowReadings ? (
       <section
+        ref={operationSectionRef}
         aria-label="抽牌操作"
-        className="relative z-10 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)] lg:items-start lg:gap-8"
+        className="relative z-10 grid scroll-mt-24 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)] lg:items-start lg:gap-8"
       >
         <div className="order-2 min-w-0 lg:order-1">
           {/* 牌陣 */}
@@ -3429,6 +3493,7 @@ export function TarotDrawClient({
           </figure>
         </aside>
       </section>
+      ) : null}
 
       {/* ?? Error notice ?? */}
       {/* 恢復上次付費結果（僅在 idle 且 localStorage 有資料時顯示） */}
@@ -3546,8 +3611,22 @@ export function TarotDrawClient({
         <section
           ref={readingSectionRef}
           aria-label="抽牌結果"
-          className="relative z-10 mt-10 scroll-mt-24"
+          className="relative z-10 mt-2 scroll-mt-24"
         >
+          {/* 結果成為主體後，保留低調的重新抽牌入口（回到操作區） */}
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="text-sm tracking-[0.18em] text-[#dcc08d]">
+              {isSingleResult ? "單張牌結果" : "三張牌結果"}
+              {topic ? <span className="ml-2 tracking-normal text-moon/70">・{topic}</span> : null}
+            </p>
+            <button
+              type="button"
+              onClick={handleRedraw}
+              className="min-h-[44px] shrink-0 rounded-[6px] border border-[#c9a86a]/50 px-4 text-base font-medium text-moon transition hover:border-[#c9a86a] active:scale-[0.98]"
+            >
+              重新抽牌
+            </button>
+          </div>
           {codeDeductResult !== null && (
             <p className="mb-4 border-l-2 border-aurora/60 pl-3 text-base text-aurora/90">
               ✓ 解鎖成功，本通行碼剩餘 {codeDeductResult.remainingUses} 次。
@@ -3559,16 +3638,18 @@ export function TarotDrawClient({
             </p>
           )}
 
-          {/* 結果首屏：牌＋精簡結論橫向平衡（桌機左右、手機上下緊湊）；
-              完整解讀移到下方全寬閱讀欄，不再擠右半邊、左側不留大片空白。 */}
+          {/* 結果首屏：牌＋精簡結論橫向平衡（桌機左右、手機上下緊湊）。
+              三張牌桌機單張約 222px（左欄上限 700px），右結論卡只放首句、
+              高度與牌區接近，不再超長、左下不留大片空白；
+              完整解讀在下方全寬閱讀欄。單張置中收窄，避免右欄過寬過扁。 */}
           <div
-            className={`grid items-start gap-6 lg:items-stretch lg:gap-8 ${
+            className={`grid items-start gap-6 lg:gap-8 ${
               isSingleResult
-                ? "lg:grid-cols-[240px_minmax(0,1fr)]"
-                : "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]"
+                ? "lg:grid-cols-[260px_minmax(0,560px)] lg:items-center lg:justify-center"
+                : "lg:grid-cols-[minmax(0,700px)_minmax(320px,1fr)]"
             }`}
           >
-            <div className={isSingleResult ? "mx-auto w-full max-w-[220px] sm:max-w-[240px] lg:mx-0" : "min-w-0"}>
+            <div className={isSingleResult ? "mx-auto w-full max-w-[220px] sm:max-w-[260px] lg:mx-0" : "min-w-0"}>
               {isSingleResult ? (
                 <figure className="reading-fade-in">
                   <div className="overflow-hidden rounded-[8px] ring-1 ring-[#c9a86a]/45">
@@ -3607,8 +3688,8 @@ export function TarotDrawClient({
                         />
                       </div>
                       <figcaption className="mt-2 text-center">
-                        <span className="block text-base font-semibold leading-snug text-moon sm:text-lg">{card.name}</span>
-                        <span className="text-sm text-[#dcc08d]">{card.orientationLabel}</span>
+                        <span className="text-base font-semibold leading-snug text-moon sm:text-lg">{card.name}</span>
+                        <span className="ml-1.5 text-sm text-[#dcc08d]">{card.orientationLabel}</span>
                         <span className="mt-0.5 block text-sm leading-5 text-moon/70">
                           {((card.orientation === "reversed"
                             ? card.reversedKeywords
@@ -3627,12 +3708,14 @@ export function TarotDrawClient({
             {hasFullAccess ? (
               <div className="letter-paper shadow-none">
                 <p className="letter-eyebrow">完整解讀 · 綜合結論</p>
-                <h3 className="letter-title mt-2">你的完整來信</h3>
-                {!isSingleResult && (
-                  <p className="letter-muted mt-2 text-base leading-[1.8]">
-                    三張牌會從背景、現在狀態與接下來的方向，替你整理出更完整的訊息。
+                <h3 className="mt-2 text-xl font-semibold leading-[1.5] text-[#33241a]">
+                  你的完整來信
+                </h3>
+                {question.trim() ? (
+                  <p className="letter-muted mt-2 line-clamp-2 text-base leading-[1.8]">
+                    你問的是：{question.trim()}
                   </p>
-                )}
+                ) : null}
                 <div className="mt-4">
                   {readingStatus === "loading" ? (
                     <>
@@ -3664,7 +3747,7 @@ export function TarotDrawClient({
             ) : (
               <div className="letter-paper shadow-none">
                 <p className="letter-eyebrow">宇宙來信 · 基礎解讀</p>
-                <h3 className="letter-title mt-2">
+                <h3 className="mt-2 text-xl font-semibold leading-[1.5] text-[#33241a]">
                   {isSingleResult
                     ? `${cards[0].name}${cards[0].orientationLabel}，先陪你看到這裡`
                     : "三張牌，先陪你看到這裡"}
