@@ -977,16 +977,34 @@ function buildFreeSummary(cards: TarotCardFaceData[], fullReading: string) {
   const SKIP_TITLES = new Set(["本次問題焦點", "一句話結論", "總結", "核心判斷", "行動建議"]);
   const sections = fullReading.trim()
     ? parseReadingSectionsForDisplay(fullReading)
-        .filter((s) => !SKIP_TITLES.has(s.title) && s.body.length > 10)
+        .filter(
+          (s) =>
+            !SKIP_TITLES.has(s.title) &&
+            s.body.length > 10 &&
+            !/^(你在問|你問的是|你想問|本次問題)/.test(s.body.trim()),
+        )
         .slice(0, 1)   // 只取第一段，保留懸念
     : [];
   const firstLines = sections.map((s) => s.body).join(" ");
   const fallback = cards.map((c) => c.cosmicMessage).filter(Boolean).join(" ");
-  const source = firstLines || fallback || "宇宙正在整理這次抽牌的核心訊息。";
+  const source = (firstLines || fallback || "").replace(/\s+/g, " ").trim();
 
-  // 上限 120 字，給方向感但不講完整結論
+  // 免費鉤子：一句有結論感的話（取第一句完整句子），不複述問題、不給完整結論
+  const firstSentence = (() => {
+    const m = source.match(/^[^。！？]{8,90}[。！？]/);
+    if (m) return m[0];
+    return source.length > 72 ? `${source.slice(0, 70)}…` : source;
+  })();
+  const hook = firstSentence
+    ? `這組牌的訊息很直接：${firstSentence}`
+    : "這組牌正在提醒你一件你其實已經感覺到的事。";
+  const tail =
+    cards.length > 1
+      ? "完整解讀會把三張牌串起來，告訴你先處理哪一件事、哪一步先不要做。"
+      : "完整解讀會告訴你這張牌真正指向的原因，以及接下來先做哪一步。";
+
   return {
-    message: source.length > 120 ? `${source.slice(0, 118)}…` : source,
+    message: `${hook}${tail}`,
     reminder: "解鎖完整版，看見這張牌真正想提醒你的事。",
   };
 }
@@ -1122,8 +1140,18 @@ function buildStoryCopy(
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`圖片載入失敗：${src}`));
+    const timer = window.setTimeout(
+      () => reject(new Error("圖片載入逾時，請稍後再試。")),
+      8000,
+    );
+    img.onload = () => {
+      window.clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      reject(new Error(`圖片載入失敗：${src}`));
+    };
     img.src = src;
   });
 }
@@ -2348,12 +2376,6 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
   >("idle");
   const [lineClaimCode, setLineClaimCode] = useState("");
   const [lineClaimError, setLineClaimError] = useState("");
-  // LINE unlock claim flow（解鎖用，與 post-unlock 的傳送結果流程分開）
-  const [lineUnlockStatus, setLineUnlockStatus] = useState<
-    "idle" | "loading" | "ready" | "checking" | "verified" | "error"
-  >("idle");
-  const [lineUnlockCode, setLineUnlockCode] = useState("");
-  const [lineUnlockError, setLineUnlockError] = useState("");
   // Misc state
   const [drawsRemaining, setDrawsRemaining] = useState<number | null>(null);
   const [storyDownloadStatus, setStoryDownloadStatus] = useState<
@@ -2676,9 +2698,6 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
     setLineClaimStatus("idle");
     setLineClaimCode("");
     setLineClaimError("");
-    setLineUnlockStatus("idle");
-    setLineUnlockCode("");
-    setLineUnlockError("");
     setStoryDownloadStatus("idle");
     setStoryError("");
     // 三張牌限動圖：清除 blob URL 並重置狀態
@@ -3437,99 +3456,6 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
     // 清除快取 resultId，讓下次 createOrGetLineResult() 重新建立帶 unlocked:true 的結果
     setLineResultId("");
   }
-
-  // ── LINE 解鎖流程（免費）
-  // 流程：產生 purpose="line_unlock" 驗證碼 → 使用者複製並在 LINE 傳送 → 回網頁點確認
-  // 此流程不呼叫 /api/results/create，不依賴 fullReading/shortText；
-  // 「傳送結果到 LINE」才用 send_result 驗證碼。
-  async function openLineUnlockFlow() {
-    if (lineUnlockStatus === "loading") return;
-    setLineUnlockStatus("loading");
-    setLineUnlockError("");
-    try {
-      // line_unlock 不需要完整 lineResults 記錄；
-      // 使用已有 resultId 或以 anonId 組成臨時識別碼，避免觸發 /api/results/create
-      const anonId = getOrCreateAnonId();
-      const resultId = lineResultId || `anon-${anonId}`;
-      const r = await fetch("/api/line/claim/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resultId, visitorId: anonId, purpose: "line_unlock" }),
-      });
-      const data = (await r.json().catch(() => ({}))) as {
-        ok?: boolean; claimCode?: string; error?: string;
-      };
-      if (!r.ok || !data.ok || !data.claimCode) {
-        console.error("[line unlock] create claim failed", { status: r.status, data });
-        throw new Error(data.error || "無法產生解鎖碼，請稍後再試。");
-      }
-      setLineUnlockCode(data.claimCode);
-      setLineUnlockStatus("ready");
-    } catch (err) {
-      setLineUnlockError(err instanceof Error ? err.message : "無法產生解鎖碼，請稍後再試。");
-      setLineUnlockStatus("error");
-    }
-  }
-
-  function copyUnlockCodeAndOpenLine() {
-    if (!lineUnlockCode) return;
-    const code = lineUnlockCode;
-    function fallbackCopy() {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = code;
-        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;pointer-events:none";
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      } catch { /* 靜默失敗 */ }
-    }
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(code).catch(fallbackCopy);
-    } else {
-      fallbackCopy();
-    }
-    // 優先使用 line:// deep link，不走 line.me 網頁（桌機會顯示 QR）
-    window.location.href = LINE_DEEP_LINK;
-  }
-
-  async function checkLineUnlockVerification() {
-    if (lineUnlockStatus === "checking") return;
-    if (!lineUnlockCode) {
-      setLineUnlockError("找不到解鎖碼，請重新申請。");
-      setLineUnlockStatus("error");
-      return;
-    }
-    setLineUnlockStatus("checking");
-    setLineUnlockError("");
-    try {
-      // 查詢 claim 狀態（不依賴 lineResults document）
-      const r = await fetch(
-        `/api/line/claim/status?claimCode=${encodeURIComponent(lineUnlockCode)}`,
-      );
-      const data = (await r.json().catch(() => ({}))) as {
-        ok?: boolean; status?: string;
-      };
-      if (data.status === "claimed") {
-        setLineUnlockStatus("verified");
-        setFbShareUnlocked(true);
-      } else if (data.status === "expired" || data.status === "not_found") {
-        setLineUnlockStatus("error");
-        setLineUnlockError("解鎖碼已過期或不存在，請點「重新申請解鎖碼」。");
-      } else {
-        // status === "pending"
-        setLineUnlockStatus("ready");
-        setLineUnlockError("尚未收到 LINE 驗證碼，請確認你已在 LINE 官方帳號聊天室送出驗證碼。");
-      }
-    } catch {
-      setLineUnlockStatus("ready");
-      setLineUnlockError("無法確認狀態，請稍後再試。");
-    }
-  }
-
-  // ??? Paid flow ????????????????????????????????????????????????????????????
 
   function openPaidDrawModal() {
     setPaymentStatus("idle");
@@ -4302,6 +4228,24 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 <p className="mt-2 text-xs text-[#ffb4b4]">{threeCardStoryError || "圖片產生失敗，請稍後再試。"}</p>
               ) : null}
               <p className="mt-2 text-xs text-moon/40">9:16 直式圖，適合 IG / FB / Threads 限動分享。</p>
+              <div className="mt-4 flex justify-center gap-2">
+                <a
+                  href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(`${siteUrl}/tarot?spread=three`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-[#06C755]/45 px-4 py-2 text-xs font-semibold text-[#06C755] transition hover:bg-[#06C755]/10 active:scale-95"
+                >
+                  分享到 LINE
+                </a>
+                <a
+                  href={`https://www.threads.net/intent/post?text=${encodeURIComponent(`我抽到了${cards.map((c) => c.name).join("、")}，宇宙偷偷話正在提醒我一件事。免費抽牌：${siteUrl}/tarot?spread=three`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-white/25 px-4 py-2 text-xs font-semibold text-moon/80 transition hover:bg-white/8 active:scale-95"
+                >
+                  分享到 Threads
+                </a>
+              </div>
             </div>
           ) : null}
 
@@ -4314,9 +4258,15 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
               {/* 每張牌：位置 + 牌名 + 正逆位 + 短解（45~80字） */}
               <ul className="mt-4 space-y-3">
                 {cards.map((card, idx) => {
-                  // 短解：取 cosmicMessage 前 75 字，或 keywords 組合
+                  // 短解：一句話提示（取第一句，上限約 45 字），避免與下方總結重複
                   const shortMsg = card.cosmicMessage
-                    ? (card.cosmicMessage.length > 78 ? `${card.cosmicMessage.slice(0, 75)}…` : card.cosmicMessage)
+                    ? (() => {
+                        const m = card.cosmicMessage.match(/^[^。！？]{6,45}[。！？]/);
+                        if (m) return m[0];
+                        return card.cosmicMessage.length > 48
+                          ? `${card.cosmicMessage.slice(0, 45)}…`
+                          : card.cosmicMessage;
+                      })()
                     : (card.keywords?.slice(0, 3).join("、") || "");
                   return (
                     <li
@@ -4396,22 +4346,24 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
               </h3>
 
               {/* 完整解讀包含內容條列 */}
-              <p className="mt-4 text-sm font-semibold text-moon/80">完整解讀包含：</p>
+              <p className="mt-4 text-sm font-semibold text-moon/80">
+                NT$49 解鎖後，你會看到（約 300–500 字完整解讀）：
+              </p>
               <ul className="mt-2 space-y-2">
                 {(isSingleResult
                   ? [
-                      "這張牌真正指向的核心原因",
-                      "你現在最需要看清的盲點",
+                      "綜合結論：這張牌對你的問題給出的明確答案",
+                      "核心原因與你現在最需要看清的盲點",
                       "這段關係 / 工作 / 生活接下來的走向",
-                      "是否適合立刻行動",
+                      "是否適合立刻行動（給明確建議，不模稜兩可）",
                       "接下來 3～7 天的具體提醒",
                       "宇宙給你的收束祝福",
                     ]
                   : [
-                      "這三張牌真正指向的核心原因",
-                      "你現在最需要看清的盲點",
+                      "三牌綜合結論：過去、現在、未來串起來的明確答案",
+                      "核心原因與你現在最需要看清的盲點",
                       "這段關係 / 工作 / 生活接下來的走向",
-                      "是否適合立刻行動",
+                      "是否適合立刻行動（給明確建議，不模稜兩可）",
                       "接下來 3～7 天的具體提醒",
                       "宇宙給你的收束祝福",
                     ]
@@ -4423,130 +4375,48 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 ))}
               </ul>
 
-              {/* 每日免費一次說明 */}
-              <p className="mt-5 rounded-2xl border border-white/8 bg-white/[0.04] px-4 py-3 text-sm leading-7 text-moon/60">
-                每日可免費查看一次基礎內容；若想查看完整解讀，請加入 LINE 官方帳號免費解鎖，或直接使用通行碼解鎖。
-              </p>
-
-              {/* 主要按鈕：LINE 免費解鎖 */}
-              <div className="mt-5">
-                {lineUnlockStatus === "verified" ? (
-                  /* ── 已驗證成功 ── */
-                  <p className="flex items-center gap-2 text-sm font-medium text-aurora">
-                    <span>✅</span> LINE 驗證成功，完整版已解鎖！
-                  </p>
-                ) : lineUnlockStatus === "idle" ? (
-                  /* ── 初始狀態：一顆按鈕開始流程 ── */
-                  <div className="space-y-3">
-                    <button
-                      type="button"
-                      onClick={() => void openLineUnlockFlow()}
-                      className="w-full rounded-full bg-[#06C755] px-6 py-4 text-base font-semibold text-white shadow-[0_0_28px_rgba(6,199,85,0.28)] transition hover:opacity-90 active:scale-95 sm:w-auto sm:min-w-[280px]"
-                    >
-                      加入 LINE 解鎖完整版
-                    </button>
-                    <p className="text-xs text-moon/38">
-                      若無法開啟 LINE，請
-                      <a href={LINE_OFFICIAL_ACCOUNT_URL} target="_blank" rel="noopener noreferrer"
-                        className="ml-1 underline underline-offset-2 hover:text-moon/60">
-                        點此加入 @{LINE_OA_ID}
-                      </a>
-                    </p>
-                  </div>
-                ) : lineUnlockStatus === "loading" ? (
-                  /* ── 產生驗證碼中 ── */
-                  <button
-                    type="button"
-                    disabled
-                    className="w-full rounded-full bg-[#06C755]/60 px-6 py-4 text-base font-semibold text-white sm:w-auto sm:min-w-[280px] cursor-wait"
-                  >
-                    正在產生解鎖碼…
-                  </button>
-                ) : lineUnlockStatus === "error" ? (
-                  /* ── 產生失敗，提供重試 ── */
-                  <div className="space-y-3">
-                    <p className="text-sm text-[#ffb4b4]">{lineUnlockError}</p>
-                    <button
-                      type="button"
-                      onClick={() => void openLineUnlockFlow()}
-                      className="w-full rounded-full bg-[#06C755] px-6 py-4 text-base font-semibold text-white shadow-[0_0_28px_rgba(6,199,85,0.28)] transition hover:opacity-90 active:scale-95 sm:w-auto sm:min-w-[280px]"
-                    >
-                      重新產生解鎖碼
-                    </button>
-                    <p className="text-xs text-moon/38">
-                      若無法開啟 LINE，請
-                      <a href={LINE_OFFICIAL_ACCOUNT_URL} target="_blank" rel="noopener noreferrer"
-                        className="ml-1 underline underline-offset-2 hover:text-moon/60">
-                        點此加入 @{LINE_OA_ID}
-                      </a>
-                    </p>
-                  </div>
-                ) : (
-                  /* ── ready | checking：顯示 LINE 解鎖驗證碼 ── */
-                  <div className="space-y-4">
-                    <p className="text-sm leading-7 text-moon/70">
-                      請開啟 LINE 官方帳號 <span className="font-medium text-moon/85">@{LINE_OA_ID}</span>，貼上並送出下方驗證碼。完成後回到本頁點「我已加入，重新檢查狀態」。
-                    </p>
-                    {/* 解鎖驗證碼卡片 */}
-                    <div className="rounded-2xl border border-[#06C755]/35 bg-midnight/70 px-5 py-4 text-center">
-                      <p className="text-xs tracking-[0.22em] text-moon/45 mb-2">LINE 解鎖驗證碼（1 小時有效）</p>
-                      <p className="text-3xl font-bold tracking-[0.28em] text-[#06C755] select-all">
-                        {lineUnlockCode}
-                      </p>
-                      <p className="mt-1 text-xs text-moon/35">開啟 LINE 後，請貼上此驗證碼並送出。</p>
-                    </div>
-                    {/* 主要按鈕：複製驗證碼並開啟 LINE */}
-                    <button
-                      type="button"
-                      onClick={copyUnlockCodeAndOpenLine}
-                      className="flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-[0_0_20px_rgba(6,199,85,0.28)] transition hover:opacity-90 active:scale-95 sm:w-auto sm:min-w-[240px]"
-                      style={{ background: "#06C755" }}
-                    >
-                      複製驗證碼並開啟 LINE
-                    </button>
-                    <p className="text-xs text-moon/38">
-                      若無法開啟 LINE，請
-                      <a href={LINE_OFFICIAL_ACCOUNT_URL} target="_blank" rel="noopener noreferrer"
-                        className="ml-1 underline underline-offset-2 hover:text-moon/60">
-                        點此加入 @{LINE_OA_ID}
-                      </a>
-                    </p>
-                    {/* 確認按鈕 */}
-                    <button
-                      type="button"
-                      onClick={() => void checkLineUnlockVerification()}
-                      disabled={lineUnlockStatus === "checking"}
-                      className="w-full rounded-full border border-[#06C755]/40 px-5 py-3 text-sm font-semibold text-[#06C755] transition hover:border-[#06C755]/70 hover:bg-white/6 active:scale-95 disabled:cursor-wait disabled:opacity-60 sm:w-auto sm:min-w-[280px]"
-                    >
-                      {lineUnlockStatus === "checking" ? "確認中…" : "我已加入，重新檢查狀態"}
-                    </button>
-                    {lineUnlockError ? (
-                      <p className="text-xs text-[#ffb4b4]">{lineUnlockError}</p>
-                    ) : null}
-                    {/* 重新產生（如果覺得碼快過期）*/}
-                    <button
-                      type="button"
-                      onClick={() => { setLineUnlockStatus("idle"); setLineUnlockCode(""); setLineUnlockError(""); }}
-                      className="text-xs text-moon/40 underline underline-offset-2 transition hover:text-moon/65"
-                    >
-                      重新申請解鎖碼
-                    </button>
-                  </div>
-                )}
+              {/* 完整解讀預覽：前段清晰、後段模糊，讓客人先看到品質 */}
+              <div className="relative mt-5 overflow-hidden rounded-2xl border border-white/8 bg-white/[0.04] px-4 py-3">
+                <p className="text-xs tracking-[0.18em] text-[#d8bd70]/70">完整解讀預覽</p>
+                <p className="mt-2 text-sm leading-7 text-moon/80">
+                  {cards[0]
+                    ? `${cards[0].name}${cards[0].orientationLabel}出現在這個位置，代表你其實已經握有一個可行的起點，只是還沒決定先往哪裡用力……`
+                    : "這組牌代表你其實已經握有一個可行的起點，只是還沒決定先往哪裡用力……"}
+                </p>
+                <p aria-hidden="true" className="mt-1 select-none text-sm leading-7 text-moon/70 blur-[5px]">
+                  真正卡住你的不是機會不夠，而是你同時接了太多事。接下來三天，先放下其中一件，答案會自己浮現。是否適合立刻行動，牌面給的建議是……
+                </p>
+                <p className="mt-2 text-xs text-moon/45">解鎖後查看完整結論、盲點與 3～7 天提醒。</p>
               </div>
 
-              {/* 付費解鎖（次要，不比 LINE 免費解鎖醒目）*/}
-              <div className="mt-3">
+              {/* 每日免費一次說明 */}
+              <p className="mt-5 rounded-2xl border border-white/8 bg-white/[0.04] px-4 py-3 text-sm leading-7 text-moon/60">
+                免費版提供牌面與一句提示；完整解讀 NT$49 解鎖，付款後立即查看。
+              </p>
+
+              {/* 主要按鈕：付費解鎖 */}
+              <div className="mt-5">
                 <button
                   type="button"
                   onClick={() => { setSelectedPlan(PASS_PLANS[0]); openPaidDrawModal(); }}
-                  className="w-full rounded-full border border-white/20 px-6 py-3 text-sm font-medium text-moon/55 transition hover:border-white/32 hover:text-moon/75 active:scale-95 sm:w-auto sm:min-w-[280px]"
+                  className="w-full rounded-full bg-[#d8bd70] px-6 py-4 text-base font-semibold text-midnight shadow-[0_0_28px_rgba(216,189,112,0.28)] transition hover:bg-moon active:scale-95 sm:w-auto sm:min-w-[280px]"
                 >
-                  使用付費通行碼解鎖（NT$49）
+                  NT$49 解鎖完整解讀
                 </button>
-                <p className="mt-2 text-xs leading-6 text-moon/40">
-                  本服務為即時產生之數位內容，付款完成並成功產出、顯示或發送結果後，恕不接受退費。若付款成功但未收到內容，請於 24 小時內聯繫
-                  <a href="mailto:ciut0000@gmail.com" className="underline underline-offset-2 hover:text-moon/60">客服信箱</a>。
+                <p className="mt-2 text-xs leading-6 text-moon/45">
+                  付款後立即解鎖本次結果。系統異常或重複扣款，24 小時內聯繫
+                  <a href="mailto:ciut0000@gmail.com" className="underline underline-offset-2 hover:text-moon/70">客服信箱</a>
+                  可補發或退款。
+                </p>
+                <p className="mt-3 text-xs text-moon/45">
+                  <a
+                    href={LINE_OFFICIAL_ACCOUNT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2 transition hover:text-moon/70"
+                  >
+                    加入 LINE 官方帳號
+                  </a>
                 </p>
               </div>
 
@@ -4659,8 +4529,8 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
 
       {/* Payment modal */}
       {paymentModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-5 backdrop-blur-sm">
-          <div className="cosmic-reading-card w-full max-w-md rounded-[1.75rem] border border-[#d8bd70]/30 bg-midnight p-6 shadow-glow">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-4 backdrop-blur-sm">
+          <div className="cosmic-reading-card max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-[1.75rem] border border-[#d8bd70]/30 bg-midnight p-5 shadow-glow sm:p-6">
             {paymentStatus === "success" && purchasedCode ? (
               /* 購買成功畫面 */
               <div>
@@ -4827,12 +4697,12 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
               /* 付款前確認畫面（導向綠界信用卡付款頁） */
               <div className="text-center">
                 <p className="text-sm tracking-[0.22em] text-[#d8bd70]/78">購買宇宙通行碼</p>
-                <h3 className="mt-3 text-2xl font-semibold text-moon">
+                <h3 className="mt-2 text-xl font-semibold text-moon">
                   {selectedPlan ? selectedPlan.label : "宇宙通行碼 單次"}
                 </h3>
-                <div className="mt-5 rounded-2xl border border-white/10 bg-white/6 p-4">
+                <div className="mt-3 rounded-2xl border border-white/10 bg-white/6 p-3">
                   <p className="text-sm text-moon/58">費用</p>
-                  <p className="mt-1 text-3xl font-semibold text-moon">NT$ {selectedPlan ? selectedPlan.price : 49}</p>
+                  <p className="mt-0.5 text-2xl font-semibold text-moon">NT$ {selectedPlan ? selectedPlan.price : 49}</p>
                   <p className="mt-1 text-xs text-moon/40">購買後 60 天有效 · 可解鎖 {selectedPlan ? (selectedPlan.key === "single" ? 1 : selectedPlan.key === "five" ? 5 : 10) : 1} 次完整版</p>
                 </div>
 
@@ -4850,7 +4720,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                     disabled={paymentStatus === "processing"}
                   />
                   <p className="mt-1.5 text-[11px] leading-5 text-moon/38">
-                    付款成功後，系統會將宇宙通行碼寄到這個 Email。你也會在付款完成頁直接看到通行碼。
+                    只用來寄送通行碼備份與收據，不寄廣告。付款完成頁也會直接顯示通行碼。
                   </p>
                 </div>
 
@@ -4861,7 +4731,7 @@ export function TarotDrawClient({ initialSpread }: { initialSpread?: "single" | 
                 />
                 {!arePaidConsentsAccepted(paymentConsents) && (
                   <p className="mt-2 text-[11px] leading-5 text-moon/40">
-                    請先確認年齡、付款授權與數位內容提供規則後，再前往付款。
+                    勾選上方確認後，即可前往付款。
                   </p>
                 )}
 
