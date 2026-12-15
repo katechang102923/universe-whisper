@@ -156,7 +156,7 @@ export function TarotCardsClient({ cards }: { cards: TarotCard[] }) {
                 type="button"
                 onClick={() => setSelectedCard(card)}
                 aria-label={`查看${card.nameZh}完整牌義`}
-                className="group min-w-0 rounded-lg border border-[#c9a86a]/30 bg-[#121830] p-2 text-left transition-colors hover:border-[#c9a86a]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dcc08d] sm:p-2.5"
+                className="group min-w-0 rounded-lg border border-[#c9a86a]/30 bg-[#121830] p-2 text-left transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_320px] hover:border-[#c9a86a]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dcc08d] sm:p-2.5"
               >
                 <span className="relative block aspect-[2/3] overflow-hidden rounded-md border border-[#c9a86a]/25 bg-[#0d1226]">
                   {card.image ? (
