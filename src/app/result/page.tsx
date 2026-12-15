@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { TarotCardFace, type TarotCardFaceData } from "@/components/TarotCardFace";
 import { tarotCards } from "@/data/tarotCards";
 import { PageNavActions } from "@/components/PageNavActions";
+
+export const metadata: Metadata = {
+  title: "塔羅結果",
+  robots: { index: false, follow: false },
+};
 
 export default async function ResultPage({
   searchParams
@@ -10,9 +16,8 @@ export default async function ResultPage({
   searchParams: Promise<{ cards?: string; topic?: string }>;
 }) {
   const params = await searchParams;
-  const cards = (params.cards ?? "")
-    .split(",")
-    .filter(Boolean)
+  const cardIds = (params.cards ?? "").split(",").filter(Boolean);
+  const cards = cardIds
     .map((id, index) => {
       const card = tarotCards.find((item) => item.id === id);
       if (!card) {
@@ -23,7 +28,11 @@ export default async function ResultPage({
         ...card,
         orientation: "upright",
         orientationLabel: "正位",
-        position: index === 0 ? undefined : (["過去", "現在", "未來"][index] as TarotCardFaceData["position"]),
+        // 三張牌才標位置（過去／現在／未來）；單張不標
+        position:
+          cardIds.length >= 3
+            ? (["過去", "現在", "未來"][index] as TarotCardFaceData["position"])
+            : undefined,
         cosmicMessage: card.uprightMeaning
       } satisfies TarotCardFaceData;
     })
