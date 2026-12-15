@@ -587,6 +587,14 @@ function splitLabeledParagraphs(
   });
 }
 
+/** 三張牌「牌陣總結」小標籤對照：首屏精簡結論與下方完整解讀共用，顯示去重才對得上。 */
+const OVERALL_SUMMARY_LABELS: Record<string, string> = {
+  整體答案: "整體傾向",
+  核心判斷: "整體傾向",
+  為什麼會這樣: "為什麼會這樣",
+  接下來的方向: "接下來的方向",
+};
+
 function ReadingGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-t border-[#a9834a]/35 pt-6 first:border-t-0 first:pt-0">
@@ -646,7 +654,14 @@ type ReadingDisplayItem = { label?: string; body: string; lead?: boolean };
  * 單張牌完整解讀：依固定順序重排既有段落，連續呈現、不收合。
  * 未知段落不丟棄，保留原標題放進「針對問題的分析」。
  */
-function ReadingSectionList({ text }: { text: string }) {
+function ReadingSectionList({
+  text,
+  heroConclusion = "",
+}: {
+  text: string;
+  /** 已在首屏（牌旁）顯示的精簡結論；下方完整解讀不再重複顯示同一段。 */
+  heroConclusion?: string;
+}) {
   const sections = parseReadingSectionsForDisplay(text);
   const baseTitle = (title: string) => title.split(/[：:]/)[0].trim();
   const byTitle = (titles: string[]) =>
@@ -667,7 +682,9 @@ function ReadingSectionList({ text }: { text: string }) {
   const other = sections.filter((s) => !known.has(baseTitle(s.title)));
 
   // 依顯示順序去重：完全相同的段落只出現一次；解析器補的空段落 filler 不顯示。
+  // 首屏已顯示的精簡結論先登記，下方不再重複出現（內容仍在首屏，不刪付費內容）。
   const keep = createReadingDedup();
+  if (heroConclusion) keep(heroConclusion);
   const toItems = (
     list: ReadingSection[],
     labelFor: (s: ReadingSection) => string | undefined,
@@ -704,7 +721,7 @@ function ReadingSectionList({ text }: { text: string }) {
     .join("\n");
 
   const hasAny =
-    Boolean(focusBody) ||
+    Boolean(heroConclusion || focusBody) ||
     summaryItems.length + cardItems.length + questionItems.length +
       actionItems.length + closingItems.length + safetyItems.length >
       0;
@@ -1113,40 +1130,74 @@ function parseThreeCardSectionsForDisplay(text: string): ThreeCardDisplaySection
 function ThreeCardReadingDisplay({
   text,
   cards: spreadCards,
+  heroConclusion = "",
 }: {
   text: string;
   cards: TarotCardFaceData[];
+  /** 已在首屏（三張牌旁）顯示的精簡綜合結論；下方完整解讀不再重複顯示。 */
+  heroConclusion?: string;
 }) {
   const s = parseThreeCardSectionsForDisplay(text);
+  // 三張個別解讀用章節 tab 切換（手機緊湊、桌機同欄寬）；三個 panel 都留在 DOM，
+  // 只隱藏未選取者，完整付費內容不刪、切換即看。
+  const [activeCardTab, setActiveCardTab] = useState(0);
 
-  // 非逐張段落共用一個去重範圍（依顯示順序）；每張牌各自去重，
-  // 避免不同牌出現相同句子時被誤刪。
-  const keep = createReadingDedup();
+  // 顯示層去重（內容本身不刪，只避免同一段摘要／結論／建議重複出現）：
+  // 完全相同、或被先前段落完整包含的長段落只顯示第一次。
+  // 首屏結論先登記；逐張解讀只對「非逐張段落＋自己這張」去重，
+  // 不同牌之間相同句子不互刪，避免某張 tab 被掏空。
+  const seenKeys: string[] = heroConclusion
+    ? [normalizeForReadingDedup(heroConclusion)]
+    : [];
+  const isDuplicateOf = (body: string, seen: string[]): boolean => {
+    const key = normalizeForReadingDedup(body);
+    if (key.length < 8) return false;
+    return seen.some(
+      (prev) => prev === key || (key.length >= 20 && prev.includes(key)),
+    );
+  };
+  const keep = (body: string): boolean => {
+    if (isDuplicateOf(body, seenKeys)) return false;
+    const key = normalizeForReadingDedup(body);
+    if (key.length >= 8) seenKeys.push(key);
+    return true;
+  };
   const dedupChunks = (chunks: LabeledParagraph[]) =>
     chunks.filter((chunk) => keep(chunk.body));
 
   const overallChunks = dedupChunks(
-    splitLabeledParagraphs(s.overallSummary, {
-      整體答案: "整體傾向",
-      核心判斷: "整體傾向",
-      為什麼會這樣: "為什麼會這樣",
-      接下來的方向: "接下來的方向",
-    }),
+    splitLabeledParagraphs(s.overallSummary, OVERALL_SUMMARY_LABELS),
   );
   const preambleBody = s.preamble && keep(s.preamble) ? s.preamble : "";
 
+  const nonCardSeen = [...seenKeys];
   const cardItems = s.cards
-    .map((data, idx) => ({
-      data,
-      card: spreadCards[idx],
-      idx,
-      chunks: splitLabeledParagraphs(stripDuplicateCardHeaderLines(data.body), {
-        牌面重點: "牌面重點",
-        對你的問題代表: "對你的問題代表",
-        這張牌提醒你: "這張牌提醒你",
-      }),
-    }))
+    .map((data, idx) => {
+      const localSeen = [...nonCardSeen];
+      const chunks = splitLabeledParagraphs(
+        stripDuplicateCardHeaderLines(data.body),
+        {
+          牌面重點: "牌面重點",
+          對你的問題代表: "對你的問題代表",
+          這張牌提醒你: "這張牌提醒你",
+        },
+      ).filter((chunk) => {
+        if (isDuplicateOf(chunk.body, localSeen)) return false;
+        const key = normalizeForReadingDedup(chunk.body);
+        if (key.length >= 8) localSeen.push(key);
+        return true;
+      });
+      return { data, card: spreadCards[idx], idx, chunks };
+    })
     .filter((item) => item.chunks.length > 0);
+  // 逐張段落登記進全域去重範圍：後面的分析／建議若整段重述牌義，不再重複顯示。
+  for (const item of cardItems) {
+    for (const chunk of item.chunks) {
+      const key = normalizeForReadingDedup(chunk.body);
+      if (key.length >= 8) seenKeys.push(key);
+    }
+  }
+  const activeTab = Math.min(activeCardTab, Math.max(cardItems.length - 1, 0));
 
   const questionItems: ReadingDisplayItem[] = [
     ...(s.questionFocus ? [{ body: s.questionFocus }] : []),
@@ -1164,7 +1215,7 @@ function ThreeCardReadingDisplay({
   const safetyBody = s.safetyNote && keep(s.safetyNote) ? s.safetyNote : "";
 
   const hasAny =
-    Boolean(s.category || preambleBody || overallChunks.length || safetyBody) ||
+    Boolean(heroConclusion || s.category || preambleBody || overallChunks.length || safetyBody) ||
     cardItems.length + questionItems.length + actionSteps.length + closingItems.length > 0;
   if (!hasAny) {
     return <ReadingParagraphs body={text.trim() || READING_FALLBACK_TEXT} />;
@@ -1192,15 +1243,50 @@ function ThreeCardReadingDisplay({
         </ReadingGroup>
       ) : null}
 
-      {/* ── 三張牌個別解讀：連續呈現，不展開收合 ── */}
+      {/* ── 三張牌個別解讀：章節 tab 切換，完整內容都在（未選取 panel 僅隱藏）── */}
       {cardItems.length ? (
         <ReadingGroup title="三張牌個別解讀">
-          {cardItems.map(({ data, card, idx, chunks }) => {
+          <div
+            role="tablist"
+            aria-label="選擇要看的牌"
+            className="grid grid-cols-3 gap-2"
+          >
+            {cardItems.map(({ card, idx }, tabIndex) => (
+              <button
+                key={idx}
+                type="button"
+                role="tab"
+                id={`tarot-card-tab-${idx}`}
+                aria-selected={activeTab === tabIndex}
+                aria-controls={`tarot-card-panel-${idx}`}
+                onClick={() => setActiveCardTab(tabIndex)}
+                className={`min-h-[52px] min-w-0 rounded-[6px] border px-2 py-2 text-center transition active:scale-[0.98] sm:px-3 ${
+                  activeTab === tabIndex
+                    ? "border-[#8f713c] bg-[#c3a468] text-[#241d33]"
+                    : "border-[#a9834a]/50 bg-transparent text-[#5c4423] hover:border-[#a9834a]"
+                }`}
+              >
+                <span className="block text-sm tracking-[0.08em] opacity-80">
+                  第 {idx + 1} 張{card?.position ? `・${card.position}` : ""}
+                </span>
+                <span className="block truncate text-base font-semibold leading-snug sm:text-lg">
+                  {card?.name ?? `第 ${idx + 1} 張牌`}
+                  {card?.orientationLabel ? (
+                    <span className="ml-1 text-sm font-medium">{card.orientationLabel}</span>
+                  ) : null}
+                </span>
+              </button>
+            ))}
+          </div>
+          {cardItems.map(({ data, card, idx, chunks }, tabIndex) => {
             const positionLabel = data.subtitle || card?.position;
             return (
               <article
                 key={idx}
-                className="border-t border-[#a9834a]/35 pt-5 first:border-t-0 first:pt-0"
+                role="tabpanel"
+                id={`tarot-card-panel-${idx}`}
+                aria-labelledby={`tarot-card-tab-${idx}`}
+                hidden={activeTab !== tabIndex}
               >
                 <h5 className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-lg font-semibold leading-[1.7] text-[#33241a]">
                   <span className="rounded-[6px] border border-[#a9834a]/60 px-2.5 py-0.5 text-base font-medium tracking-wide text-[#7a5c2c]">
@@ -1613,7 +1699,7 @@ function LineClaimSection({
   // ── 已成功兌換 ─────────────────────────────────────────────────────────────
   if (status === "claimed") {
     return (
-      <p className="mt-2 flex items-center gap-2 text-base text-[#38600f]">
+      <p className="flex min-h-[52px] items-center gap-2 text-base font-medium text-[#7ee2a0]">
         已成功傳送到 LINE！
       </p>
     );
@@ -1622,12 +1708,12 @@ function LineClaimSection({
   // ── 錯誤 ───────────────────────────────────────────────────────────────────
   if (status === "error") {
     return (
-      <div className="mt-2 space-y-2">
-        <p className="text-base text-[#9b2c2c]">{error}</p>
+      <div className="space-y-2">
+        <p className="text-base text-[#f0a3a3]">{error}</p>
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex min-h-[44px] items-center text-base text-[#5c4423] underline underline-offset-2 transition hover:text-[#3d2c1e]"
+          className="inline-flex min-h-[44px] items-center text-base text-[#dcc08d] underline underline-offset-2 transition hover:text-moon"
         >
           重新申請驗證碼
         </button>
@@ -1638,8 +1724,8 @@ function LineClaimSection({
   // ── 已產生驗證碼（ready / checking）────────────────────────────────────────
   if (status === "ready" || status === "checking") {
     return (
-      <div className="mt-2 space-y-3">
-        <p className="text-base leading-7 text-[#6b543c]">
+      <div className="space-y-3">
+        <p className="text-base leading-7 text-moon/80">
           這是 LINE 結果驗證碼，用於將本次抽牌結果傳送至 LINE，1 小時有效。與宇宙通行碼（付費購買）無關。
         </p>
 
@@ -1669,18 +1755,18 @@ function LineClaimSection({
         >
           複製驗證碼並開啟 LINE
         </button>
-        <p className="text-base leading-6 text-[#6b543c]">
+        <p className="text-base leading-6 text-moon/80">
           LINE 開啟後，請貼上驗證碼並送出，系統會自動回覆結果。
         </p>
 
         {/* Fallback：加好友連結 */}
-        <p className="text-base text-[#6b543c]">
+        <p className="text-base text-moon/80">
           無法開啟？
           <a
             href={LINE_OFFICIAL_ACCOUNT_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-1 inline-flex min-h-[44px] items-center text-[#5c4423] underline underline-offset-4 hover:text-[#3d2c1e]"
+            className="ml-1 inline-flex min-h-[44px] items-center text-[#dcc08d] underline underline-offset-4 hover:text-moon"
           >
             點此加入 @{LINE_OA_ID}
           </a>
@@ -1691,12 +1777,12 @@ function LineClaimSection({
           type="button"
           onClick={onCheck}
           disabled={status === "checking"}
-          className="inline-flex min-h-[44px] items-center text-base text-[#5c4423] underline underline-offset-2 transition hover:text-[#3d2c1e] disabled:cursor-wait disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center text-base text-[#dcc08d] underline underline-offset-2 transition hover:text-moon disabled:cursor-wait disabled:opacity-60"
         >
           {status === "checking" ? "確認中..." : "我已傳送驗證碼，重新檢查狀態"}
         </button>
         {status === "checking" ? null : (
-          <p className="text-base text-[#6b543c]">
+          <p className="text-base text-moon/80">
             若仍 pending，請確認你已傳到 @{LINE_OA_ID}，且已在 LINE 聊天室按送出。
           </p>
         )}
@@ -1704,22 +1790,18 @@ function LineClaimSection({
     );
   }
 
-  // ── idle / loading：尚未產生驗證碼 ─────────────────────────────────────────
+  // ── idle / loading：主按鈕「LINE 收藏」（結果區唯一 LINE 收藏入口）─────────
+  // 說明文字在產生驗證碼後才出現，工具列只保留一顆清楚的主按鈕。
   return (
-    <div className="mt-2 space-y-2">
-      <p className="text-base leading-7 text-[#6b543c]">
-        請加入官方帳號 @{LINE_OA_ID}，並將驗證碼傳到聊天室，系統會自動回覆本次結果。
-      </p>
-      <button
-        type="button"
-        onClick={onOpen}
-        disabled={status === "loading"}
-        className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[6px] px-5 py-3 text-base font-semibold text-white transition hover:opacity-90 active:scale-95 disabled:cursor-wait disabled:opacity-60 sm:w-auto sm:min-w-[220px]"
-        style={{ background: "#047a38" }}
-      >
-        {status === "loading" ? "正在產生驗證碼..." : "加入 LINE 並領取結果"}
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={onOpen}
+      disabled={status === "loading"}
+      className="flex min-h-[52px] items-center justify-center gap-2 rounded-[6px] px-6 py-3 text-base font-semibold text-white transition hover:opacity-90 active:scale-95 disabled:cursor-wait disabled:opacity-60"
+      style={{ background: "#047a38" }}
+    >
+      {status === "loading" ? "正在產生驗證碼..." : "LINE 收藏"}
+    </button>
   );
 }
 
@@ -1826,6 +1908,7 @@ export function TarotDrawClient({
   const ritualRef = useRef<HTMLDivElement | null>(null);
   const [restoredToastVisible, setRestoredToastVisible] = useState(false);
   const [spreadQuestionsOpen, setSpreadQuestionsOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const cardCount = mode === "three_card" ? 3 : 1;
   const canShowReadings = status === "revealed" && cards.length > 0;
@@ -1905,6 +1988,28 @@ export function TarotDrawClient({
     }
     return "目前無法產生總結，請稍後再試。";
   }, [cards, fullReading]);
+
+  // 首屏精簡結論：牌旁先給結論（橫向平衡），下方完整解讀全寬展開且不重複這段。
+  // 三張取「牌陣總結」第一段、單張取「一句話結論」，與下方顯示元件同一解析，
+  // 傳入 heroConclusion 做顯示去重；內容本身不刪。
+  const heroConclusion = useMemo(() => {
+    if (!fullReading) return "";
+    if (isSingleResult) {
+      const section = parseReadingSectionsForDisplay(fullReading).find(
+        (item) => item.title.split(/[：:]/)[0].trim() === "一句話結論",
+      );
+      return section ? stripDuplicateCardHeaderLines(section.body).trim() : "";
+    }
+    if (cards.length >= 3) {
+      const display = parseThreeCardSectionsForDisplay(fullReading);
+      const chunks = splitLabeledParagraphs(
+        display.overallSummary,
+        OVERALL_SUMMARY_LABELS,
+      );
+      return chunks[0]?.body ?? "";
+    }
+    return "";
+  }, [fullReading, isSingleResult, cards.length]);
 
   // 抽牌翻開後，自動捲到結果開始（牌圖＋來信），不用自己往下滑找
   useEffect(() => {
@@ -3134,7 +3239,7 @@ export function TarotDrawClient({
           手機緊湊上下，選擇集中、抽牌按鈕不長捲。無步驟導覽、無多層框。 */}
       <section
         aria-label="抽牌操作"
-        className="relative z-10 grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(300px,0.95fr)] lg:items-stretch lg:gap-8"
+        className="relative z-10 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)] lg:items-start lg:gap-8"
       >
         <div className="order-2 min-w-0 lg:order-1">
           {/* 牌陣 */}
@@ -3306,14 +3411,15 @@ export function TarotDrawClient({
           ) : null}
         </div>
 
-        {/* 品牌牌背儀式區：手機為上方緊湊橫幅，桌機為右側直式牌背 */}
+        {/* 品牌牌背儀式區：裝飾為主、不搶操作。手機為上方矮橫幅，
+            桌機右欄縮窄且高度上限約 420px，抽牌按鈕在左欄一眼可見。 */}
         <aside aria-hidden="true" className="order-1 min-w-0 lg:order-2">
-          <figure className="relative h-28 overflow-hidden rounded-[8px] ring-1 ring-[#c9a86a]/35 sm:h-40 lg:h-full lg:min-h-[520px]">
+          <figure className="relative h-20 overflow-hidden rounded-[8px] ring-1 ring-[#c9a86a]/35 sm:h-28 lg:h-[420px] lg:max-h-[420px]">
             <NextImage
               src="/images/brand/card-back.webp"
               alt=""
               fill
-              sizes="(max-width: 1024px) 100vw, 440px"
+              sizes="(max-width: 1024px) 100vw, 340px"
               className="object-cover object-[center_28%] lg:object-center"
               priority={false}
             />
@@ -3453,16 +3559,16 @@ export function TarotDrawClient({
             </p>
           )}
 
-          {/* 結果雙欄：桌機左牌圖／牌名／正逆位／關鍵字，右奶油白來信；手機上下。
-              三張牌獨立排版（左側三欄小牌），單張牌不過大、無多層框陰影。 */}
+          {/* 結果首屏：牌＋精簡結論橫向平衡（桌機左右、手機上下緊湊）；
+              完整解讀移到下方全寬閱讀欄，不再擠右半邊、左側不留大片空白。 */}
           <div
-            className={`grid items-start gap-6 lg:gap-10 ${
+            className={`grid items-start gap-6 lg:items-stretch lg:gap-8 ${
               isSingleResult
-                ? "lg:grid-cols-[280px_minmax(0,1fr)]"
-                : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
+                ? "lg:grid-cols-[240px_minmax(0,1fr)]"
+                : "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]"
             }`}
           >
-            <div className={isSingleResult ? "mx-auto w-full max-w-[280px] lg:mx-0" : "min-w-0"}>
+            <div className={isSingleResult ? "mx-auto w-full max-w-[220px] sm:max-w-[240px] lg:mx-0" : "min-w-0"}>
               {isSingleResult ? (
                 <figure className="reading-fade-in">
                   <div className="overflow-hidden rounded-[8px] ring-1 ring-[#c9a86a]/45">
@@ -3517,75 +3623,46 @@ export function TarotDrawClient({
               )}
             </div>
 
-            {/* 右欄：免費基礎來信，或解鎖後的完整來信 */}
+            {/* 首屏右側（手機在牌下方）：精簡綜合結論，或免費基礎來信 */}
             {hasFullAccess ? (
-          <div className="letter-paper h-full shadow-none">
-            <p className="letter-eyebrow">完整解讀</p>
-            <h3 className="letter-title mt-2">你的完整來信</h3>
-            {/* 三張牌版專屬副標題 */}
-            {!isSingleResult && (
-              <p className="letter-muted mt-2 text-base leading-[1.8]">
-                三張牌會從背景、現在狀態與接下來的方向，替你整理出更完整的訊息。
-              </p>
-            )}
-            <div className="mt-5">
-              {readingStatus === "loading" ? (
-                <div className="mb-5">
-                  <p className="mb-2 text-base tracking-[0.12em] text-[#7a5c2c]">
-                    專屬解讀撰寫中…
+              <div className="letter-paper shadow-none">
+                <p className="letter-eyebrow">完整解讀 · 綜合結論</p>
+                <h3 className="letter-title mt-2">你的完整來信</h3>
+                {!isSingleResult && (
+                  <p className="letter-muted mt-2 text-base leading-[1.8]">
+                    三張牌會從背景、現在狀態與接下來的方向，替你整理出更完整的訊息。
                   </p>
-                  <div>
-                    <p className="letter-body letter-muted">
-                      正在為你撰寫專屬解讀…
+                )}
+                <div className="mt-4">
+                  {readingStatus === "loading" ? (
+                    <>
+                      <p className="mb-2 text-base tracking-[0.12em] text-[#7a5c2c]">
+                        專屬解讀撰寫中…
+                      </p>
+                      <p className="letter-body letter-muted">
+                        正在為你撰寫專屬解讀…
+                      </p>
+                    </>
+                  ) : heroConclusion ? (
+                    <ReadingParagraphs body={heroConclusion} lead />
+                  ) : readingStatus === "done" && fullReading ? (
+                    <p className="letter-body">
+                      {isSingleResult
+                        ? "這張牌的完整訊息整理在下方，慢慢往下讀。"
+                        : "三張牌的完整訊息整理在下方，慢慢往下讀。"}
                     </p>
-                  </div>
+                  ) : null}
                 </div>
-              ) : null}
-              {/* 三張牌用專屬元件，單張牌用通用元件 */}
-              {readingStatus === "done" && fullReading ? (
-                !isSingleResult
-                  ? <ThreeCardReadingDisplay text={fullReading} cards={cards} />
-                  : <ReadingSectionList text={fullReading} />
-              ) : null}
-            </div>
-            {/* 收藏與分享：完整解讀最後一段，沿用既有入口，不重複放按鈕 */}
-            {readingStatus === "done" && fullReading ? <div className="mt-8 border-t border-[#a9834a]/35 pt-6">
-              <h4 className="flex items-center gap-2.5 text-lg font-semibold leading-[1.7] text-[#33241a]">
-                <span className="h-4 w-1 shrink-0 rounded-[6px] bg-[#c9a86a]" />
-                收藏與分享
-              </h4>
-              <p className="mb-4 mt-3 text-base leading-[1.8] text-[#6b543c]">
-                你可以把本次完整解讀傳送到 LINE，或寄到 Email 收藏，之後想回來看也找得到；分享圖入口在下方。
-              </p>
-
-              {/* LINE 子區塊 */}
-              <div className="mb-4 border-b border-[#a9834a]/35 pb-4">
-                <p className="mb-1 text-base font-medium leading-[1.8] tracking-[0.12em] text-[#6b543c]">
-                  傳送到 LINE
-                </p>
-                <LineClaimSection
-                  status={lineClaimStatus}
-                  claimCode={lineClaimCode}
-                  error={lineClaimError}
-                  onOpen={() => void openLineClaimFlow()}
-                  onCheck={() => void checkLineClaimStatus()}
-                  onReset={() => { setLineClaimStatus("idle"); setLineClaimError(""); setLineClaimCode(""); }}
-                />
-              </div>
-
-              {/* Email 子區塊 */}
-              {lineResultId && (
-                <div>
-                  <p className="mb-1 text-base font-medium leading-[1.8] tracking-[0.12em] text-[#6b543c]">
-                    寄送到 Email
+                {readingStatus === "done" && fullReading ? (
+                  <p className="letter-rule letter-muted mt-5 pt-4 text-base leading-[1.85]">
+                    {isSingleResult
+                      ? "下方是完整解讀：牌義、針對你問題的分析與接下來的建議。"
+                      : "下方是完整解讀：逐張牌義（可切換章節）、針對你問題的分析與接下來的建議。"}
                   </p>
-                  <EmailResultBlock resultId={lineResultId} />
-                </div>
-              )}
-            </div> : null}
-          </div>
+                ) : null}
+              </div>
             ) : (
-              <div className="letter-paper h-full shadow-none">
+              <div className="letter-paper shadow-none">
                 <p className="letter-eyebrow">宇宙來信 · 基礎解讀</p>
                 <h3 className="letter-title mt-2">
                   {isSingleResult
@@ -3607,6 +3684,29 @@ export function TarotDrawClient({
               </div>
             )}
           </div>
+
+          {/* 完整解讀：橫跨主要內容寬（桌機閱讀欄 max-w 置中、手機全寬），
+              首屏已顯示的精簡結論不在此重複；收藏／分享入口統一在下方工具列。 */}
+          {hasFullAccess && readingStatus === "done" && fullReading ? (
+            <div className="letter-paper mx-auto mt-8 w-full max-w-[880px] shadow-none">
+              <p className="letter-eyebrow">完整解讀</p>
+              <h3 className="letter-title mt-2">
+                {isSingleResult ? "這張牌的完整解讀" : "三張牌的完整解讀"}
+              </h3>
+              <div className="mt-5">
+                {!isSingleResult ? (
+                  <ThreeCardReadingDisplay
+                    key={`${cards.map((c) => c.id ?? c.name).join("-")}-${fullReading.length}`}
+                    text={fullReading}
+                    cards={cards}
+                    heroConclusion={heroConclusion}
+                  />
+                ) : (
+                  <ReadingSectionList text={fullReading} heroConclusion={heroConclusion} />
+                )}
+              </div>
+            </div>
+          ) : null}
 
           {/* 精簡付費入口：情緒標題＋三項重點＋一小段預覽＋NT$49＋按鈕＋付款說明 */}
           {!hasFullAccess ? (
@@ -3701,41 +3801,90 @@ export function TarotDrawClient({
             </div>
           ) : null}
 
-          {/* 分享／LINE：點擊才開分享圖彈窗，結果頁不直接放大預覽 */}
-          <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-white/10 pt-6">
-            <button
-              type="button"
-              onClick={() => {
-                setShareModalOpen(true);
-              }}
-              className="btn-ghost min-h-[52px] px-6"
-            >
-              製作分享圖
-            </button>
-            <a
-              href={LINE_OFFICIAL_ACCOUNT_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[52px] items-center rounded-[6px] border border-[#06C755]/60 px-5 text-base font-semibold text-[#06C755] transition hover:bg-[#06C755]/10 active:scale-95"
-            >
-              加入 LINE 官方帳號
-            </a>
-            <a
-              href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(`${siteUrl}/tarot${isSingleResult ? "" : "?spread=three"}`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[52px] items-center rounded-[6px] border border-white/20 px-5 text-base font-medium text-moon/85 transition hover:border-[#c9a86a]/60 active:scale-95"
-            >
-              分享到 LINE
-            </a>
-            <a
-              href={`https://www.threads.net/intent/post?text=${encodeURIComponent(`我抽到了${cards.map((c) => c.name).join("、")}，宇宙偷偷話正在提醒我一件事。免費抽牌：${siteUrl}/tarot${isSingleResult ? "" : "?spread=three"}`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[52px] items-center rounded-[6px] border border-white/20 px-5 text-base font-medium text-moon/85 transition hover:border-[#c9a86a]/60 active:scale-95"
-            >
-              分享到 Threads
-            </a>
+          {/* 分享／收藏統一入口：主按鈕只保留「製作分享圖」與「LINE 收藏」；
+              其他社群與 Email 收藏收進「更多分享」。LINE claim 入口全頁只此一處
+              （免費狀態的 LINE 收藏為加入官方帳號，不改變既有權益判斷）。 */}
+          <div className="relative mt-8 border-t border-white/10 pt-6">
+            <div className="flex flex-wrap items-start gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShareModalOpen(true);
+                }}
+                className="btn-ghost min-h-[52px] px-6"
+              >
+                製作分享圖
+              </button>
+              {hasFullAccess && readingStatus === "done" && fullReading ? (
+                <div
+                  className={
+                    lineClaimStatus === "idle" || lineClaimStatus === "loading"
+                      ? "min-w-0"
+                      : "order-4 w-full min-w-0 max-w-[560px] basis-full"
+                  }
+                >
+                  <LineClaimSection
+                    status={lineClaimStatus}
+                    claimCode={lineClaimCode}
+                    error={lineClaimError}
+                    onOpen={() => void openLineClaimFlow()}
+                    onCheck={() => void checkLineClaimStatus()}
+                    onReset={() => { setLineClaimStatus("idle"); setLineClaimError(""); setLineClaimCode(""); }}
+                  />
+                </div>
+              ) : (
+                <a
+                  href={LINE_OFFICIAL_ACCOUNT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-[6px] px-6 text-base font-semibold text-white transition hover:opacity-90 active:scale-95"
+                  style={{ background: "#047a38" }}
+                >
+                  LINE 收藏
+                </a>
+              )}
+              <details className="group">
+                <summary className="flex min-h-[52px] cursor-pointer list-none items-center rounded-[6px] border border-white/20 px-5 text-base font-medium text-moon/85 transition hover:border-[#c9a86a]/60 [&::-webkit-details-marker]:hidden">
+                  更多分享
+                </summary>
+                <div className="absolute right-0 top-[calc(1.5rem+60px)] z-20 w-[min(320px,calc(100vw-2rem))] space-y-2 rounded-[8px] border border-[#c9a86a]/35 bg-[#121830] p-3 shadow-[0_18px_44px_rgba(3,5,16,0.45)]">
+                  <a
+                    href={`https://www.threads.net/intent/post?text=${encodeURIComponent(`我抽到了${cards.map((c) => c.name).join("、")}，宇宙偷偷話正在提醒我一件事。免費抽牌：${siteUrl}/tarot${isSingleResult ? "" : "?spread=three"}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-[48px] items-center rounded-[6px] border border-white/15 px-4 text-base font-medium text-moon/90 transition hover:border-[#c9a86a]/60 active:scale-[0.98]"
+                  >
+                    分享到 Threads
+                  </a>
+                  <a
+                    href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(`${siteUrl}/tarot${isSingleResult ? "" : "?spread=three"}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-[48px] items-center rounded-[6px] border border-white/15 px-4 text-base font-medium text-moon/90 transition hover:border-[#c9a86a]/60 active:scale-[0.98]"
+                  >
+                    分享到 LINE
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = `${siteUrl}/tarot${isSingleResult ? "" : "?spread=three"}`;
+                      navigator.clipboard?.writeText(url).then(() => {
+                        setLinkCopied(true);
+                        window.setTimeout(() => setLinkCopied(false), 2500);
+                      }).catch(() => {});
+                    }}
+                    className="flex min-h-[48px] w-full items-center rounded-[6px] border border-white/15 px-4 text-left text-base font-medium text-moon/90 transition hover:border-[#c9a86a]/60 active:scale-[0.98]"
+                  >
+                    {linkCopied ? "✓ 已複製連結" : "複製連結"}
+                  </button>
+                  {hasFullAccess && readingStatus === "done" && fullReading && lineResultId ? (
+                    <div className="border-t border-white/10 pt-1">
+                      <EmailResultBlock resultId={lineResultId} />
+                    </div>
+                  ) : null}
+                </div>
+              </details>
+            </div>
           </div>
         </section>
       ) : null}
