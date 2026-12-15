@@ -834,14 +834,12 @@ function StarChartSummary({ result, variant }: { result: CalcResult; variant: "f
               {sign ? (
                 <>
                   <p className="font-display mt-1 text-2xl font-semibold text-[#2b2440]">
+                    <span className="mr-1.5 text-[#8a6d3c]" aria-hidden="true">{ZODIAC_SYMBOLS[sign]}</span>
                     {c.planet}・{sign}
                     {c.core === "rising" && risingCalcNote ? <span aria-hidden="true">＊</span> : null}
                   </p>
                   <p className="mt-1.5 text-base leading-7 text-[#3d2c1e]">
                     {ASTRO_PROFILE_TEXTS[sign].shortSummary}
-                  </p>
-                  <p className="mt-1 text-base leading-7 text-[#5c4a2e]">
-                    {ZODIAC_TRAITS[sign].strengths.slice(0, 3).join("・")}
                   </p>
                 </>
               ) : (
@@ -852,16 +850,16 @@ function StarChartSummary({ result, variant }: { result: CalcResult; variant: "f
         })}
       </div>
 
-      {risingCalcNote && (
-        <p className="mt-6 border-t border-[#8a6d3c]/30 pt-4 text-base leading-7 text-[#5c4a2e]">
-          ＊{risingCalcNote}
-        </p>
-      )}
-      {!hasChartParams && (
-        <p className="mt-6 border-t border-[#8a6d3c]/30 pt-4 text-base leading-7 text-[#5c4a2e]">
-          這份結果沒有完整的出生時間星盤參數（手動選擇或舊資料）：上升與宮位無法由本頁精確判定，
-          以下依已選／已存的星座呈現，也不顯示宮位。想算準上升，請重新填寫出生時間與出生城市。
-        </p>
+      {(risingCalcNote || !hasChartParams) && (
+        <div className="mt-6 space-y-1.5 border-t border-[#8a6d3c]/30 pt-4 text-base leading-7 text-[#5c4a2e]">
+          {risingCalcNote && <p>＊{risingCalcNote}</p>}
+          {!hasChartParams && (
+            <p>
+              這份結果沒有完整的出生時間星盤參數（手動選擇或舊資料）：上升與宮位無法由本頁精確判定，
+              以下依已選／已存的星座呈現，也不顯示宮位。想算準上升，請重新填寫出生時間與出生城市。
+            </p>
+          )}
+        </div>
       )}
     </section>
   );
@@ -891,14 +889,18 @@ const CHAPTERS = [
 
 function ChapterNav() {
   return (
-    <nav aria-label="章節導覽" className="border-y border-[#c9a86a]/30 py-3">
-      <ul className="flex flex-wrap gap-x-5 gap-y-1">
+    <nav
+      aria-label="章節導覽"
+      className="sticky top-14 z-20 -mx-1 border-y border-[#c9a86a]/30 bg-[#0d1226]/95 px-1 backdrop-blur sm:top-[68px]"
+    >
+      <ul className="flex gap-x-5 overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {CHAPTERS.map((c) => (
-          <li key={c.id}>
+          <li key={c.id} className="shrink-0">
             <a
               href={`#${c.id}`}
-              className="inline-flex min-h-[44px] items-center text-base text-[#f2ead8]/84 underline-offset-4 transition hover:text-[#dcc08d] hover:underline"
+              className="inline-flex min-h-[48px] items-center gap-1.5 text-base text-[#f2ead8]/84 underline-offset-4 transition hover:text-[#dcc08d] hover:underline"
             >
+              <span className="text-sm text-[#dcc08d]">{c.no}</span>
               {c.title}
             </a>
           </li>
@@ -918,7 +920,7 @@ function ChapterSection({
   children: ReactNode;
 }) {
   return (
-    <section id={chapter.id} aria-label={chapter.title} className="scroll-mt-24 border-t border-[#c9a86a]/30 pt-8">
+    <section id={chapter.id} aria-label={chapter.title} className="scroll-mt-32 border-t border-[#c9a86a]/30 pt-8">
       <p className="text-sm font-semibold tracking-[0.14em] text-[#dcc08d]">{chapter.no}</p>
       <h2 className="font-display mt-1.5 text-2xl font-semibold text-[#f2ead8] sm:text-3xl">{chapter.title}</h2>
       {intro && <p className="mt-2 max-w-2xl text-base leading-8 text-[#f2ead8]/78">{intro}</p>}
@@ -1913,7 +1915,7 @@ function UnlockGate({
       ? { label: "行星深度分析（水星／火星／木星／土星／外行星）", free: "—", paid: "✓ 附詳細星盤參數" }
       : { label: "行星深度分析", free: "—", paid: "無出生時間參數，不含此章" },
     { label: "給自己的提醒（近期提醒、靈魂課題、宇宙提醒）", free: "短提醒", paid: "✓ 完整版" },
-    { label: "保存與分享（下載限動圖、傳送 LINE、寄送 Email）", free: "—", paid: "✓" },
+    { label: "保存與分享（製作分享圖、LINE 收藏、寄送 Email）", free: "—", paid: "✓" },
   ];
 
   return (
@@ -2271,108 +2273,148 @@ function PostUnlockActions({
   };
 
   return (
-    <div className="overflow-hidden rounded-md border border-[#c9a86a]/20 bg-[#121830]">
-      <div className="p-5 sm:p-6">
-        <h2 className="font-display mb-4 text-xl font-semibold text-[#f2ead8]">保存與分享</h2>
-        <ShareImageModal
-          open={shareOpen}
-          onClose={() => setShareOpen(false)}
-          title="我的星座人格"
-          filename={`我的星座人格_${sunSign}.png`}
-          note="小卡只放四核心星座與一句人格摘要，不會放出生資料、Email 或完整報告。"
-          generate={generateShareCard}
-          onGenerated={() => trackTripleZodiac("triple_zodiac_story_downloaded", { isPaid: true })}
-        />
+    <section aria-label="分享與收藏" className="border-t-2 border-[#c9a86a]/60 pt-8">
+      <p className="text-sm font-semibold tracking-[0.14em] text-[#dcc08d]">分享與收藏</p>
+      <h2 className="font-display mt-2 text-2xl font-semibold text-[#f2ead8]">把這本小冊留下來</h2>
+      <p className="mt-2 max-w-2xl text-base leading-8 text-[#f2ead8]/80">
+        分享圖只放四核心星座與一句人格摘要，不含出生資料與完整報告；
+        LINE 收藏則把完整解析傳到官方帳號，之後隨時回來查。
+      </p>
 
-        <div className="grid gap-5 md:grid-cols-3">
-          {/* Download image */}
-          <div>
+      <ShareImageModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title="製作分享圖"
+        filename={`我的星座人格_${sunSign}.png`}
+        note="分享圖只放四核心星座與一句人格摘要，不會放出生資料、Email 或完整報告。"
+        generate={generateShareCard}
+        onGenerated={() => trackTripleZodiac("triple_zodiac_story_downloaded", { isPaid: true })}
+      />
+
+      {lineLoginNotice && (
+        <p className="mt-5 flex items-center justify-between gap-3 border-l-2 border-[#06C755]/60 pl-4 text-base leading-7 text-[#f2ead8]/88" role="status">
+          <span>
+            {lineLoginNotice === "success"
+              ? "LINE 登入成功，現在可以按「LINE 收藏」把完整解析傳到官方帳號。"
+              : "LINE 登入未完成；你仍可按「LINE 收藏」產生查詢碼，或先製作分享圖。"}
+          </span>
+          <button
+            type="button"
+            onClick={onLineLoginNoticeDismiss}
+            aria-label="關閉 LINE 登入提示"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[#f2ead8]/76 transition hover:text-[#f2ead8]"
+          >
+            ✕
+          </button>
+        </p>
+      )}
+
+      {/* 主要入口只有兩個：製作分享圖／LINE 收藏 */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div>
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            className="btn-primary flex min-h-[52px] w-full items-center justify-center px-4 py-3 text-base"
+          >
+            製作分享圖
+          </button>
+          <p className="mt-1.5 text-center text-sm leading-5 text-[#f2ead8]/82">
+            四核心小卡 ｜ 適合限動分享，可原生分享、儲存或下載
+          </p>
+        </div>
+        <div>
+          <button
+            type="button"
+            onClick={() => void handleGenerateLineClaim()}
+            disabled={lineLoading}
+            className="flex min-h-[52px] w-full items-center justify-center rounded-md border border-[#06C755]/50 bg-[#06C755]/10 px-4 py-3 text-base font-semibold text-[#06C755] transition hover:bg-[#06C755]/20 active:scale-[0.98] disabled:opacity-60"
+          >
+            {lineLoading ? "產生查詢碼中…" : "LINE 收藏"}
+          </button>
+          <p className="mt-1.5 text-center text-sm leading-5 text-[#f2ead8]/82">
+            傳送到 LINE 官方帳號 ｜ 之後輸入查詢碼即可回看完整解析
+          </p>
+        </div>
+      </div>
+
+      {lineClaimError && (
+        <p className="mt-3 text-base text-red-300" role="alert">{lineClaimError}</p>
+      )}
+
+      {lineClaimCode && (
+        <div className="mt-5 border-l-2 border-[#06C755]/50 pl-4">
+          <p className="text-base text-[#f2ead8]/84">你的四核心星座查詢碼：</p>
+          <p className="mt-1 font-mono text-2xl font-bold tracking-widest text-[#06C755]">
+            {lineClaimCode}
+          </p>
+          <p className="mt-1.5 text-base leading-7 text-[#f2ead8]/84">
+            請到 LINE 官方帳號輸入這組代碼，即可取得你的完整星盤人格解析。代碼 1 小時內有效。
+          </p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:max-w-md">
             <button
-              onClick={() => setShareOpen(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-md border border-[#c9a86a]/40 bg-[#151b36] min-h-[52px] px-4 py-3 text-base font-semibold text-[#dcc08d] transition hover:bg-[#151b36] active:scale-[0.98] disabled:opacity-60"
+              type="button"
+              onClick={() => void handleCopyLineClaim()}
+              className="min-h-[48px] flex-1 rounded-md border border-[#06C755]/40 bg-[#06C755]/15 px-4 py-2.5 text-base font-semibold text-[#06C755] transition hover:bg-[#06C755]/25 active:scale-[0.98]"
             >
-              製作星座人格小卡
+              {lineClaimCopied ? "已複製！" : "複製代碼"}
             </button>
-            <p className="mt-1.5 text-center text-sm leading-5 text-[#f2ead8]/82">收藏小卡 ｜ 適合限動分享，不含出生資料與完整報告</p>
+            <button
+              type="button"
+              onClick={handleOpenLineApp}
+              className="flex min-h-[48px] flex-1 items-center justify-center rounded-md border border-[#06C755]/40 bg-[#06C755]/10 px-4 py-2.5 text-center text-base font-semibold text-[#06C755] transition hover:bg-[#06C755]/20 active:scale-[0.98]"
+            >
+              開啟 LINE 官方帳號
+            </button>
           </div>
+          <p className="mt-2.5 text-sm leading-6 text-[#f2ead8]/82">
+            若無法開啟 LINE，請
+            <a
+              href={LINE_OA_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-1 underline underline-offset-2 hover:text-[#f2ead8]"
+            >
+              點此前往 @{LINE_OA_ID}
+            </a>
+            <button
+              type="button"
+              onClick={() => { setLineClaimCode(""); setLineClaimError(""); setLineClaimCopied(false); }}
+              className="ml-3 underline underline-offset-2 hover:text-[#f2ead8]"
+            >
+              重新產生代碼
+            </button>
+          </p>
+        </div>
+      )}
 
-          {/* Send to LINE – claim-code flow */}
-          {!lineClaimCode ? (
-            <>
-              <div>
-                <button
-                  onClick={() => void handleGenerateLineClaim()}
-                  disabled={lineLoading}
-                  className="flex w-full items-center justify-center gap-2 rounded-md border border-[#06C755]/40 bg-[#06C755]/10 min-h-[52px] px-4 py-3 text-base font-semibold text-[#06C755] transition hover:bg-[#06C755]/20 active:scale-[0.98] disabled:opacity-60"
-                >
-                  {lineLoading ? "產生查詢碼中…" : "傳送到 LINE 官方帳號"}
-                </button>
-                <p className="mt-1.5 text-center text-sm leading-5 text-[#f2ead8]/82">精簡版 ｜ 傳送摘要與查詢碼</p>
-              </div>
-              {lineClaimError && (
-                <p className="text-sm text-red-300">{lineClaimError}</p>
-              )}
-            </>
-          ) : (
-            <div className="space-y-3 rounded-md border border-[#06C755]/20 bg-[#06C755]/5 p-4">
-              <p className="text-sm text-[#f2ead8]/82">
-                你的四核心星座查詢碼：
-              </p>
-              <p className="text-center font-mono text-lg font-bold tracking-widest text-[#06C755]">
-                {lineClaimCode}
-              </p>
-              <p className="text-sm leading-5 text-[#f2ead8]/82">
-                請到 LINE 官方帳號輸入這組代碼，即可取得你的完整星盤人格解析。代碼 1 小時內有效。
-              </p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => void handleCopyLineClaim()}
-                  className="flex-1 rounded-md border border-[#06C755]/40 bg-[#06C755]/15 min-h-[48px] px-4 py-2.5 text-base font-semibold text-[#06C755] transition hover:bg-[#06C755]/25 active:scale-[0.98]"
-                >
-                  {lineClaimCopied ? "已複製！" : "複製代碼"}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleOpenLineApp}
-                  className="flex min-h-[48px] flex-1 items-center justify-center rounded-md border border-[#06C755]/40 bg-[#06C755]/10 px-4 py-2.5 text-center text-base font-semibold text-[#06C755] transition hover:bg-[#06C755]/20 active:scale-[0.98]"
-                >
-                  開啟 LINE 官方帳號
-                </button>
-              </div>
-              <p className="text-sm text-[#f2ead8]/82">
-                若無法開啟 LINE，請
-                <a
-                  href={LINE_OA_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ml-1 underline underline-offset-2 hover:text-[#f2ead8]/82"
-                >
-                  點此前往 @{LINE_OA_ID}
-                </a>
-              </p>
-              <button
-                onClick={() => { setLineClaimCode(""); setLineClaimError(""); setLineClaimCopied(false); }}
-                className="w-full text-sm text-[#f2ead8]/82 underline underline-offset-2 hover:text-[#f2ead8]/82"
-              >
-                重新產生代碼
-              </button>
-            </div>
-          )}
-
-          {/* Send email */}
+      {/* 其他方式收納於「更多分享」，不與主要入口並列 */}
+      <details className="mt-6 border-y border-[#c9a86a]/30">
+        <summary className="flex min-h-[52px] cursor-pointer items-center justify-between text-base font-medium text-[#f2ead8]/88">
+          更多分享
+          <span className="text-[#dcc08d]" aria-hidden="true">▾</span>
+        </summary>
+        <div className="pb-5">
           {!showEmailPanel ? (
-            <div>
+            <div className="sm:max-w-md">
               <button
+                type="button"
                 onClick={() => setShowEmailPanel(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-md border border-[#c9a86a]/30 bg-[#151b36] min-h-[52px] px-4 py-3 text-base font-semibold text-[#c9bce4] transition hover:bg-[#151b36] active:scale-[0.98]"
+                className="btn-ghost flex min-h-[52px] w-full items-center justify-center px-4 py-3 text-base"
               >
-                寄送到 EMAIL
+                寄送完整解析到 Email
               </button>
-              <p className="mt-1.5 text-center text-sm leading-5 text-[#f2ead8]/82">完整版 ｜ 寄送完整報告，建議保存</p>
+              <p className="mt-1.5 text-center text-sm leading-5 text-[#f2ead8]/82">
+                完整版 ｜ 寄送完整報告，建議保存
+              </p>
             </div>
           ) : (
-            <div className="space-y-3 rounded-md border border-[#c9a86a]/30 bg-[#151b36] p-4">
+            <div className="space-y-3 sm:max-w-md">
+              <label className="block text-base text-[#f2ead8]/84" htmlFor="astro-share-email">
+                收件 Email
+              </label>
               <input
+                id="astro-share-email"
                 type="email"
                 value={emailAddr}
                 onChange={(e) => setEmailAddr(e.target.value)}
@@ -2381,29 +2423,36 @@ function PostUnlockActions({
               />
               <div className="flex gap-2">
                 <button
-                  onClick={handleSendEmail}
+                  type="button"
+                  onClick={() => void handleSendEmail()}
                   disabled={emailLoading}
-                  className="flex-1 rounded-md border border-[#c9a86a]/30 bg-[#151b36] min-h-[48px] px-4 py-2.5 text-base font-semibold text-[#c9bce4] transition hover:bg-[#151b36] disabled:opacity-60"
+                  className="btn-ghost min-h-[48px] flex-1 px-4 py-2.5 text-base disabled:opacity-60"
                 >
-                  {emailLoading ? "寄送中…" : "寄送 EMAIL"}
+                  {emailLoading ? "寄送中…" : "寄送 Email"}
                 </button>
                 <button
+                  type="button"
                   onClick={() => { setShowEmailPanel(false); setEmailMsg(""); }}
-                  className="min-h-[48px] rounded-md border border-[#c9a86a]/25 bg-[#151b36] px-4 py-2.5 text-base text-[#f2ead8]/86 transition hover:bg-[#151b36]"
+                  className="min-h-[48px] rounded-md border border-[#c9a86a]/25 px-4 py-2.5 text-base text-[#f2ead8]/86 transition hover:text-[#f2ead8]"
                 >
                   取消
                 </button>
               </div>
               {emailMsg && (
-                <p className={`text-sm ${emailMsg.startsWith("✦") ? "text-[#c9bce4]" : "text-red-300"}`}>
+                <p className={`text-base ${emailMsg.startsWith("✦") ? "text-[#c9bce4]" : "text-red-300"}`} role="status">
                   {emailMsg}
                 </p>
               )}
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </details>
+      {emailMsg && !showEmailPanel && (
+        <p className={`mt-3 text-base ${emailMsg.startsWith("✦") ? "text-[#c9bce4]" : "text-red-300"}`} role="status">
+          {emailMsg}
+        </p>
+      )}
+    </section>
   );
 }
 
