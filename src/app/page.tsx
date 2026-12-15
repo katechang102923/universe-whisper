@@ -116,16 +116,6 @@ const dailyEntries = [
   },
 ];
 
-/* SEO 索引連結：整合為頁尾前的一行導覽，不再佔獨立區塊 */
-const indexLinks = [
-  { href: "/tarot", label: "免費塔羅抽牌" },
-  { href: "/tarot/love", label: "感情塔羅" },
-  { href: "/tarot/work", label: "工作塔羅" },
-  { href: "/tarot/money", label: "財運塔羅" },
-  { href: "/tarot/three-card", label: "三張牌占卜" },
-  { href: "/astro-profile", label: "四核心星座查詢" },
-];
-
 export default function Home() {
   const todayMessage =
     cosmicMessages[new Date().getDate() % cosmicMessages.length];
@@ -213,7 +203,7 @@ export default function Home() {
           {topics.map((topic) => (
             <Link key={topic.href} href={topic.href} className="group block">
               <div
-                className={`plate-frame ${topic.rotate} p-1.5 transition-transform duration-300 group-hover:rotate-0 sm:p-2.5`}
+                className={`plate-frame ${topic.rotate} mx-auto w-[78%] p-1.5 transition-transform duration-300 group-hover:rotate-0 sm:p-2.5`}
               >
                 <Image
                   src={topic.img}
@@ -260,7 +250,7 @@ export default function Home() {
               <h2 className="font-display mt-2 text-2xl font-semibold leading-relaxed text-[#2b2440] sm:text-[1.7rem]">
                 我們之間，還有可能嗎？
               </h2>
-              <p className="mt-3 text-sm leading-8 text-[#4a4258]">
+              <p className="mt-3 text-sm leading-8 text-[#493C32]">
                 三張牌看過去的牽絆、現在的距離與接下來的走向，再依你寫下的問題，把結論、你沒看見的盲點、是否適合立刻行動，以及接下來 3～7 天的提醒，一次寫清楚。先免費抽牌讀基礎解讀，覺得對了，再把整封信讀完。
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -279,14 +269,16 @@ export default function Home() {
                 <p className="text-xs tracking-[0.24em] text-[#8a6d3c]">
                   深度解讀範例（示範文字，非真實客戶內容）
                 </p>
-                <p className="font-display mt-3 text-[0.98rem] leading-9 text-[#3a3350]">
+                <p className="font-display mt-3 text-[0.98rem] leading-9 text-[#493C32]">
                   你們之間不是沒有感覺，而是兩個人都在等對方先證明。過去的牽絆還在，只是現在的距離，讓每一次靠近都變得小心翼翼。
                 </p>
                 <details className="group mt-2">
-                  <summary className="cursor-pointer list-none text-sm font-medium text-[#8a6d3c] underline decoration-[#c9a86a]/60 underline-offset-4 transition hover:text-[#6b5327] [&::-webkit-details-marker]:hidden">
-                    展開完整範例
+                  <summary className="font-display inline-flex cursor-pointer list-none items-center gap-2 py-1 text-[0.95rem] font-semibold tracking-[0.08em] text-[#8a6d3c] transition hover:text-[#6b5327] [&::-webkit-details-marker]:hidden">
+                    <span className="group-open:hidden">展開完整範例</span>
+                    <span className="hidden group-open:inline">收合範例</span>
+                    <span aria-hidden="true" className="text-xs transition-transform duration-300 group-open:rotate-180">▾</span>
                   </summary>
-                  <div className="font-display mt-3 space-y-3 text-[0.98rem] leading-9 text-[#3a3350]">
+                  <div className="font-display mt-3 space-y-3 text-[0.98rem] leading-9 text-[#493C32]">
                     <p>
                       這組牌不建議你立刻攤牌或逼問答案。接下來三到七天，先用一件小事確認對方的回應——如果他願意接住你的善意，這段關係就還有往前走的路；如果依然冷淡，你也該把力氣收回來，留給自己。
                     </p>
@@ -313,7 +305,7 @@ export default function Home() {
           {dailyEntries.map((entry) => {
             const inner = (
               <>
-                <div className="plate-frame p-1.5 sm:p-2">
+                <div className="plate-frame mx-auto w-[80%] p-1.5 sm:p-2">
                   <Image
                     src={entry.img}
                     alt={entry.alt}
@@ -322,10 +314,10 @@ export default function Home() {
                     className="block aspect-[4/3] w-full object-cover object-center sm:aspect-[4/3]"
                   />
                 </div>
-                <p className="font-display mt-3 text-base font-semibold text-[#f2ead8] transition group-hover:text-[#dcc08d] sm:text-lg">
+                <p className="font-display mt-3 text-center text-base font-semibold text-[#f2ead8] transition group-hover:text-[#dcc08d] sm:text-lg">
                   {entry.title}
                 </p>
-                <p className="mt-1 text-[0.82rem] leading-6 text-[#f2ead8]/72">
+                <p className="mt-1 text-center text-[0.82rem] leading-6 text-[#f2ead8]/72">
                   {entry.line}
                 </p>
               </>
@@ -351,18 +343,7 @@ export default function Home() {
 
       {/* ── SEO 文字與索引連結（精簡，整合至頁尾導覽） ───────────── */}
       <section className="pb-10 pt-2 sm:pb-12">
-        <nav aria-label="站內導覽" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          {indexLinks.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="text-[#f2ead8]/78 underline decoration-[#c9a86a]/35 underline-offset-4 transition hover:text-[#f2ead8] hover:decoration-[#c9a86a]"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <p className="mt-5 max-w-3xl text-xs leading-7 text-[#f2ead8]/62">
+        <p className="max-w-3xl text-xs leading-7 text-[#f2ead8]/62">
           宇宙偷偷話是一個免費塔羅抽牌與星座解析網站。你可以每天免費抽牌，查看感情、工作、財運、生活方向，也可以查看今日星座運勢與四核心星座解析。內容僅供娛樂與自我探索參考。
         </p>
         <p className="font-display mt-5 text-base text-[#dcc08d]/90">
