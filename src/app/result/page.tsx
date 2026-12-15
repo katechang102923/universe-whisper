@@ -31,12 +31,20 @@ export default async function ResultPage({
 
   return (
     <AppShell>
-      <section className="site-container py-8 sm:py-12">
-        <PageNavActions className="mb-6" />
-        <p className="eyebrow">塔羅結果</p>
-        <h1 className="font-display mt-3 text-4xl font-semibold text-[#f2ead8] sm:text-5xl">宇宙給你的訊息</h1>
+      <section className="site-container py-5 sm:py-8">
+        <PageNavActions className="mb-4" />
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">塔羅結果</p>
+            <h1 className="font-display mt-2 text-3xl font-semibold text-[#f2ead8] sm:text-[2.75rem]">宇宙給你的訊息</h1>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/daily" className="btn-secondary">看每日運勢</Link>
+            <Link href="/tarot" className="btn-primary">再抽一次</Link>
+          </div>
+        </div>
 
-        <div className="mt-8 grid justify-items-center gap-8 lg:grid-cols-3">
+        <div className={`mt-8 grid justify-items-center gap-8 ${cards.length > 1 ? "sm:grid-cols-2 lg:grid-cols-3" : ""}`}>
           {cards.length ? (
             cards.map((card, index) => (
               <article key={`${card.id}-${index}`} className="tarot-card-shell w-full max-w-[360px]">
@@ -50,14 +58,6 @@ export default async function ResultPage({
           )}
         </div>
 
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/daily" className="btn-secondary">
-            看每日運勢
-          </Link>
-          <Link href="/tarot" className="btn-primary">
-            再抽一次
-          </Link>
-        </div>
       </section>
     </AppShell>
   );
