@@ -147,7 +147,7 @@ const majorDetailFocus: Record<string, { upright: string; reversed: string; symb
   "the-star": {
     upright: "這張牌代表希望、療癒與長遠信念，經歷風暴後，內在重新看見光。",
     reversed: "逆位時，希望感可能變弱，或過度依賴外界肯定，需要重新與內在星光連線。",
-    symbolism: "星星象徵療癒、信任與宇宙祝福。倒水的身影提醒你，當情緒重新流動，內在荒地也會慢慢恢復柔軟與生命力。",
+    symbolism: "星星象徵希望與修復。倒水的身影提醒你，情緒有出口之後，人才有力氣重新安排接下來的日子。",
   },
   "the-moon": {
     upright: "這張牌象徵夢境、潛意識、迷霧與直覺，事情未必全貌清楚，需要慢慢辨認。",
@@ -247,25 +247,33 @@ const rankFocus: Record<string, { upright: string; reversed: string; symbolism: 
 function buildDetailUpright(input: CardInput): string {
   if (input.suit === "major") {
     const focus = majorDetailFocus[input.id]?.upright ?? "這張大阿爾克那代表人生旅程中的重要課題，提醒你看見事件背後更深的主題。";
-    return `${input.nameZh}正位代表${input.uprightKeywords.join("、")}。${input.uprightMeaning}${focus}當這張牌出現時，適合看見事件背後的核心課題，並用更清醒的方式回應眼前的變化。`;
+    return `${input.nameZh}正位，關鍵字是${input.uprightKeywords.join("、")}。${input.uprightMeaning}${focus}`;
   }
 
   const key = input.court ?? String(input.number ?? "");
-  const suitLabel = getSuitLabel(input.suit) ?? "牌組";
   const focus = rankFocus[key]?.upright ?? "這張牌顯示能量正在日常層面展開。";
-  return `${input.nameZh}正位代表${input.uprightKeywords.join("、")}。${input.uprightMeaning}${focus}在${suitLabel}的領域裡，它會讓你更清楚看見這股力量如何運作，也提醒你把牌面能量落實到具體選擇中。`;
+  const suitDomain =
+    input.suit === "wands" ? "放在行動上看，重點是熱度用在哪裡、第一步踩得穩不穩"
+    : input.suit === "cups" ? "放在感受上看，重點是情緒有沒有被好好回應、互動是不是雙向的"
+    : input.suit === "swords" ? "放在判斷上看，重點是資訊夠不夠清楚、話有沒有說到點上"
+    : "放在現實上看，重點是資源、時間與身體的負擔撐不撐得住";
+  return `${input.nameZh}正位，關鍵字是${input.uprightKeywords.join("、")}。${input.uprightMeaning}${focus}${suitDomain}。`;
 }
 
 function buildDetailReversed(input: CardInput): string {
   if (input.suit === "major") {
     const focus = majorDetailFocus[input.id]?.reversed ?? "逆位時，這個課題可能以延遲、失衡或抗拒的方式出現，適合先整理內在狀態。";
-    return `${input.nameZh}逆位代表${input.reversedKeywords.join("、")}。${input.reversedMeaning}${focus}它並不是壞消息，而是提醒你先停下來觀察，看看是哪一個模式正在反覆出現。`;
+    return `${input.nameZh}逆位，關鍵字是${input.reversedKeywords.join("、")}。${input.reversedMeaning}${focus}`;
   }
 
   const key = input.court ?? String(input.number ?? "");
-  const suitLabel = getSuitLabel(input.suit) ?? "牌組";
   const focus = rankFocus[key]?.reversed ?? "逆位時，這股能量可能暫時受阻。";
-  return `${input.nameZh}逆位代表${input.reversedKeywords.join("、")}。${input.reversedMeaning}${focus}在${suitLabel}的領域裡，請先看見失衡的位置，再用更溫柔但清楚的方式慢慢調整。`;
+  const suitDomain =
+    input.suit === "wands" ? "放在行動上看，常見的是衝太快、熱度散掉，或一直起不了頭"
+    : input.suit === "cups" ? "放在感受上看，常見的是情緒悶著、回應變少，或把猜測當成答案"
+    : input.suit === "swords" ? "放在判斷上看，常見的是資訊混亂、話沒說清，或被焦慮推著做決定"
+    : "放在現實上看，常見的是資源被卡住、負擔過重，或累積的速度跟不上支出";
+  return `${input.nameZh}逆位，關鍵字是${input.reversedKeywords.join("、")}。${input.reversedMeaning}${focus}${suitDomain}。`;
 }
 
 function buildSymbolism(input: CardInput): string {
@@ -300,7 +308,30 @@ function buildMoneyMeaning(input: CardInput): string {
           : input.suit === "swords"
             ? "風元素在財務上代表合約、數字與決策品質，簽名前把條款看清楚"
             : "大阿爾克那在財務上談的是人生階段的資源轉折，不只是一筆錢的進出";
-  return `${input.nameZh}的金錢訊息圍繞「${k1}」與「${k2 ?? k1}」：${suitAngle}。把預算、現金流與風險先攤開看，再決定要投入、保留還是收手。`;
+  const suitTail =
+    input.suit === "pentacles" ? "先把這個月能存的金額定下來，剩下的再安排支出"
+    : input.suit === "wands" ? "想衝的消費或投入先放一晚，確認是計畫而不是一時熱度"
+    : input.suit === "cups" ? "花錢前先分清這筆是需要，還是想讓心情好一點"
+    : input.suit === "swords" ? "簽名前把條款與隱藏費用逐條看過，數字確認了再決定"
+    : "重大財務承諾先想清楚長期影響，不急著在情緒最高點下決定";
+  return `${input.nameZh}的金錢訊息圍繞「${k1}」與「${k2 ?? k1}」：${suitAngle}。${suitTail}。`;
+}
+
+/** 行動提醒：依牌組給一個做得到的小步，帶關鍵字，不與宇宙訊息重複同一段 */
+function buildAdvice(input: CardInput): string {
+  const kw = input.uprightKeywords[0] ?? "這件事";
+  switch (input.suit) {
+    case "wands":
+      return `今天先把「${kw}」變成一個看得見的動作：傳一則訊息、約一個時間，或先完成第一版。`;
+    case "cups":
+      return `先把「${kw}」的感受說給一個信任的人聽，或寫下來，說清楚了再決定下一步。`;
+    case "swords":
+      return `先把「${kw}」相關的資訊核對一次：該問的問清楚、該寫的寫下來，再做決定。`;
+    case "pentacles":
+      return `先盤點「${kw}」需要的時間與資源，排一個今天做得完的小步驟，完成了再往下。`;
+    default:
+      return `這張大牌談的是階段性的事，先挑「${kw}」裡最小的一環處理，不用一次想通全部。`;
+  }
 }
 
 function card(input: CardInput): TarotCard {
@@ -318,7 +349,7 @@ function card(input: CardInput): TarotCard {
     love: input.meanings.love.upright,
     career: input.meanings.work.upright,
     money: buildMoneyMeaning(input),
-    advice: input.meanings.life.upright,
+    advice: buildAdvice(input),
   };
 }
 
@@ -358,7 +389,7 @@ const majors: TarotCard[] = [
     image: "/tarot-images/major-magician-cat.webp",
     uprightKeywords: ["創造", "意志", "資源"],
     reversedKeywords: ["分散", "操控", "空想"],
-    uprightMeaning: "你手上其實已經有足夠工具。把意念聚焦，宇宙會回應你清楚的行動。",
+    uprightMeaning: "你手上其實已經有足夠工具。把注意力收回來，先選一件做得完的事開始。",
     reversedMeaning: "能量分散時，事情容易只停在想像。先收回注意力，別急著說服所有人。",
     meanings: {
       love: {
@@ -371,7 +402,7 @@ const majors: TarotCard[] = [
       },
       life: {
         upright: "把想法落地成一個小動作，今天就會開始改變。",
-        reversed: "別只在腦中排演人生，宇宙要你先做一個可執行的選擇。",
+        reversed: "別只在腦中排演，先做一個可執行的選擇，做了才知道哪裡要調整。",
       },
     },
   }),
@@ -475,7 +506,7 @@ const majors: TarotCard[] = [
       },
       life: {
         upright: "尊重經驗，也保留自己的內在答案。",
-        reversed: "你可以不照劇本生活，宇宙允許你長出自己的信念。",
+        reversed: "你可以不照別人的劇本生活，先想清楚自己真正認同的是什麼。",
       },
     },
   }),
@@ -553,7 +584,7 @@ const majors: TarotCard[] = [
       },
       life: {
         upright: "今天不要硬撐，溫柔也是一種很深的力量。",
-        reversed: "放過自己一點，宇宙不是要你永遠堅強。",
+        reversed: "放過自己一點，累的時候先休息，不用一直證明自己撐得住。",
       },
     },
   }),
@@ -657,7 +688,7 @@ const majors: TarotCard[] = [
       },
       life: {
         upright: "先停止用力，新的理解會從放鬆裡出現。",
-        reversed: "別把拖延誤認成等待時機，宇宙要你做出小改變。",
+        reversed: "別把拖延誤認成等待時機，先做出一個小改變，局面才會開始動。",
       },
     },
   }),
@@ -956,14 +987,14 @@ function minor(suit: Exclude<TarotSuit, "major">, seed: MinorSeed): TarotCard {
 }
 
 const wands: TarotCard[] = [
-  minor("wands", { key: "ace", number: 1, rankZh: "一", rankEn: "Ace", uprightKeywords: ["火花", "行動", "新機會"], reversedKeywords: ["熄火", "遲疑", "衝動"], uprightMeaning: "新的火光被點燃，宇宙把一個可以開始的方向交到你手上。", reversedMeaning: "火還在，只是需要先避開急躁與自我懷疑，別把起點燒成壓力。", loveUpright: "愛情有新鮮吸引或主動靠近的訊號，適合讓熱度自然升起。", loveReversed: "心動可能來得快也散得快，先看清對方是否真的願意行動。", workUpright: "新專案、新邀約或新點子適合啟動，先做出第一步。", workReversed: "工作熱情不足或方向太急，先整理動機再出手。", lifeUpright: "生活需要一點冒險精神，做一件能點亮自己的事。", lifeReversed: "不要把焦慮當成熱情，慢慢點火也可以。"}),
+  minor("wands", { key: "ace", number: 1, rankZh: "一", rankEn: "Ace", uprightKeywords: ["火花", "行動", "新機會"], reversedKeywords: ["熄火", "遲疑", "衝動"], uprightMeaning: "新的火光被點燃，眼前有一個可以開始的方向，先試一小步看看。", reversedMeaning: "火還在，只是需要先避開急躁與自我懷疑，別把起點燒成壓力。", loveUpright: "愛情有新鮮吸引或主動靠近的訊號，適合讓熱度自然升起。", loveReversed: "心動可能來得快也散得快，先看清對方是否真的願意行動。", workUpright: "新專案、新邀約或新點子適合啟動，先做出第一步。", workReversed: "工作熱情不足或方向太急，先整理動機再出手。", lifeUpright: "生活需要一點冒險精神，做一件能點亮自己的事。", lifeReversed: "不要把焦慮當成熱情，慢慢點火也可以。"}),
   minor("wands", { key: "2", number: 2, rankZh: "二", rankEn: "Two", uprightKeywords: ["計畫", "遠景", "選擇"], reversedKeywords: ["猶豫", "視野窄", "不敢走"], uprightMeaning: "你站在門口，看見更遠的可能。現在不是急著衝，而是選定方向。", reversedMeaning: "你可能把自己困在熟悉的地方，害怕一旦選擇就失去安全感。", loveUpright: "關係需要談未來與方向，兩個人是否看向同一片星空很重要。", loveReversed: "你可能不確定要不要繼續投入，先別用拖延代替答案。", workUpright: "適合規劃、評估合作與長期路線，先把版圖看大。", workReversed: "工作方向未定，別因怕錯就停在原地。", lifeUpright: "生活正在邀請你擴大視野，為自己留一個新選項。", lifeReversed: "不做選擇也是選擇，請誠實面對真正的害怕。"}),
   minor("wands", { key: "3", number: 3, rankZh: "三", rankEn: "Three", uprightKeywords: ["等待成果", "拓展", "遠方"], reversedKeywords: ["延遲", "失望", "視野受限"], uprightMeaning: "你已經送出訊號，現在要給成果一點抵達的時間。", reversedMeaning: "等待變得焦躁時，請確認是不是期待與現實沒有對齊。", loveUpright: "關係正在展開，適合給彼此空間，也看見未來可能。", loveReversed: "對方回應不如預期，先不要把所有期待壓在一個訊息上。", workUpright: "合作、出差、遠距或市場拓展有機會，成果正在路上。", workReversed: "計畫可能延後，請檢查溝通與資源配置。", lifeUpright: "你做過的努力會慢慢回聲，先保持開放。", lifeReversed: "不要只盯著沒來的答案，也看看眼前可調整的地方。"}),
   minor("wands", { key: "4", number: 4, rankZh: "四", rankEn: "Four", uprightKeywords: ["慶祝", "穩定", "歸屬"], reversedKeywords: ["不安定", "延遲慶祝", "根基鬆動"], uprightMeaning: "一段小小的安定正在形成，值得讓自己停下來慶祝。", reversedMeaning: "你可能還無法安心收下成果，因為心裡仍擔心地基不穩。", loveUpright: "愛情適合見面、確認關係或建立更有歸屬感的互動。", loveReversed: "關係裡安全感不足，先修補基礎而不是急著定義。", workUpright: "團隊成果、活動、階段完成有好消息，適合公開慶祝。", workReversed: "合作基礎需要重新確認，別讓表面和諧掩蓋問題。", lifeUpright: "回到讓你安心的人事物，生活會重新有支撐。", lifeReversed: "如果你在熱鬧中仍孤單，請先照顧真正的需求。"}),
   minor("wands", { key: "5", number: 5, rankZh: "五", rankEn: "Five", uprightKeywords: ["競爭", "摩擦", "碰撞"], reversedKeywords: ["內耗", "避戰", "混亂收束"], uprightMeaning: "不同聲音正在碰撞，這不一定是壞事，它會逼出真正的立場。", reversedMeaning: "你可能厭倦衝突，也可能把火氣往心裡藏。請找回清楚表達。", loveUpright: "關係裡有小摩擦，未必傷感情，但需要學會不把爭執變成輸贏。", loveReversed: "表面沒吵不代表沒事，壓下的不滿仍需要被聽見。", workUpright: "競爭、討論與多方意見增加，適合把規則說清楚。", workReversed: "職場內耗消耗效率，先把共同目標拉回來。", lifeUpright: "生活裡的混亂提醒你調整優先順序。", lifeReversed: "別為了和平一直退讓，溫柔也可以有立場。"}),
   minor("wands", { key: "6", number: 6, rankZh: "六", rankEn: "Six", uprightKeywords: ["勝利", "被看見", "肯定"], reversedKeywords: ["自負", "失落", "認可不足"], uprightMeaning: "你走過一段努力，現在可以讓自己被看見，收下應得的肯定。", reversedMeaning: "你可能太在意外界掌聲，忘了真正的勝利是回到自己的中心。", loveUpright: "愛情有被重視、被公開或關係推進的機會。", loveReversed: "若只想證明自己被愛，容易忽略關係本身是否舒服。", workUpright: "成果、面試、曝光、競賽有好表現，適合主動呈現。", workReversed: "掌聲延遲不代表失敗，別讓比較偷走信心。", lifeUpright: "今天請承認自己做得不錯，不必假裝沒關係。", lifeReversed: "把焦點從他人眼光收回來，你已經很努力了。"}),
   minor("wands", { key: "7", number: 7, rankZh: "七", rankEn: "Seven", uprightKeywords: ["防守", "立場", "堅持"], reversedKeywords: ["疲憊", "退讓", "防衛過度"], uprightMeaning: "你需要守住重要位置。不是每個質疑都值得回應，但界線要清楚。", reversedMeaning: "長期防守讓你疲憊，請分辨哪些戰役真的屬於你。", loveUpright: "關係需要表明立場，別讓模糊消耗你的安全感。", loveReversed: "你可能防衛太強，讓真心也難以靠近。", workUpright: "面對競爭或挑戰時，守住專業與底線會讓你站穩。", workReversed: "工作壓力過大，請先分辨該堅持與該放下的部分。", lifeUpright: "你可以保護自己，也可以不解釋給所有人聽。", lifeReversed: "若一直處於備戰狀態，生活會失去柔軟。"}),
-  minor("wands", { key: "8", number: 8, rankZh: "八", rankEn: "Eight", uprightKeywords: ["快速", "訊息", "推進"], reversedKeywords: ["延誤", "急躁", "訊息混亂"], uprightMeaning: "能量正在加速，訊息、邀約或進展可能比你想像得更快抵達。", reversedMeaning: "速度失去節奏時，容易讓事情變亂。先確認再回應。", loveUpright: "訊息互動變多，關係可能快速升溫或迎來明確回應。", loveReversed: "回覆延遲或溝通誤會讓你不安，先別急著腦補。", workUpright: "專案推進、溝通往來、短期任務會很快流動。", workReversed: "工作資訊太多，請先整理優先順序避免出錯。", lifeUpright: "變化正在靠近，保持彈性會讓你更順。", lifeReversed: "慢一點不是錯，宇宙要你避免被速度牽著跑。"}),
+  minor("wands", { key: "8", number: 8, rankZh: "八", rankEn: "Eight", uprightKeywords: ["快速", "訊息", "推進"], reversedKeywords: ["延誤", "急躁", "訊息混亂"], uprightMeaning: "能量正在加速，訊息、邀約或進展可能比你想像得更快抵達。", reversedMeaning: "速度失去節奏時，容易讓事情變亂。先確認再回應。", loveUpright: "訊息互動變多，關係可能快速升溫或迎來明確回應。", loveReversed: "回覆延遲或溝通誤會讓你不安，先別急著腦補。", workUpright: "專案推進、溝通往來、短期任務會很快流動。", workReversed: "工作資訊太多，請先整理優先順序避免出錯。", lifeUpright: "變化正在靠近，保持彈性會讓你更順。", lifeReversed: "慢一點不是錯，先確認再回應，別被速度牽著跑。"}),
   minor("wands", { key: "9", number: 9, rankZh: "九", rankEn: "Nine", uprightKeywords: ["警覺", "韌性", "最後防線"], reversedKeywords: ["疲憊", "不信任", "過度戒備"], uprightMeaning: "你快走到終點了，即使有點累，也請相信自己已累積足夠經驗。", reversedMeaning: "過去的傷讓你一直戒備，但不是所有現在都會重演。", loveUpright: "愛情裡你可能小心翼翼，慢慢來可以，但別完全關上門。", loveReversed: "你把自己保護得太緊，對方很難真正靠近。", workUpright: "專案進入最後關卡，保持耐心與備案會讓你撐過去。", workReversed: "工作疲勞累積，請別再用硬撐證明能力。", lifeUpright: "你的韌性正在保護你，但也要讓自己休息。", lifeReversed: "不是每個聲音都在攻擊你，放鬆一點會比較好走。"}),
   minor("wands", { key: "10", number: 10, rankZh: "十", rankEn: "Ten", uprightKeywords: ["負擔", "責任", "完成前壓力"], reversedKeywords: ["卸重", "過勞", "分擔"], uprightMeaning: "你扛了很多，這代表你有能力，但不代表所有事都必須由你一個人背。", reversedMeaning: "重量已經超過身心能承受的範圍，請把不屬於你的責任放下。", loveUpright: "關係裡可能承擔太多照顧與期待，請讓對方也一起負責。", loveReversed: "你正在學著不再獨自撐起整段關係。", workUpright: "工作責任重、任務多，快完成前最需要分工與節奏。", workReversed: "過勞訊號明顯，請重新分配工作而不是再硬扛。", lifeUpright: "生活需要減重，先放下一件其實不該你扛的事。", lifeReversed: "卸下不是失敗，是讓自己有力氣繼續走。"}),
   minor("wands", { key: "page", court: "page", rankZh: "侍者", rankEn: "Page", uprightKeywords: ["探索", "熱情", "新訊息"], reversedKeywords: ["三分鐘熱度", "不成熟", "分心"], uprightMeaning: "一隻小小的火貓帶來新訊息，提醒你用好奇心打開新的路。", reversedMeaning: "熱情可能還不穩定，先別急著承諾超過自己能做到的事。", loveUpright: "愛情有輕快訊息、好奇靠近或新的互動可能。", loveReversed: "對方可能忽冷忽熱，先看行動是否成熟。", workUpright: "適合學習新技能、嘗試新任務，讓熱情成為入口。", workReversed: "工作想法很多但落地不足，先選一項練習。", lifeUpright: "生活需要一點玩心，讓自己重新對世界有興趣。", lifeReversed: "別讓分心偷走熱情，給自己一個簡單目標。"}),
@@ -1013,8 +1044,8 @@ const pentacles: TarotCard[] = [
   minor("pentacles", { key: "4", number: 4, rankZh: "四", rankEn: "Four", uprightKeywords: ["守成", "安全感", "保留"], reversedKeywords: ["抓太緊", "吝惜", "鬆手"], uprightMeaning: "你正在保護得來不易的安全感，但請留意手握太緊會讓心也緊。", reversedMeaning: "該鬆手的地方正在提醒你，安全感不能只靠控制維持。", loveUpright: "關係重視穩定，但可能表達保守，需要慢慢建立信任。", loveReversed: "太怕失去會讓愛變窒息，請給彼此一點空間。", workUpright: "適合守住資源、穩定財務、保護成果。", workReversed: "工作上過度保守可能錯過成長，該投入時別太縮。", lifeUpright: "為自己留安全感很好，但別把生活鎖太緊。", lifeReversed: "鬆開一點，你不會因此失去全部。"}),
   minor("pentacles", { key: "5", number: 5, rankZh: "五", rankEn: "Five", uprightKeywords: ["匱乏", "低潮", "求助"], reversedKeywords: ["援助", "復原", "走出寒冬"], uprightMeaning: "寒夜裡你不是孤單一人，只是需要願意抬頭看見那盞燈。", reversedMeaning: "援助正在靠近，你也開始願意走出匱乏感。", loveUpright: "愛情裡可能有被冷落或不被支持的感覺，請不要獨自硬撐。", loveReversed: "關係有修補低潮的可能，前提是願意承認需求。", workUpright: "工作或金錢壓力明顯，請尋求資源與實際協助。", workReversed: "困境開始緩和，適合重新建立收入或工作節奏。", lifeUpright: "匱乏感不代表你真的一無所有，先向可信任的人求助。", lifeReversed: "你正在離開寒冬，請收下可用的支持。"}),
   minor("pentacles", { key: "6", number: 6, rankZh: "六", rankEn: "Six", uprightKeywords: ["給予", "互助", "公平交換"], reversedKeywords: ["不平等", "依賴", "施與受失衡"], uprightMeaning: "資源正在流動。真正的給予不是高低，而是讓彼此都被尊重。", reversedMeaning: "若給予變成控制，或接受變成依賴，關係就需要重新平衡。", loveUpright: "愛情裡需要互相照顧，給與收都要自然。", loveReversed: "關係可能一方付出過多，請看見不平等的地方。", workUpright: "合作、薪資、資源分配或貴人支持有好流動。", workReversed: "工作利益或分工不平衡，請談清楚交換條件。", lifeUpright: "今天適合接受幫忙，也適合把溫柔傳出去。", lifeReversed: "別用過度付出換安全感，你也值得被照顧。"}),
-  minor("pentacles", { key: "7", number: 7, rankZh: "七", rankEn: "Seven", uprightKeywords: ["等待", "評估", "耕耘"], reversedKeywords: ["沒耐心", "投入失衡", "重新評估"], uprightMeaning: "你種下的東西正在長，只是還沒到收成時間。請耐心評估，而不是急著否定。", reversedMeaning: "若長期投入沒有回應，宇宙要你重新檢查土壤。", loveUpright: "關係需要時間培養，先看長期行動而不是一時熱度。", loveReversed: "等待太久卻沒有進展，請評估是否值得繼續投入。", workUpright: "工作成果在累積，適合檢視投資報酬與長期計畫。", workReversed: "方向可能投入錯誤，請調整策略而不是盲目加碼。", lifeUpright: "耐心是今天的魔法，慢慢來也會抵達。", lifeReversed: "不是所有等待都叫堅持，有些需要換土。"}),
-  minor("pentacles", { key: "8", number: 8, rankZh: "八", rankEn: "Eight", uprightKeywords: ["練習", "專注", "精進"], reversedKeywords: ["倦怠", "粗心", "停滯"], uprightMeaning: "每一次重複都在磨亮你的技藝。宇宙正在透過日常訓練你。", reversedMeaning: "若練習變成麻木，請找回這件事最初的意義。", loveUpright: "愛情需要用日常小事經營，不是只靠一時浪漫。", loveReversed: "關係可能陷入例行公事，請重新注入真心。", workUpright: "適合學習、練功、累積作品與提升專業。", workReversed: "工作倦怠或品質下滑，請休息後再精修。", lifeUpright: "選一件重要的小事持續做，它會改變你。", lifeReversed: "別把自己當機器，熟練也需要熱情。"}),
+  minor("pentacles", { key: "7", number: 7, rankZh: "七", rankEn: "Seven", uprightKeywords: ["等待", "評估", "耕耘"], reversedKeywords: ["沒耐心", "投入失衡", "重新評估"], uprightMeaning: "你種下的東西正在長，只是還沒到收成時間。請耐心評估，而不是急著否定。", reversedMeaning: "若長期投入沒有回應，先重新檢查投入的方式與對象，別只怪自己不夠努力。", loveUpright: "關係需要時間培養，先看長期行動而不是一時熱度。", loveReversed: "等待太久卻沒有進展，請評估是否值得繼續投入。", workUpright: "工作成果在累積，適合檢視投資報酬與長期計畫。", workReversed: "方向可能投入錯誤，請調整策略而不是盲目加碼。", lifeUpright: "這件事急不來，先評估投入有沒有回報，再決定要不要繼續等。", lifeReversed: "不是所有等待都叫堅持，有些需要換土。"}),
+  minor("pentacles", { key: "8", number: 8, rankZh: "八", rankEn: "Eight", uprightKeywords: ["練習", "專注", "精進"], reversedKeywords: ["倦怠", "粗心", "停滯"], uprightMeaning: "每一次重複都在磨亮你的技藝，熟練就是這樣一點一點累積出來的。", reversedMeaning: "若練習變成麻木，請找回這件事最初的意義。", loveUpright: "愛情需要用日常小事經營，不是只靠一時浪漫。", loveReversed: "關係可能陷入例行公事，請重新注入真心。", workUpright: "適合學習、練功、累積作品與提升專業。", workReversed: "工作倦怠或品質下滑，請休息後再精修。", lifeUpright: "選一件重要的小事持續做，它會改變你。", lifeReversed: "別把自己當機器，熟練也需要熱情。"}),
   minor("pentacles", { key: "9", number: 9, rankZh: "九", rankEn: "Nine", uprightKeywords: ["獨立", "富足", "自我價值"], reversedKeywords: ["依賴", "不安", "表面富足"], uprightMeaning: "你正在建立自己的花園。富足不只是擁有，也是不再急著證明。", reversedMeaning: "外表看似穩定，內在卻可能仍害怕不夠。請回到真正的價值感。", loveUpright: "愛情中先有完整的自己，關係才會更自由。", loveReversed: "別為了被愛放棄自我價值，依賴會讓心變小。", workUpright: "專業成果、收入、自主性提升，適合享受累積。", workReversed: "工作安全感不足，可能太依賴外界肯定。", lifeUpright: "今天請收下自己的努力，你值得過得更好。", lifeReversed: "真正的富足不是比較，而是回到自己的節奏。"}),
   minor("pentacles", { key: "10", number: 10, rankZh: "十", rankEn: "Ten", uprightKeywords: ["傳承", "穩定", "長期成果"], reversedKeywords: ["家族壓力", "不穩", "價值衝突"], uprightMeaning: "長期累積正在形成根基，這張牌談的是能被保存下來的安定。", reversedMeaning: "外在穩定若壓過內在自由，幸福就會變成責任。", loveUpright: "愛情適合談長期、家庭、承諾與共同生活。", loveReversed: "家人、現實或價值觀壓力可能影響關係。", workUpright: "事業穩定、資產累積、長期職涯與制度支持佳。", workReversed: "工作體系看似穩固但可能不符合你的價值。", lifeUpright: "建立讓未來的自己也受益的生活結構。", lifeReversed: "別為了維持體面，犧牲真正想過的日子。"}),
   minor("pentacles", { key: "page", court: "page", rankZh: "侍者", rankEn: "Page", uprightKeywords: ["學習", "新技能", "實作"], reversedKeywords: ["拖延", "不專心", "空想"], uprightMeaning: "星幣侍者把一顆小小的現實種子交給你，請用學習讓它發芽。", reversedMeaning: "想法需要落地，否則再美的計畫也只是放在掌心的種子。", loveUpright: "愛情適合慢慢認識，用實際關心建立信任。", loveReversed: "關係進展慢或不夠成熟，請看對方是否願意學著負責。", workUpright: "適合進修、實習、開始副業或學習可變現技能。", workReversed: "工作計畫停在想像，請把目標拆成可做的步驟。", lifeUpright: "今天適合從一個小習慣開始培養穩定。", lifeReversed: "別怕起步慢，怕的是一直不開始。"}),
