@@ -175,7 +175,7 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number,
   return lines;
 }
 
-type CardInput = { nameZh: string; orientationLabel?: string; position?: string; image: string };
+type CardInput = { nameZh: string; orientationLabel?: string; orientation?: "upright" | "reversed"; position?: string; image: string };
 
 async function drawBase(
   templateKey: ShareTemplateKey,
@@ -234,10 +234,12 @@ function drawCard(
   x: number, y: number, w: number, h: number,
   rotateDeg: number,
   borderColor: string,
+  reversed = false,
 ) {
   ctx.save();
   ctx.translate(x + w / 2, y + h / 2);
-  ctx.rotate((rotateDeg * Math.PI) / 180);
+  // 逆位：牌面本身旋轉 180°（再疊加版式微傾），與結果頁正逆位一致
+  ctx.rotate(((rotateDeg + (reversed ? 180 : 0)) * Math.PI) / 180);
   ctx.shadowColor = "rgba(5,8,24,0.45)";
   ctx.shadowBlur = 36;
   ctx.shadowOffsetY = 16;
@@ -302,7 +304,7 @@ export async function generateShareStoryImage(options: {
   const { canvas, ctx, tpl, W } = await drawBase(options.template, options.topicLabel ?? "", options.siteUrl);
   const cardImg = await loadImage(options.card.image).catch(() => null);
   const CARD_W = 400, CARD_H = 600;
-  drawCard(ctx, cardImg, (W - CARD_W) / 2, 520, CARD_W, CARD_H, -2, tpl.panelBorder);
+  drawCard(ctx, cardImg, (W - CARD_W) / 2, 520, CARD_W, CARD_H, -2, tpl.panelBorder, options.card.orientation === "reversed" || options.card.orientationLabel === "逆位");
 
   ctx.textAlign = "center";
   ctx.font = `600 58px ${SERIF}`;
@@ -336,14 +338,14 @@ export async function generateThreeCardShareStoryImage(options: {
   for (let i = 0; i < 3; i += 1) {
     const x = startX + i * (CW + GAP);
     const y = 560 + (i === 1 ? -22 : 0);
-    drawCard(ctx, imgs[i], x, y, CW, CH, rotations[i], tpl.panelBorder);
+    drawCard(ctx, imgs[i], x, y, CW, CH, rotations[i], tpl.panelBorder, options.cards[i]?.orientation === "reversed" || options.cards[i]?.orientationLabel === "逆位");
     ctx.textAlign = "center";
     ctx.font = `400 29px ${SERIF}`;
     ctx.fillStyle = tpl.sub;
     ctx.fillText(options.cards[i]?.position ?? defaults[i], x + CW / 2, y + CH + 58);
     ctx.font = `600 38px ${SERIF}`;
     ctx.fillStyle = tpl.text;
-    ctx.fillText((options.cards[i]?.nameZh ?? "").slice(0, 8), x + CW / 2, y + CH + 112);
+    ctx.fillText(`${options.cards[i]?.nameZh ?? ""}${options.cards[i]?.orientationLabel ? ` · ${options.cards[i].orientationLabel}` : ""}`.slice(0, 10), x + CW / 2, y + CH + 112);
   }
   const quote = extractShareQuote(
     options.readingText,
