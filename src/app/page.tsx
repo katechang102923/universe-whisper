@@ -191,13 +191,10 @@ export default function Home() {
           priority
           className="hero-blend pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-[72%_center] lg:block"
         />
-        <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#0d1226]/92 via-[#0d1226]/55 to-transparent lg:block" />
+        <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#0d1226]/95 via-[#0d1226]/72 via-45% to-transparent to-78% lg:block" />
         <div className="relative flex min-h-[82svh] flex-col justify-end px-5 pb-10 pt-28 sm:px-6 lg:block lg:min-h-0 lg:px-0 lg:pb-24 lg:pt-20">
           <div className="relative min-w-0 lg:max-w-[46%]">
-            <p className="hidden text-sm tracking-[0.28em] text-[#c9a86a]/90 lg:block">
-              宇宙偷偷話
-            </p>
-            <h1 className="font-display max-w-[11em] text-[2.45rem] font-semibold leading-[1.32] text-[#f2ead8] [text-shadow:0_2px_18px_rgba(6,8,24,0.65)] sm:text-6xl sm:leading-[1.3] lg:mt-7 lg:[text-shadow:none]">
+            <h1 className="font-display max-w-[11em] text-[2.45rem] font-semibold leading-[1.32] text-[#f2ead8] [text-shadow:0_2px_18px_rgba(6,8,24,0.65)] sm:text-6xl sm:leading-[1.3] lg:[text-shadow:none]">
               有些心事，
               <br />
               說不出口。
@@ -205,8 +202,8 @@ export default function Home() {
             <p className="font-display mt-4 text-xl leading-relaxed text-[#e3c98f] [text-shadow:0_1px_12px_rgba(6,8,24,0.7)] sm:text-2xl lg:mt-6 lg:text-[#dcc08d] lg:[text-shadow:none]">
               那就交給今晚的星星吧。
             </p>
-            <p className="mt-6 hidden max-w-[30em] text-base leading-8 text-[#f2ead8]/75 lg:block">
-              不用把話說得很完整。心裡惦記著的那件事，抽一張牌，陪你慢慢看。
+            <p className="mt-5 max-w-[30em] text-[0.95rem] leading-8 text-[#f2ead8]/82 [text-shadow:0_1px_10px_rgba(6,8,24,0.65)] lg:mt-6 lg:text-base lg:text-[#f2ead8]/78 lg:[text-shadow:none]">
+              關於愛情、工作，或最近讓你睡不著的那件事。在這裡，留一點時間給自己。
             </p>
 
             <div className="mt-7 lg:mt-10">
@@ -217,19 +214,7 @@ export default function Home() {
                 抽一張屬於你的塔羅牌
               </Link>
               <p className="mt-4 text-sm leading-7 text-[#f2ead8]/78 lg:mt-5 lg:text-[#f2ead8]/60">
-                每日免費抽一次，不用登入。
-                <span className="hidden lg:inline">
-                  想把今晚的牌收好，可以存到{" "}
-                  <a
-                    href={lineAddFriendUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[#dcc08d] underline decoration-[#c9a86a]/50 underline-offset-4 transition hover:text-[#f2ead8]"
-                  >
-                    LINE 收藏
-                  </a>
-                  。
-                </span>
+                每日免費一抽，不需註冊
               </p>
             </div>
 
@@ -251,18 +236,6 @@ export default function Home() {
         <p className="text-xs tracking-[0.28em] text-[#9a8bb8]">今日宇宙訊息</p>
         <p className="font-display mt-2.5 text-lg leading-9 text-[#f2ead8]/88">
           {todayMessage}
-        </p>
-        <p className="mt-3 text-sm leading-7 text-[#f2ead8]/58">
-          抽完的牌可以存到{" "}
-          <a
-            href={lineAddFriendUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="text-[#dcc08d] underline decoration-[#c9a86a]/50 underline-offset-4"
-          >
-            LINE 收藏
-          </a>
-          ，哪天想回來看，它都還在。
         </p>
       </div>
 
