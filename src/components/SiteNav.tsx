@@ -313,7 +313,7 @@ export function SiteNav() {
         aria-expanded={open}
         aria-label="開啟導覽選單"
         onClick={() => setOpen((c) => !c)}
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-white/8 text-moon transition hover:bg-white/12 md:hidden"
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/8 text-moon transition hover:bg-white/12 md:hidden"
       >
         <span className="relative h-4 w-5">
           <span

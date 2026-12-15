@@ -39,24 +39,18 @@ const positionDisplayLabels: Record<NonNullable<TarotCardFaceData["position"]>, 
 export function TarotCardBack({ compact = false }: { compact?: boolean }) {
   return (
     <div
-      className={`tarot-card-back aspect-[2/3] w-full ${
+      className={`tarot-card-back relative aspect-[2/3] w-full overflow-hidden ${
         compact ? "max-w-[280px]" : "max-w-[420px]"
-      } rounded-[28px] shadow-glow`}
+      } rounded-[14px] border border-[#c9a86a]/45 shadow-[0_18px_44px_rgba(4,7,26,0.42)]`}
     >
       <Image
-        src="/images/hero/main-cosmic-cat.webp"
-        alt="宇宙偷偷話"
+        src="/images/brand/card-back.webp"
+        alt="宇宙偷偷話牌背：星月與封緘的信"
         fill
         sizes={compact ? "280px" : "(max-width: 768px) 86vw, 420px"}
-        className="rounded-[28px] object-cover object-center"
+        className="object-cover object-center"
         priority={false}
       />
-      <div className="absolute inset-0 rounded-[28px] bg-gradient-to-b from-midnight/10 via-transparent to-midnight/55" />
-      <p className="absolute bottom-4 left-0 right-0 z-10 text-center text-sm tracking-[0.28em] text-lavender/82 drop-shadow-md">
-        <span className="mr-1 text-[#d8bd70]/75">✦</span>
-        COSMIC TAROT
-        <span className="ml-1 text-[#d8bd70]/75">✦</span>
-      </p>
     </div>
   );
 }
