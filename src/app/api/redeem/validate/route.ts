@@ -11,6 +11,64 @@ import { DB_BUSY_MESSAGE, isQuotaError } from "@/lib/apiErrors";
 
 export const runtime = "nodejs";
 
+type ResultData = {
+  question?: string;
+  type?: string;
+  spreadType?: string;
+  topic?: string | null;
+  fullText?: string;
+  unlocked?: boolean;
+  cards?: Array<Record<string, unknown>>;
+  readingPayload?: {
+    cards?: unknown[];
+    topic?: string;
+    question?: string;
+  } | null;
+};
+
+/** 舊結果沒有 readingPayload 時，用已存的牌組/問題組裝生成 payload */
+function buildPayloadFromResult(result: ResultData) {
+  if (result.readingPayload?.cards?.length) {
+    return {
+      cards: result.readingPayload.cards,
+      topic: result.readingPayload.topic ?? result.topic ?? "general",
+      question: result.readingPayload.question ?? result.question ?? "",
+    };
+  }
+  const cards = (result.cards ?? []).map((c) => ({
+    name: c.name,
+    nameEn: c.nameEn,
+    nameZh: c.nameZh,
+    suit: c.suit,
+    position: c.orientation === "reversed" || c.orientation === "逆位" ? "reversed" : "upright",
+    keywords: c.keywords,
+  }));
+  return { cards, topic: result.topic ?? "general", question: result.question ?? "" };
+}
+
+/** 付費兌換時才生成完整解讀；生成失敗回傳空字串，呼叫端不扣次數 */
+async function generateFullText(req: NextRequest, result: ResultData): Promise<string> {
+  const payload = buildPayloadFromResult(result);
+  if (!payload.cards.length) return "";
+  try {
+    const res = await fetch(new URL("/api/tarot-reading", req.url), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...payload,
+        readingMode: "premium",
+        paidMode: true,
+      }),
+      cache: "no-store",
+    });
+    const data = (await res.json().catch(() => ({}))) as { reading?: string };
+    return (data.reading ?? "").replace(/\*\*/g, "").trim();
+  } catch (err) {
+    console.error("[redeem/validate] generate failed:", err);
+    return "";
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -25,23 +83,74 @@ export async function POST(req: NextRequest) {
 
     const normalizedCode = code.trim().toUpperCase();
     const db = getAdminDb();
+    const codeRef = db.collection(REDEEM_CODES_COLLECTION).doc(normalizedCode);
+    const resultRef = db.collection(LINE_RESULTS_COLLECTION).doc(resultId);
+
+    // ── 生成前預檢（不扣次數）：確認通行碼與結果可用 ─────────────────────────
+    const [codeSnapPre, resultSnapPre] = await Promise.all([
+      codeRef.get(),
+      resultRef.get(),
+    ]);
+    if (!codeSnapPre.exists || !resultSnapPre.exists) {
+      return NextResponse.json(
+        { ok: false, errorCode: "NOT_FOUND" as RedeemErrorCode },
+        { status: 400 },
+      );
+    }
+    const codePre = codeSnapPre.data() as RedeemCodeData;
+    const resultPre = resultSnapPre.data() as ResultData;
+    const expiresPre =
+      codePre.expiresAt instanceof Date
+        ? codePre.expiresAt
+        : (codePre.expiresAt as import("firebase-admin/firestore").Timestamp).toDate();
+    if (codePre.status === "used_up" || codePre.remainingUses <= 0) {
+      return NextResponse.json({ ok: false, errorCode: "USED_UP" as RedeemErrorCode }, { status: 400 });
+    }
+    if (codePre.status === "disabled") {
+      return NextResponse.json({ ok: false, errorCode: "DISABLED" as RedeemErrorCode }, { status: 400 });
+    }
+    if (codePre.status === "expired" || new Date() > expiresPre) {
+      return NextResponse.json({ ok: false, errorCode: "EXPIRED" as RedeemErrorCode }, { status: 400 });
+    }
+    if ((codePre.usedLogs ?? []).some((log) => log.resultId === resultId)) {
+      // 已解鎖過同一結果：直接回傳既有完整解讀，不重複扣次
+      const existing = (resultPre.fullText ?? "").replace(/\*\*/g, "").trim();
+      if (existing) {
+        return NextResponse.json({
+          ok: true,
+          remainingUses: codePre.remainingUses,
+          fullText: existing,
+        });
+      }
+      return NextResponse.json(
+        { ok: false, errorCode: "ALREADY_USED" as RedeemErrorCode },
+        { status: 400 },
+      );
+    }
+
+    // ── 完整解讀付費後才生成（舊結果已有 fullText 則直接使用）────────────────
+    let generatedText = (resultPre.fullText ?? "").replace(/\*\*/g, "").trim();
+    if (!generatedText) {
+      generatedText = await generateFullText(req, resultPre);
+      if (!generatedText) {
+        return NextResponse.json(
+          { ok: false, errorCode: "SERVER_ERROR" as RedeemErrorCode },
+          { status: 500 },
+        );
+      }
+    }
 
     type TxResult =
       | { ok: true; remainingUses: number; fullText: string }
       | { ok: false; errorCode: RedeemErrorCode };
 
     const txResult: TxResult = await db.runTransaction(async (tx) => {
-      // ── 讀取兌換碼 ─────────────────────────────────────────────────────────
-      const codeRef = db.collection(REDEEM_CODES_COLLECTION).doc(normalizedCode);
       const codeSnap = await tx.get(codeRef);
-
       if (!codeSnap.exists) {
         return { ok: false, errorCode: "NOT_FOUND" as RedeemErrorCode };
       }
-
       const codeData = codeSnap.data() as RedeemCodeData;
 
-      // ── 狀態檢查 ───────────────────────────────────────────────────────────
       if (codeData.status === "used_up") {
         return { ok: false, errorCode: "USED_UP" as RedeemErrorCode };
       }
@@ -49,7 +158,6 @@ export async function POST(req: NextRequest) {
         return { ok: false, errorCode: "DISABLED" as RedeemErrorCode };
       }
 
-      // ── 過期檢查 ───────────────────────────────────────────────────────────
       const now = new Date();
       const expiresAt =
         codeData.expiresAt instanceof Date
@@ -63,13 +171,11 @@ export async function POST(req: NextRequest) {
         return { ok: false, errorCode: "EXPIRED" as RedeemErrorCode };
       }
 
-      // ── 次數檢查 ───────────────────────────────────────────────────────────
       if (codeData.remainingUses <= 0) {
         tx.update(codeRef, { status: "used_up" });
         return { ok: false, errorCode: "USED_UP" as RedeemErrorCode };
       }
 
-      // ── 重複解鎖檢查（同一 resultId + 同一 code） ─────────────────────────
       const alreadyUsed = (codeData.usedLogs ?? []).some(
         (log) => log.resultId === resultId,
       );
@@ -77,23 +183,14 @@ export async function POST(req: NextRequest) {
         return { ok: false, errorCode: "ALREADY_USED" as RedeemErrorCode };
       }
 
-      // ── 讀取塔羅結果 ──────────────────────────────────────────────────────
-      const resultRef = db.collection(LINE_RESULTS_COLLECTION).doc(resultId);
       const resultSnap = await tx.get(resultRef);
-
       if (!resultSnap.exists) {
         return { ok: false, errorCode: "NOT_FOUND" as RedeemErrorCode };
       }
+      const resultData = resultSnap.data() as ResultData;
+      const finalText =
+        (resultData.fullText ?? "").replace(/\*\*/g, "").trim() || generatedText;
 
-      const resultData = resultSnap.data() as {
-        question?: string;
-        type?: string;
-        spreadType?: string;
-        fullText?: string;
-        unlocked?: boolean;
-      };
-
-      // ── 扣除次數（Atomic） ────────────────────────────────────────────────
       const newRemainingUses = codeData.remainingUses - 1;
       const newStatus = newRemainingUses <= 0 ? "used_up" : "active";
 
@@ -119,14 +216,9 @@ export async function POST(req: NextRequest) {
         usedLogs: FieldValue.arrayUnion(logEntry),
       });
 
-      // ── 標記結果為已解鎖 ──────────────────────────────────────────────────
-      tx.update(resultRef, { unlocked: true });
+      tx.update(resultRef, { unlocked: true, fullText: finalText });
 
-      return {
-        ok: true,
-        remainingUses: newRemainingUses,
-        fullText: (resultData.fullText ?? "").replace(/\*\*/g, "").trim(),
-      };
+      return { ok: true, remainingUses: newRemainingUses, fullText: finalText };
     });
 
     if (!txResult.ok) {
