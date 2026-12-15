@@ -335,7 +335,7 @@ a {
   background-size:
     90px 90px,
     138px 138px;
-  opacity: 0.12;
+  opacity: 0;
 }
 
 .cosmic-reading-card > * {
@@ -919,3 +919,41 @@ body {
   .envelope-open, .wax-seal-pulse, .wax-stamp,
   .ritual-reveal-card, .riffle-card-left, .riffle-card-right { animation: none !important; }
 }
+
+/* ── 宇宙來信：奶油白復古信紙（免費與付費共用）── */
+.letter-paper {
+  position: relative;
+  background:
+    radial-gradient(ellipse 120% 60% at 50% 0%, rgba(201,168,106,0.07), transparent 60%),
+    #f6efdd;
+  color: #3d2c1e;
+  border: 1px solid rgba(169,131,74,0.45);
+  border-radius: 6px;
+  box-shadow: 0 18px 44px rgba(3,5,16,0.35), inset 0 0 0 4px #f6efdd, inset 0 0 0 5px rgba(169,131,74,0.28);
+  padding: 28px 22px 32px;
+}
+@media (min-width: 640px) { .letter-paper { padding: 40px 44px 44px; } }
+.letter-paper::before, .letter-paper::after {
+  position: absolute; color: rgba(169,131,74,0.55); font-size: 15px; pointer-events: none; content: "☾";
+}
+.letter-paper::before { top: 10px; left: 14px; }
+.letter-paper::after { bottom: 10px; right: 14px; }
+.letter-eyebrow { font-size: 13px; letter-spacing: 0.24em; color: #7a5c2c; }
+.letter-title { font-family: inherit; font-size: 24px; font-weight: 600; line-height: 1.5; color: #33241a; }
+.letter-body { font-size: 18px; line-height: 1.85; color: #3d2c1e; text-align: left; overflow-wrap: anywhere; }
+.letter-body p + p { margin-top: 1em; }
+.letter-muted { color: #6b543c; }
+.letter-rule { border-top: 1px solid rgba(169,131,74,0.35); }
+/* 信紙內既有深色元件的文字改深棕，確保對比 */
+.letter-paper .text-moon, .letter-paper .text-moon\/80, .letter-paper .text-moon\/82,
+.letter-paper .text-moon\/84, .letter-paper .text-moon\/86, .letter-paper .text-moon\/72,
+.letter-paper .text-moon\/78, .letter-paper .text-moon\/65, .letter-paper .text-moon\/62,
+.letter-paper .text-moon\/55, .letter-paper .text-moon\/50, .letter-paper .text-moon\/48 {
+  color: #3d2c1e !important;
+}
+.letter-paper .text-lavender\/70, .letter-paper .text-lavender\/62, .letter-paper .text-lavender\/58,
+.letter-paper .text-\[\#d8bd70\], .letter-paper .text-\[\#d8bd70\]\/75, .letter-paper .text-\[\#d8bd70\]\/70,
+.letter-paper .text-\[\#d8bd70\]\/68, .letter-paper .text-\[\#d8bd70\]\/65 {
+  color: #7a5c2c !important;
+}
+.letter-paper article, .letter-paper li { background: transparent !important; box-shadow: none !important; }
