@@ -436,13 +436,9 @@ export function DailyFortuneClient() {
         });
       img.src = ZODIAC_IMAGES[slug];
     };
-    // 先載入上次選擇的星座，其餘延後到閒置時，避免 12 張同時搶頻寬讓首圖更慢
+    // 只預載上次選擇的星座；其餘在點選時才載入，避免一次下載 12 張插圖搶頻寬
     const saved = window.localStorage.getItem(LS_KEY) as ZodiacSlug | null;
     if (saved && ZODIAC_ORDER.includes(saved)) loadOne(saved);
-    const idle = window.setTimeout(() => {
-      ZODIAC_ORDER.filter((slug) => slug !== saved).forEach(loadOne);
-    }, 1200);
-    return () => window.clearTimeout(idle);
   }, []); // run once on mount
 
   // Mobile: scroll to detail when sign selected
@@ -633,6 +629,7 @@ export function DailyFortuneClient() {
                         return next as ReadonlySet<ZodiacSlug>;
                       })
                     }
+                    decoding="async"
                     className="absolute inset-0 h-full w-full object-contain p-2"
                     style={{
                       opacity: loadedSlugs.has(selectedSlug) ? 1 : 0,
