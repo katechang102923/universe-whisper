@@ -17,20 +17,20 @@ export function FeatureCard({ gradient, icon, title, description, href, badge }:
   return (
     <Link
       href={href}
-      className="group block overflow-hidden rounded-[1.75rem] border border-white/10 bg-midnight/54 shadow-[0_18px_54px_rgba(4,7,26,0.22)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-2 hover:border-white/22 hover:shadow-[0_12px_48px_rgba(203,184,255,0.28)]"
+      className="glass-panel group block h-full overflow-hidden rounded-[1.75rem] transition-all duration-300 hover:-translate-y-1.5 hover:border-gold/40 hover:shadow-[0_24px_64px_rgba(2,4,18,0.5),0_0_36px_rgba(216,189,112,0.16)] active:scale-[0.98]"
     >
       {/* Top gradient accent bar */}
       <div className={`h-1 bg-gradient-to-r ${gradient}`} />
 
       <div className="p-5 sm:p-6">
         {/* Icon container */}
-        <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/12 bg-white/8 shadow-[0_10px_24px_rgba(4,7,26,0.14)]">
+        <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-gold/30 bg-gold/10 shadow-[0_10px_24px_rgba(4,7,26,0.2),0_0_20px_rgba(216,189,112,0.14)]">
           {icon}
         </div>
 
         {/* Title + optional badge */}
         <div className="flex items-center gap-2">
-          <h3 className="text-lg font-semibold text-moon">{title}</h3>
+          <h3 className="font-display text-lg font-bold text-moon">{title}</h3>
           {badge ? (
             <span className="rounded-full border border-aurora/38 bg-aurora/12 px-2 py-0.5 text-xs text-aurora">
               {badge}

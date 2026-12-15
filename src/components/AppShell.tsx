@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { SiteNav } from "@/components/SiteNav";
-import { AdminFooterLink } from "@/components/AdminFooterLink";
 import { TrafficAnalyticsTracker } from "@/components/TrafficAnalyticsTracker";
 
 const footerLinks = [
@@ -23,10 +22,11 @@ export function AppShell({
   return (
     <main className={`star-field min-h-screen overflow-hidden ${adminMode ? "admin-shell" : ""}`}>
       <TrafficAnalyticsTracker />
-      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-4 sm:px-8">
-        <header className="glass-card sticky top-3 z-20 flex items-center justify-between gap-3 rounded-full px-4 py-3">
-          <Link href="/" className="text-sm font-semibold tracking-[0.18em] text-moon sm:text-base">
-            宇宙偷偷話
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-4 sm:px-6 lg:px-8">
+        <header className="glass-card sticky top-3 z-30 flex items-center justify-between gap-3 rounded-full border-gold/20 px-4 py-2.5 shadow-[0_18px_50px_rgba(2,4,18,0.45)] sm:px-5">
+          <Link href="/" className="flex shrink-0 items-center gap-2 text-moon" aria-label="宇宙偷偷話首頁">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-gold/45 bg-gold/12 text-base text-gold shadow-[0_0_18px_rgba(216,189,112,0.35)]" aria-hidden="true">✦</span>
+            <span className="font-display text-base font-bold tracking-[0.14em] sm:text-lg">宇宙偷偷話</span>
           </Link>
           <SiteNav />
         </header>
@@ -43,7 +43,7 @@ export function AppShell({
           ) : (
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
               <div>
-                <p className="font-semibold tracking-[0.18em] text-moon">宇宙偷偷話 Universe Whisper</p>
+                <p className="font-display font-bold tracking-[0.14em] text-moon">✦ 宇宙偷偷話 <span className="text-moon/50">Universe Whisper</span></p>
                 <p className="mt-2 max-w-2xl leading-7">
                   內容僅供娛樂、自我探索與心靈陪伴參考，不構成醫療、法律、投資、財務或心理治療等專業建議。
                 </p>
@@ -53,7 +53,6 @@ export function AppShell({
                     ciut0000@gmail.com
                   </a>
                 </p>
-                <AdminFooterLink />
               </div>
               <nav className="flex flex-wrap gap-x-4 gap-y-2 md:justify-end">
                 {footerLinks.map((item) => (
