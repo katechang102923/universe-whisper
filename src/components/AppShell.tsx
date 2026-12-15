@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { AdminFooterLink } from "@/components/AdminFooterLink";
 import { SiteNav } from "@/components/SiteNav";
 import { TrafficAnalyticsTracker } from "@/components/TrafficAnalyticsTracker";
 
-const footerLinks = [
+// Footer 連結分兩組精簡呈現：SEO 占卜入口／法律與客服說明（勿刪，SEO 與合規需要）
+const footerServiceLinks = [
   { href: "/tarot", label: "免費塔羅抽牌" },
   { href: "/tarot/love", label: "感情塔羅" },
   { href: "/tarot/work", label: "工作塔羅" },
@@ -12,6 +14,9 @@ const footerLinks = [
   { href: "/daily", label: "今日星座運勢" },
   { href: "/astro-profile", label: "四核心星座" },
   { href: "/tarot-cards", label: "塔羅牌介紹" },
+];
+
+const footerLegalLinks = [
   { href: "/payment-info", label: "付款說明" },
   { href: "/privacy", label: "隱私政策" },
   { href: "/terms", label: "服務條款" },
@@ -45,9 +50,9 @@ export function AppShell({
           {adminMode ? (
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#f2ead8]/75">
               <span>宇宙偷偷話 · 後台管理</span>
-              <nav className="flex gap-4">
+              <nav className="flex items-center gap-4" aria-label="後台頁尾導覽">
                 <Link href="/" className="inline-flex min-h-[44px] items-center transition hover:text-[#f2ead8]">回到前台</Link>
-                <Link href="/admin/usage" className="inline-flex min-h-[44px] items-center transition hover:text-[#f2ead8]">後台總覽</Link>
+                <AdminFooterLink />
               </nav>
             </div>
           ) : (
@@ -70,13 +75,25 @@ export function AppShell({
                   </a>
                 </p>
               </div>
-              <nav className="flex flex-wrap gap-x-5 gap-y-2.5 md:max-w-xs md:justify-end">
-                {footerLinks.map((item) => (
-                  <Link key={item.href} href={item.href} className="inline-flex min-h-[44px] items-center transition hover:text-[#f2ead8]">
-                    {item.label}
-                  </Link>
-                ))}
-              </nav>
+              <div className="flex flex-col gap-4">
+                <nav className="flex flex-wrap gap-x-5 gap-y-1 md:max-w-md md:justify-end" aria-label="占卜服務">
+                  {footerServiceLinks.map((item) => (
+                    <Link key={item.href} href={item.href} className="inline-flex min-h-[44px] items-center transition hover:text-[#f2ead8]">
+                      {item.label}
+                    </Link>
+                  ))}
+                </nav>
+                <nav className="flex flex-wrap gap-x-5 gap-y-1 border-t border-[#c9a86a]/15 pt-2 md:max-w-md md:justify-end" aria-label="法律與客服說明">
+                  {footerLegalLinks.map((item) => (
+                    <Link key={item.href} href={item.href} className="inline-flex min-h-[44px] items-center transition hover:text-[#f2ead8]">
+                      {item.label}
+                    </Link>
+                  ))}
+                </nav>
+                <div className="flex md:justify-end">
+                  <AdminFooterLink />
+                </div>
+              </div>
             </div>
           )}
         </footer>

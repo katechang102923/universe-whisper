@@ -21,7 +21,7 @@ function GoogleAuthDesktop() {
   } = useAuth();
   const [busy, setBusy] = useState(false);
 
-  if (loading) return null;
+  if (loading || !user) return null;
 
   if (!firebaseConfigured) {
     return (
@@ -104,7 +104,7 @@ function GoogleAuthMobile({ onClose }: { onClose: () => void }) {
   } = useAuth();
   const [busy, setBusy] = useState(false);
 
-  if (loading) return null;
+  if (loading || !user) return null;
 
   if (!firebaseConfigured) {
     return (
@@ -300,6 +300,8 @@ export function SiteNav() {
         </Link>
       </nav>
 
+      <GoogleAuthDesktop />
+
       {/* Hamburger — 手機 */}
       <button
         type="button"
@@ -389,6 +391,7 @@ export function SiteNav() {
             四核心星座
           </Link>
 
+          <GoogleAuthMobile onClose={() => setOpen(false)} />
         </nav>
       )}
     </div>

@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 /**
- * Provides "← 返回" and "⌂ 首頁" actions.
+ * Provides a single "← 返回" action.
+ * 首頁入口統一由 Header Logo 提供，不再重複放「⌂ 首頁」按鈕。
  *
  * Back logic:
  *   1. If the user arrived from within the same site (document.referrer same origin),
@@ -42,13 +42,6 @@ export function PageNavActions({ className }: { className?: string }) {
       >
         ← 返回
       </button>
-      <Link
-        href="/"
-        className="page-nav-link"
-        aria-label="回到首頁"
-      >
-        ⌂ 首頁
-      </Link>
     </div>
   );
 }
