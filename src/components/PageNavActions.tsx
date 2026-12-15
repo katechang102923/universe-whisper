@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
  *   2. If history.length > 1, also try router.back() (handles in-app SPA navigation).
  *   3. Fallback: navigate to "/" so the user is never stranded.
  *
- * Style matches the site's glass / star-field aesthetic.
+ * Style: design-system .page-nav-link（深夜藍、古金細邊、小圓角）。
  * Touch target is min-h-[44px] to comply with mobile accessibility guidelines.
  */
 export function PageNavActions({ className }: { className?: string }) {
@@ -33,18 +33,18 @@ export function PageNavActions({ className }: { className?: string }) {
   }
 
   return (
-    <div className={`flex items-center gap-2 ${className ?? ""}`}>
+    <div className={`page-nav ${className ?? ""}`}>
       <button
         type="button"
         onClick={handleBack}
-        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/12 bg-white/8 px-4 text-sm text-moon/72 transition hover:bg-white/12 hover:text-moon active:scale-95"
+        className="page-nav-link"
         aria-label="返回上一頁"
       >
         ← 返回
       </button>
       <Link
         href="/"
-        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/12 bg-white/8 px-4 text-sm text-moon/72 transition hover:bg-white/12 hover:text-moon active:scale-95"
+        className="page-nav-link"
         aria-label="回到首頁"
       >
         ⌂ 首頁

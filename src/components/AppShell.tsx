@@ -30,10 +30,10 @@ export function AppShell({
   return (
     <main className={`star-field min-h-screen overflow-hidden ${adminMode ? "admin-shell" : ""}`}>
       <TrafficAnalyticsTracker />
-      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 pb-4 pt-0 sm:px-6 sm:py-4 lg:px-8">
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1180px] flex-col px-5 pb-4 pt-0 sm:px-6 sm:py-4 lg:px-8">
         <header className="sticky top-0 z-30 -mx-5 border-b border-[#c9a86a]/22 bg-[#0d1226]/95 px-5 py-2.5 sm:-mx-6 sm:px-6 sm:py-3.5 lg:-mx-8 lg:px-8">
           <div className="flex items-center justify-between gap-3">
-            <Link href="/" className="flex shrink-0 items-center gap-2.5 text-[#f2ead8]" aria-label="宇宙偷偷話首頁">
+            <Link href="/" className="flex min-h-[44px] shrink-0 items-center gap-2.5 text-[#f2ead8]" aria-label="宇宙偷偷話首頁">
               <Image src="/images/brand/logo-mark.webp" alt="" width={600} height={600} className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#c9a86a]/60 sm:h-10 sm:w-10" />
               <span className="font-display text-base font-semibold tracking-[0.18em] sm:text-xl">宇宙偷偷話</span>
             </Link>
@@ -41,13 +41,13 @@ export function AppShell({
           </div>
         </header>
         {children}
-        <footer className={`mt-auto border-t border-[#c9a86a]/22 text-sm text-[#f2ead8]/72 ${adminMode ? "py-4" : "py-8"}`}>
+        <footer className={`mt-auto border-t border-[#c9a86a]/22 text-sm leading-7 text-[#f2ead8]/80 ${adminMode ? "py-4" : "py-8"}`}>
           {adminMode ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#f2ead8]/42">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#f2ead8]/75">
               <span>宇宙偷偷話 · 後台管理</span>
               <nav className="flex gap-4">
-                <Link href="/" className="transition hover:text-[#f2ead8]">回到前台</Link>
-                <Link href="/admin/usage" className="transition hover:text-[#f2ead8]">後台總覽</Link>
+                <Link href="/" className="inline-flex min-h-[44px] items-center transition hover:text-[#f2ead8]">回到前台</Link>
+                <Link href="/admin/usage" className="inline-flex min-h-[44px] items-center transition hover:text-[#f2ead8]">後台總覽</Link>
               </nav>
             </div>
           ) : (
@@ -57,22 +57,22 @@ export function AppShell({
                   <Image src="/images/brand/logo-mark.webp" alt="" width={600} height={600} className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#c9a86a]/40" />
                   <span className="font-display font-semibold tracking-[0.18em] text-[#f2ead8]">宇宙偷偷話</span>
                 </p>
-                <p className="font-display mt-3 text-sm text-[#dcc08d]/85">
+                <p className="font-display mt-3 text-sm text-[#dcc08d]">
                   有些心事，說不出口——那就交給今晚的星星吧。
                 </p>
                 <p className="mt-3 max-w-2xl leading-7">
                   內容僅供娛樂、自我探索與心靈陪伴參考，不構成醫療、法律、投資、財務或心理治療等專業建議。
                 </p>
-                <p className="mt-2 text-[#f2ead8]/58">
+                <p className="mt-2 text-[#f2ead8]/80">
                   客服信箱：{" "}
-                  <a href="mailto:ciut0000@gmail.com" className="underline underline-offset-2 transition hover:text-[#f2ead8]">
+                  <a href="mailto:ciut0000@gmail.com" className="inline-flex min-h-[44px] items-center underline underline-offset-2 transition hover:text-[#f2ead8]">
                     ciut0000@gmail.com
                   </a>
                 </p>
               </div>
               <nav className="flex flex-wrap gap-x-5 gap-y-2.5 md:max-w-xs md:justify-end">
                 {footerLinks.map((item) => (
-                  <Link key={item.href} href={item.href} className="transition hover:text-[#f2ead8]">
+                  <Link key={item.href} href={item.href} className="inline-flex min-h-[44px] items-center transition hover:text-[#f2ead8]">
                     {item.label}
                   </Link>
                 ))}

@@ -5,13 +5,6 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 
-// 次要導覽項目（不含主 CTA 塔羅抽牌）
-const secondaryNavItems = [
-  { href: "/redeem/check", label: "查詢次數" },
-  { href: "/daily", label: "今日運勢" },
-  { href: "/tarot-cards", label: "塔羅牌介紹" },
-];
-
 // ── Google Auth 區塊（桌機） ────────────────────────────────────────────────
 
 function GoogleAuthDesktop() {
@@ -32,7 +25,7 @@ function GoogleAuthDesktop() {
 
   if (!firebaseConfigured) {
     return (
-      <span className="hidden text-xs text-red-400/80 md:block">
+      <span className="hidden text-sm text-[#f0b4a8] md:block">
         Google 登入尚未設定
       </span>
     );
@@ -44,12 +37,12 @@ function GoogleAuthDesktop() {
         {isAdmin && (
           <Link
             href="/admin/usage"
-            className="rounded-full border border-lavender/30 bg-lavender/10 px-3 py-1.5 text-xs font-medium text-moon transition hover:bg-lavender/20"
+            className="inline-flex min-h-[44px] items-center rounded-md border border-[#c9a86a]/45 px-3 text-sm font-medium text-[#f2ead8] transition hover:bg-[#9a8bb8]/15"
           >
             管理後台
           </Link>
         )}
-        <div className="flex items-center gap-1.5 rounded-full border border-white/12 bg-white/6 px-3 py-1.5 text-xs text-moon/70">
+        <div className="flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#c9a86a]/30 bg-[#10162e] px-3 text-sm text-[#f2ead8]/80">
           <GoogleIcon />
           <span className="max-w-[160px] truncate">
             {sessionPending ? "建立 Session…" : user.email ?? "已登入"}
@@ -58,7 +51,7 @@ function GoogleAuthDesktop() {
         <button
           type="button"
           onClick={() => void signOut()}
-          className="rounded-full border border-white/10 px-3 py-1.5 text-xs text-moon/50 transition hover:bg-white/8 hover:text-moon"
+          className="inline-flex min-h-[44px] items-center rounded-md border border-[#c9a86a]/30 px-3 text-sm text-[#f2ead8]/80 transition hover:bg-[#9a8bb8]/15 hover:text-[#f2ead8]"
         >
           登出
         </button>
@@ -80,14 +73,14 @@ function GoogleAuthDesktop() {
             setBusy(false);
           }
         }}
-        className="flex items-center gap-1.5 rounded-full border border-white/14 bg-white/6 px-3 py-1.5 text-xs text-moon/70 transition hover:bg-white/12 hover:text-moon disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#c9a86a]/35 bg-[#10162e] px-3 text-sm text-[#f2ead8]/85 transition hover:bg-[#9a8bb8]/15 hover:text-[#f2ead8] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <GoogleIcon />
         {busy ? "登入中…" : "使用 Google 登入"}
       </button>
 
       {signInError && (
-        <p className="max-w-[280px] text-right text-[11px] leading-5 text-red-400/90">
+        <p className="max-w-[280px] text-right text-sm leading-6 text-[#f0b4a8]">
           {signInError}
         </p>
       )}
@@ -115,21 +108,21 @@ function GoogleAuthMobile({ onClose }: { onClose: () => void }) {
 
   if (!firebaseConfigured) {
     return (
-      <p className="px-4 py-2 text-xs text-red-400/80">Google 登入尚未設定</p>
+      <p className="px-4 py-2 text-sm text-[#f0b4a8]">Google 登入尚未設定</p>
     );
   }
 
   if (user) {
     return (
       <>
-        <div className="max-w-full truncate px-4 py-2 text-xs text-moon/44">
+        <div className="max-w-full truncate px-4 py-2 text-sm text-[#f2ead8]/75">
           {sessionPending ? "建立 Session…" : user.email ?? "已登入"}
         </div>
         {isAdmin && (
           <Link
             href="/admin/usage"
             onClick={onClose}
-            className="block rounded-md px-4 py-3 text-lavender/90 transition hover:bg-white/10"
+            className="flex min-h-[44px] items-center rounded-md px-4 py-3 text-[#dcc08d] transition hover:bg-[#9a8bb8]/15"
           >
             管理後台
           </Link>
@@ -140,7 +133,7 @@ function GoogleAuthMobile({ onClose }: { onClose: () => void }) {
             void signOut();
             onClose();
           }}
-          className="block w-full rounded-2xl px-4 py-3 text-left text-moon/60 transition hover:bg-white/10"
+          className="flex min-h-[44px] w-full items-center rounded-md px-4 py-3 text-left text-[#f2ead8]/80 transition hover:bg-[#9a8bb8]/15"
         >
           登出
         </button>
@@ -163,14 +156,14 @@ function GoogleAuthMobile({ onClose }: { onClose: () => void }) {
             onClose();
           }
         }}
-        className="flex w-full items-center gap-2 rounded-2xl px-4 py-3 text-left transition hover:bg-white/10 disabled:opacity-50"
+        className="flex min-h-[44px] w-full items-center gap-2 rounded-md px-4 py-3 text-left transition hover:bg-[#9a8bb8]/15 disabled:opacity-50"
       >
         <GoogleIcon />
         {busy ? "登入中…" : "使用 Google 登入"}
       </button>
 
       {signInError && (
-        <p className="px-4 pb-2 text-xs leading-5 text-red-400/90">
+        <p className="px-4 pb-2 text-sm leading-6 text-[#f0b4a8]">
           {signInError}
         </p>
       )}
@@ -238,13 +231,13 @@ export function SiteNav() {
   return (
     <div className="relative flex items-center gap-2">
       {/* Nav links — 桌機 */}
-      <nav className="hidden items-center gap-1 text-sm text-moon/76 md:flex">
+      <nav className="hidden items-center gap-1 text-sm text-[#f2ead8]/80 md:flex" aria-label="主要導覽">
         {/* 主 CTA：立即抽牌 → /tarot#tarot-mode-select */}
         <Link
           href="/tarot#tarot-mode-select"
           onClick={tarotNavClick}
           className={[
-            "flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#8f713c] px-4 py-2 font-display text-sm font-semibold tracking-[0.06em] transition",
+            "flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#8f713c] px-4 py-2 font-display text-sm font-semibold tracking-[0.06em] transition",
             isTarotActive
               ? "bg-[#c3a468] text-[#241d33]"
               : "bg-[#bfa066] text-[#241d33] hover:bg-[#cbb07a]",
@@ -258,10 +251,10 @@ export function SiteNav() {
         <Link
           href="/redeem/check"
           className={[
-            "rounded-md px-3 py-2 text-sm transition",
+            "inline-flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm transition",
             pathname === "/redeem/check"
               ? "border border-[#c9a86a]/45 text-[#dcc08d]"
-              : "text-moon/76 hover:bg-white/10 hover:text-moon",
+              : "hover:bg-[#9a8bb8]/15 hover:text-[#f2ead8]",
           ].join(" ")}
         >
           查詢次數
@@ -271,10 +264,10 @@ export function SiteNav() {
         <Link
           href="/daily"
           className={[
-            "rounded-md px-3 py-2 transition",
+            "inline-flex min-h-[44px] items-center rounded-md px-3 py-2 transition",
             pathname === "/daily"
-              ? "text-moon underline underline-offset-4"
-              : "hover:bg-white/10 hover:text-moon",
+              ? "border border-[#c9a86a]/45 text-[#dcc08d]"
+              : "hover:bg-[#9a8bb8]/15 hover:text-[#f2ead8]",
           ].join(" ")}
         >
           今日運勢
@@ -284,10 +277,10 @@ export function SiteNav() {
         <Link
           href="/tarot-cards"
           className={[
-            "rounded-md px-3 py-2 transition",
+            "inline-flex min-h-[44px] items-center rounded-md px-3 py-2 transition",
             pathname === "/tarot-cards"
-              ? "text-moon underline underline-offset-4"
-              : "hover:bg-white/10 hover:text-moon",
+              ? "border border-[#c9a86a]/45 text-[#dcc08d]"
+              : "hover:bg-[#9a8bb8]/15 hover:text-[#f2ead8]",
           ].join(" ")}
         >
           塔羅牌介紹
@@ -297,10 +290,10 @@ export function SiteNav() {
         <Link
           href="/astro-profile"
           className={[
-            "rounded-md px-3 py-2 transition",
+            "inline-flex min-h-[44px] items-center rounded-md px-3 py-2 transition",
             pathname === "/astro-profile"
-              ? "text-moon underline underline-offset-4"
-              : "hover:bg-white/10 hover:text-moon",
+              ? "border border-[#c9a86a]/45 text-[#dcc08d]"
+              : "hover:bg-[#9a8bb8]/15 hover:text-[#f2ead8]",
           ].join(" ")}
         >
           四核心星座
@@ -311,9 +304,9 @@ export function SiteNav() {
       <button
         type="button"
         aria-expanded={open}
-        aria-label="開啟導覽選單"
+        aria-label={open ? "關閉導覽選單" : "開啟導覽選單"}
         onClick={() => setOpen((c) => !c)}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/8 text-moon transition hover:bg-white/12 md:hidden"
+        className="flex h-11 w-11 items-center justify-center rounded-md border border-[#c9a86a]/40 bg-[#10162e] text-[#f2ead8] transition hover:bg-[#9a8bb8]/15 md:hidden"
       >
         <span className="relative h-4 w-5">
           <span
@@ -330,7 +323,7 @@ export function SiteNav() {
 
       {/* 下拉選單 — 手機 */}
       {open && (
-        <nav className="absolute right-0 top-12 z-30 w-60 rounded-lg border border-[#c9a86a]/30 bg-[#10162e]/97 p-2 text-sm text-moon shadow-glow md:hidden">
+        <nav className="absolute right-0 top-[52px] z-30 w-60 rounded-md border border-[#c9a86a]/40 bg-[#10162e] p-2 text-base text-[#f2ead8] shadow-[0_18px_44px_rgba(3,5,16,0.45)] md:hidden" aria-label="手機導覽">
           {/* 主 CTA */}
           <Link
             href="/tarot#tarot-mode-select"
@@ -351,10 +344,10 @@ export function SiteNav() {
             href="/redeem/check"
             onClick={() => setOpen(false)}
             className={[
-              "block rounded-md px-4 py-3 transition",
+              "flex min-h-[48px] items-center rounded-md px-4 py-3 transition",
               pathname === "/redeem/check"
                 ? "text-[#dcc08d]"
-                : "hover:bg-white/10",
+                : "hover:bg-[#9a8bb8]/15",
             ].join(" ")}
           >
             查詢次數
@@ -365,8 +358,8 @@ export function SiteNav() {
             href="/daily"
             onClick={() => setOpen(false)}
             className={[
-              "block rounded-md px-4 py-3 transition",
-              pathname === "/daily" ? "text-moon" : "hover:bg-white/10",
+              "flex min-h-[48px] items-center rounded-md px-4 py-3 transition",
+              pathname === "/daily" ? "border border-[#c9a86a]/45 text-[#dcc08d]" : "hover:bg-[#9a8bb8]/15",
             ].join(" ")}
           >
             今日運勢
@@ -377,8 +370,8 @@ export function SiteNav() {
             href="/tarot-cards"
             onClick={() => setOpen(false)}
             className={[
-              "block rounded-md px-4 py-3 transition",
-              pathname === "/tarot-cards" ? "text-moon" : "hover:bg-white/10",
+              "flex min-h-[48px] items-center rounded-md px-4 py-3 transition",
+              pathname === "/tarot-cards" ? "border border-[#c9a86a]/45 text-[#dcc08d]" : "hover:bg-[#9a8bb8]/15",
             ].join(" ")}
           >
             塔羅牌介紹
@@ -389,8 +382,8 @@ export function SiteNav() {
             href="/astro-profile"
             onClick={() => setOpen(false)}
             className={[
-              "block rounded-md px-4 py-3 transition",
-              pathname === "/astro-profile" ? "text-moon" : "hover:bg-white/10",
+              "flex min-h-[48px] items-center rounded-md px-4 py-3 transition",
+              pathname === "/astro-profile" ? "border border-[#c9a86a]/45 text-[#dcc08d]" : "hover:bg-[#9a8bb8]/15",
             ].join(" ")}
           >
             四核心星座
