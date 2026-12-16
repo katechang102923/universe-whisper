@@ -24,6 +24,9 @@ const footerLegalLinks = [
   { href: "/terms#refund-policy", label: "退款政策" },
   { href: "/contact", label: "聯絡我們" },
   { href: "/disclaimer", label: "娛樂聲明" },
+  { href: "/redeem/check", label: "通行碼查詢" },
+  { href: "https://www.threads.com/@universewhisper.tw", label: "Threads" },
+  { href: "https://www.instagram.com/universewhisper.tw/", label: "Instagram" },
 ];
 
 export function AppShell({
