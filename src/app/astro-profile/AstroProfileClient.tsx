@@ -373,7 +373,7 @@ export function AstroProfileClient() {
 
   // Poll order status when checking
   const pollOrderStatus = useCallback(async (order: string) => {
-    for (let attempt = 0; attempt < 12; attempt++) {
+    for (let attempt = 0; attempt < 6; attempt++) {
       try {
         const res = await fetch(`/api/astro-profile/order-status?merchantTradeNo=${encodeURIComponent(order)}`);
         const data = await readJsonResponse<{ ok: boolean; paid?: boolean; status?: string }>(res, { ok: false });
@@ -391,9 +391,9 @@ export function AstroProfileClient() {
           return;
         }
       } catch { /* network error, retry */ }
-      await new Promise((r) => setTimeout(r, attempt < 4 ? 2000 : 4000));
+      await new Promise((r) => setTimeout(r, 1500));
     }
-    // After 12 attempts (~40s total) give up silently — leave as locked
+    // 取消付款返回時不要卡住：約 9 秒未確認即恢復 locked，可重新付款；已付款者重新整理可再確認
     setUnlockState("locked");
   }, []);
 
@@ -590,6 +590,9 @@ export function AstroProfileClient() {
             </p>
             <p className="text-base leading-7 text-[#f2ead8]/72">
               出生資料只用於產生本次星座解析，不會公開顯示。
+            </p>
+            <p className="mt-2 text-base leading-7 text-[#f2ead8]/72">
+              已付款但看不到完整解析（清除紀錄或換裝置）？重新輸入出生資料產生結果後，可在解鎖區兌換補發序號；或寫信客服 <a href="mailto:ciut0000@gmail.com?subject=四核心完整解析恢復協助" className="underline underline-offset-4 hover:text-[#dcc08d]">ciut0000@gmail.com</a>，核對訂單後免費協助恢復，不需再次付費。
             </p>
           </div>
         <form
@@ -2196,7 +2199,7 @@ function UnlockGate({
           {isChecking ? (
             <div className="mt-5 flex items-center justify-center gap-2 py-3 text-base text-[#f2ead8]/82">
               <span className="animate-pulse">✦</span>
-              確認付款中，請稍候…
+              確認付款中，請稍候…若你取消了付款，幾秒後會自動恢復；已付款請勿重複付款。
               <span className="animate-pulse">✦</span>
             </div>
           ) : (

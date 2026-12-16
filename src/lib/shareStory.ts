@@ -479,6 +479,8 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number,
   const lines: string[] = [];
   let current = "";
   for (const char of text) {
+    // 標點不孤立到下一行：句號等直接併入上一行
+    if ("。，、；：！？）」』".includes(char) && current) { current += char; continue; }
     if (ctx.measureText(current + char).width > maxWidth && current) {
       lines.push(current);
       current = char;
