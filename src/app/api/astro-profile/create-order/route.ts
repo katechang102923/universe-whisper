@@ -21,6 +21,33 @@ import {
 
 export const runtime = "nodejs";
 
+import { classifyTraffic } from "@/lib/trafficSource";
+
+/** 清理前端傳入的歸因資料並分類來源（訂單建立時保存，付款歸因不依賴返回網址）。 */
+function sanitizeAttribution(raw: unknown, req: NextRequest) {
+  const a = (raw ?? {}) as Record<string, unknown>;
+  const clean = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : null);
+  const utmSource = clean(a.utmSource, 64);
+  const utmMedium = clean(a.utmMedium, 64);
+  const referrer = clean(a.referrer, 500);
+  const cls = classifyTraffic({
+    utmSource, utmMedium, referrer,
+    siteHost: req.headers.get("host") ?? undefined,
+  });
+  return {
+    utmSource,
+    utmMedium,
+    utmCampaign: clean(a.utmCampaign, 64),
+    utmContent: clean(a.utmContent, 64),
+    trafficPlatform: utmSource || referrer ? cls.platform : "未知來源",
+    trafficChannel: utmSource || referrer ? cls.channel : "unknown",
+    referrer,
+    anonymousId: clean(a.anonymousId, 160),
+    analyticsSessionId: clean(a.sessionId, 160),
+  };
+}
+
+
 const ASTRO_PROFILE_AMOUNT = 149;
 const ASTRO_PROFILE_DISPLAY_NAME = "宇宙偷偷話 四核心星座完整解析";
 
@@ -43,8 +70,9 @@ export async function POST(req: NextRequest) {
       sessionId?: string;
       buyerEmail?: string;
       consents?: PaidConsentPayload;
+      attribution?: unknown;
     };
-    const { sessionId, buyerEmail, consents } = body;
+    const { sessionId, buyerEmail, consents, attribution } = body;
 
     if (!sessionId || typeof sessionId !== "string" || sessionId.length < 8) {
       return NextResponse.json({ ok: false, error: "INVALID_SESSION" }, { status: 400 });
@@ -84,6 +112,7 @@ export async function POST(req: NextRequest) {
       },
       createdAt: FieldValue.serverTimestamp(),
       isTest: isStage,
+      attribution: sanitizeAttribution(attribution, req),
     });
 
     const paramsForSign: Record<string, string> = {
