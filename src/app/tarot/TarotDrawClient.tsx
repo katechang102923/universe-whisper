@@ -21,7 +21,7 @@ import {
 } from "@/components/PaymentConsentChecklist";
 import { PAID_CONSENT_VERSION } from "@/lib/paidConsents";
 import { readJsonResponse } from "@/lib/readJsonResponse";
-import { trackEvent } from "@/lib/trackEvent";
+import { trackEvent, getAttributionPayload } from "@/lib/trackEvent";
 import { normalizePlainText } from "@/lib/textUtils";
 import {
   buildFreeSummary as buildFreeSummaryCopy,
@@ -2862,6 +2862,7 @@ export function TarotDrawClient({
         body:    JSON.stringify({
           planId:     planKey,
           buyerEmail: checkoutEmail.trim() || undefined,
+          attribution: getAttributionPayload(),
           consents: {
             ...paymentConsents,
             consentVersion: PAID_CONSENT_VERSION,
