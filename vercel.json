@@ -7,6 +7,10 @@
     {
       "path": "/api/admin/daily-stats/generate?period=full",
       "schedule": "5 16 * * *"
+    },
+    {
+      "path": "/api/cron/daily-email-report",
+      "schedule": "5 16 * * *"
     }
   ]
 }
