@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { readJsonResponse } from "@/lib/readJsonResponse";
 
 // ── 原始資料計算版本 ────────────────────────────────────────────────────────────
@@ -125,6 +125,18 @@ type StatsResponse = {
   diagnostics?: Diagnostics;
 };
 type StatsApiResponse = StatsResponse | { ok: false; error?: string };
+
+type DailyEmailStatus = {
+  ok: true;
+  settings: { enabled: boolean; recipient: string };
+  sendTimeTaipei: string;
+  nextSendTaipei: string;
+  lastSuccessAt: string | null;
+  lastReportDate: string | null;
+  lastStatus: string | null;
+  lastError: string | null;
+  lastAttemptAt: string | null;
+};
 
 interface UsageOverviewProps {
   today: string;
@@ -420,6 +432,69 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
   const [saveMsg, setSaveMsg] = useState("");
   const [emailStatus, setEmailStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [emailMsg, setEmailMsg] = useState("");
+
+  // 每日自動寄送設定（Vercel Cron 台灣時間 00:05 寄前一天報表）
+  const [dailyEmail, setDailyEmail] = useState<DailyEmailStatus | null>(null);
+  const [autoEnabled, setAutoEnabled] = useState(true);
+  const [autoRecipient, setAutoRecipient] = useState("");
+  const [autoMsg, setAutoMsg] = useState("");
+  const [autoBusy, setAutoBusy] = useState<"idle" | "saving" | "testing">("idle");
+
+  const loadDailyEmail = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/stats/daily-email");
+      const json = await readJsonResponse<DailyEmailStatus | { ok: false }>(res, { ok: false });
+      if (json.ok) {
+        setDailyEmail(json);
+        setAutoEnabled(json.settings.enabled);
+        setAutoRecipient(json.settings.recipient);
+      }
+    } catch { /* 設定讀取失敗不阻擋統計查詢 */ }
+  }, []);
+
+  useEffect(() => { queueMicrotask(() => void loadDailyEmail()); }, [loadDailyEmail]);
+
+  async function handleSaveDailyEmail() {
+    setAutoBusy("saving");
+    setAutoMsg("");
+    try {
+      const res = await fetch("/api/admin/stats/daily-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "update", enabled: autoEnabled, recipient: autoRecipient.trim() }),
+      });
+      const json = await readJsonResponse<DailyEmailStatus | { ok: false; message?: string }>(res, { ok: false });
+      if (json.ok) {
+        setDailyEmail(json);
+        setAutoMsg("自動寄送設定已保存。");
+      } else {
+        setAutoMsg(json.message ?? "設定保存失敗，請稍後再試。");
+      }
+    } catch {
+      setAutoMsg("設定保存失敗，請稍後再試。");
+    } finally {
+      setAutoBusy("idle");
+    }
+  }
+
+  async function handleTestDailyEmail() {
+    setAutoBusy("testing");
+    setAutoMsg("");
+    try {
+      const res = await fetch("/api/admin/stats/daily-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "test", recipient: autoRecipient.trim() || undefined }),
+      });
+      const json = await readJsonResponse<{ ok: boolean; message?: string }>(res, { ok: false });
+      setAutoMsg(json.message ?? (json.ok ? "測試報表已寄出。" : "測試報表寄送失敗，請稍後再試。"));
+      if (json.ok) void loadDailyEmail();
+    } catch {
+      setAutoMsg("測試報表寄送失敗，請稍後再試。");
+    } finally {
+      setAutoBusy("idle");
+    }
+  }
 
   const runQuery = useCallback(async (start: string, end: string, withTest = includeTest) => {
     setError("");
@@ -779,26 +854,13 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
         </div>
       ) : null}
 
-      {loading ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-midnight/40 p-5 text-sm text-moon/50">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-lavender/30 border-t-lavender" />
-          從原始資料計算中...
-        </div>
-      ) : null}
-
-      {error ? (
-        <div className="rounded-xl border border-red-400/20 bg-red-400/8 px-4 py-3 text-sm text-red-300">{error}</div>
-      ) : null}
-
-      {!loading && data && data.days ? (
-        <>
-          {/* 保存 + Email 備份（僅後台管理員，手動觸發，不自動寄送） */}
+          {/* 保存 + Email 備份（僅後台管理員；手動寄送保留，另有每日自動寄送） */}
           <section className="rounded-3xl border border-[#d8bd70]/25 bg-[#d8bd70]/6 p-4 sm:p-5">
             <p className="text-xs uppercase tracking-[0.24em] text-[#d8bd70]/70">保存與 Email 備份</p>
             <p className="mt-1 text-sm text-moon/55">
               {saveStatus === "saved"
                 ? "已保存本次統計，可寄送已保存統計到 Email。"
-                : "可保存本次統計結果，或寄送到 Email 備份。寄送需手動點擊，不會自動寄出。"}
+                : "可保存本次統計結果，或手動寄送到 Email 備份；每日營運報表另由排程自動寄送（見下方設定）。"}
             </p>
             <div className="mt-4 flex flex-wrap items-end gap-3">
               <label className="text-sm text-moon/60">
@@ -814,7 +876,7 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
               <button
                 type="button"
                 onClick={() => void handleSave()}
-                disabled={saveStatus === "saving"}
+                disabled={saveStatus === "saving" || !data?.days}
                 className="rounded-full border border-white/15 bg-white/8 px-5 py-2.5 text-sm font-medium text-moon transition hover:bg-white/14 disabled:opacity-60"
               >
                 {saveStatus === "saving" ? "保存中..." : saveStatus === "saved" ? "✓ 已保存統計" : "保存本次統計結果"}
@@ -822,7 +884,7 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
               <button
                 type="button"
                 onClick={() => void handleSendEmail()}
-                disabled={emailStatus === "sending"}
+                disabled={emailStatus === "sending" || !data?.days}
                 className="rounded-full border border-[#d8bd70]/35 bg-[#d8bd70] px-5 py-2.5 text-sm font-semibold text-midnight transition hover:bg-moon disabled:cursor-wait disabled:opacity-70"
               >
                 {emailStatus === "sending"
@@ -838,7 +900,75 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
             {emailMsg ? (
               <p className={`mt-1 text-xs ${emailStatus === "error" ? "text-red-300" : "text-aurora"}`}>{emailMsg}</p>
             ) : null}
+
+            {/* 每日自動寄送設定 */}
+            <div className="mt-5 border-t border-white/10 pt-4">
+              <p className="text-sm font-medium text-moon">每日自動寄送</p>
+              <p className="mt-1 text-xs leading-6 text-moon/48">
+                台灣時間每日 00:05 自動結算前一天並寄送完整營運報表，不需登入後台。
+                排程由 Vercel Cron 觸發（UTC 16:05）；免費方案於排程小時內執行，實際可能落在 00:00–00:59。
+              </p>
+              <div className="mt-3 flex flex-wrap items-end gap-3">
+                <label className="flex items-center gap-2 text-sm text-moon/70">
+                  <input
+                    type="checkbox"
+                    checked={autoEnabled}
+                    onChange={(e) => setAutoEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-[#d8bd70]"
+                  />
+                  啟用每日自動寄送
+                </label>
+                <label className="text-sm text-moon/60">
+                  <span className="mb-1 block text-xs text-moon/45">自動寄送收件 Email</span>
+                  <input
+                    type="email"
+                    value={autoRecipient}
+                    onChange={(e) => setAutoRecipient(e.target.value)}
+                    placeholder="輸入收件 Email"
+                    className="w-72 max-w-full rounded-xl border border-white/12 bg-midnight/60 px-3 py-2 text-moon"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => void handleSaveDailyEmail()}
+                  disabled={autoBusy !== "idle"}
+                  className="rounded-full border border-white/15 bg-white/8 px-5 py-2.5 text-sm font-medium text-moon transition hover:bg-white/14 disabled:opacity-60"
+                >
+                  {autoBusy === "saving" ? "保存中..." : "保存自動寄送設定"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleTestDailyEmail()}
+                  disabled={autoBusy !== "idle"}
+                  className="rounded-full border border-[#d8bd70]/35 bg-[#d8bd70] px-5 py-2.5 text-sm font-semibold text-midnight transition hover:bg-moon disabled:cursor-wait disabled:opacity-70"
+                >
+                  {autoBusy === "testing" ? "寄送中..." : "立即寄送測試報表"}
+                </button>
+              </div>
+              <div className="mt-3 grid gap-1 text-xs leading-6 text-moon/55 sm:grid-cols-2">
+                <span>自動寄送時間：每日 {dailyEmail?.sendTimeTaipei ?? "00:05"}（Asia/Taipei）</span>
+                <span>下次預計寄送：{dailyEmail?.nextSendTaipei ?? "未取得"}</span>
+                <span>最後成功寄送：{dailyEmail?.lastSuccessAt ? new Date(dailyEmail.lastSuccessAt).toLocaleString("zh-TW", { timeZone: "Asia/Taipei" }) : "尚無紀錄"}</span>
+                <span>寄送狀態：{dailyEmail?.lastStatus ?? "尚無紀錄"}{dailyEmail?.lastReportDate ? `（報表日期 ${dailyEmail.lastReportDate}）` : ""}</span>
+                {dailyEmail?.lastError ? <span className="text-red-300">失敗原因：{dailyEmail.lastError}</span> : null}
+              </div>
+              {autoMsg ? <p className="mt-2 text-xs text-aurora">{autoMsg}</p> : null}
+            </div>
           </section>
+
+      {loading ? (
+        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-midnight/40 p-5 text-sm text-moon/50">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-lavender/30 border-t-lavender" />
+          從原始資料計算中...
+        </div>
+      ) : null}
+
+      {error ? (
+        <div className="rounded-xl border border-red-400/20 bg-red-400/8 px-4 py-3 text-sm text-red-300">{error}</div>
+      ) : null}
+
+      {!loading && data && data.days ? (
+        <>
 
           <Panel
             title="1. 查詢區間摘要"
