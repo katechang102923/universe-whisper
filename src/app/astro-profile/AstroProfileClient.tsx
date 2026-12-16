@@ -2170,6 +2170,12 @@ function UnlockGate({
             />
           </div>
 
+          <p className="mt-4 text-base leading-7 text-[#f2ead8]/82">
+            完整解析會保存在這台裝置的瀏覽器裡 30 天，重新整理可自動恢復；清除瀏覽器資料或更換裝置後，可能需要客服協助恢復（不需再次付費）。
+            解鎖後建議用 LINE 收藏或寄送 Email 保存完整報告。
+            客服信箱：<a href="mailto:ciut0000@gmail.com?subject=四核心完整解析恢復協助" className="underline underline-offset-4 hover:text-[#dcc08d]">ciut0000@gmail.com</a>
+          </p>
+
           <PaymentConsentChecklist
             value={paymentConsents}
             onChange={setPaymentConsents}
@@ -2243,8 +2249,11 @@ function UnlockGate({
                     className="field-input font-mono tracking-[0.14em]"
                   />
                   {reissueError && (
-                    <p className="rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-base text-red-300">
-                      {reissueError}
+                    <p className="rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-base leading-7 text-red-300">
+                      {reissueError}{" "}
+                      <a href="mailto:ciut0000@gmail.com?subject=四核心完整解析恢復協助&body=請提供：訂單編號（或付款時間與金額）、付款時填寫的 Email、序號後四碼（請勿寄完整序號）。" className="underline underline-offset-4 hover:text-red-200">
+                        寫信給客服 ciut0000@gmail.com
+                      </a>
                     </p>
                   )}
                   <button
