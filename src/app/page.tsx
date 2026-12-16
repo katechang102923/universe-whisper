@@ -276,7 +276,7 @@ export default function Home() {
                   深度解讀範例（示範文字，非真實客戶內容）
                 </p>
                 <p className="font-display mt-3 text-[0.98rem] leading-9 text-[#493C32]">
-                  你們之間不是沒有感覺，而是兩個人都在等對方先證明。過去的牽絆還在，只是現在的距離，讓每一次靠近都變得小心翼翼。
+                  這組牌提醒你先看清楚：自己真正想要的是靠近，還是一個明確的答案。過去的牽絆還在，但現在的距離，讓每一次靠近都變得小心翼翼——先整理自己的感受，再決定下一步怎麼走。
                 </p>
                 <details className="group mt-2">
                   <summary className="font-display inline-flex cursor-pointer list-none items-center gap-2 py-1 text-[0.95rem] font-semibold tracking-[0.08em] text-[#8a6d3c] transition hover:text-[#6b5327] [&::-webkit-details-marker]:hidden">
@@ -286,15 +286,29 @@ export default function Home() {
                   </summary>
                   <div className="font-display mt-3 space-y-3 text-[0.98rem] leading-9 text-[#493C32]">
                     <p>
-                      這組牌不建議你立刻攤牌或逼問答案。接下來三到七天，先用一件小事確認對方的回應——如果他願意接住你的善意，這段關係就還有往前走的路；如果依然冷淡，你也該把力氣收回來，留給自己。
+                      這組牌不建議你立刻攤牌或逼問答案。接下來三到七天，先用一件小事確認對方的回應——如果互動有回應，你可以慢慢往前；如果依然冷淡，你也該把力氣收回來，留給自己。牌看的是你的狀態與選擇，不替任何人讀心。
                     </p>
                     <p className="text-[#8a6d3c]">
                       你不是放不下，你只是還沒等到一個讓自己死心、或安心下來的理由。
                     </p>
                   </div>
                 </details>
+                <div className="mt-4 space-y-1">
+                  {[
+                    ["工作範例", "這組牌看的是你卡住的位置：不是能力不夠，而是力氣花在太多方向。完整解讀會整理現況、盲點與接下來 3～7 天可先做的一步。"],
+                    ["生活範例", "先把生活裡最耗能的一件事找出來。完整解讀會依你的問題，寫清楚該放下什麼、保留什麼，以及下一步的節奏。"],
+                    ["財運範例", "牌面提醒先看支出結構，再談機會。完整解讀會整理目前的財務狀態、容易忽略的漏洞與可執行的整理方向，不保證獲利。"],
+                  ].map(([label, text]) => (
+                    <details key={label} className="group">
+                      <summary className="font-display inline-flex cursor-pointer list-none items-center gap-2 py-1 text-[0.95rem] font-semibold tracking-[0.08em] text-[#8a6d3c] transition hover:text-[#6b5327] [&::-webkit-details-marker]:hidden">
+                        {label}<span aria-hidden="true" className="text-xs transition-transform duration-300 group-open:rotate-180">▾</span>
+                      </summary>
+                      <p className="font-display mt-1 text-[0.98rem] leading-9 text-[#493C32]">{text}</p>
+                    </details>
+                  ))}
+                </div>
                 <p className="mt-4 text-xs leading-6 text-[#6b5f45]">
-                  範例僅示範解讀的寫法與深度，不代表任何人的占卜結果。系統異常或重複扣款，24 小時內聯繫客服可補發或退款。
+                  範例僅示範解讀的寫法與深度，不代表任何人的占卜結果。系統異常或重複扣款，請聯繫客服協助補發或退款。
                 </p>
               </div>
             </div>

@@ -88,7 +88,7 @@ type TarotTopicOption = (typeof topics)[number];
 const spreadQuestionGroups = {
   愛情: {
     title: "愛情專屬牌陣",
-    questions: ["他現在怎麼想我？", "這段關係下一步會如何？", "我該主動靠近嗎？", "對方真正沒說出口的是什麼？"],
+    questions: ["我現在在這段關係裡最需要看清什麼？", "下一步我可以怎麼靠近或保持距離？", "我該主動聯繫嗎？時機適合嗎？", "這段關係對我的提醒是什麼？"],
   },
   工作: {
     title: "工作專屬牌陣",
@@ -106,7 +106,7 @@ const spreadQuestionGroups = {
 
 // 單張牌範例問題（依分類）
 const singleCardQuestions = {
-  愛情: ["他現在怎麼想？", "這段感情值得繼續嗎？", "我該主動靠近嗎？", "對方真正沒說出口的是什麼？"],
+  愛情: ["我現在最需要整理的是什麼？", "這段感情值得我繼續投入嗎？", "我該主動靠近嗎？", "接下來我可以先做哪一步？"],
   工作: ["我該不該換工作？", "目前方向適合我嗎？", "面試結果會順利嗎？", "我現在卡住的原因是什麼？"],
   生活: ["今天宇宙想提醒我什麼？", "最近狀態低落的原因？", "我該怎麼調整節奏？", "接下來一週需要注意什麼？"],
   財運: ["近期財運走向如何？", "現在適合投資嗎？", "這筆支出適合嗎？", "台股接下來要注意什麼？"],
@@ -3584,7 +3584,7 @@ export function TarotDrawClient({
                 </button>
                 <p className="text-sm leading-6 text-moon/70">
                   付款後自動解鎖本次結果，不需另外輸入通行碼。
-                  系統異常或重複扣款，24 小時內聯繫
+                  系統異常或重複扣款，請聯繫
                   <a href="mailto:ciut0000@gmail.com" className="text-[#dcc08d] underline underline-offset-4 hover:text-moon">客服信箱</a>
                   可補發或退款；付款前會再請你確認相關同意事項。
                 </p>
@@ -3954,7 +3954,7 @@ export function TarotDrawClient({
                 <p className="mt-4 text-base leading-6 text-moon/75 text-center px-2">
                   付款將前往綠界金流安全頁面完成刷卡，本站不會保存你的完整信用卡資料。<br />
                   本服務為即時產生之數位內容，付款成功並取得通行碼後恕不退費。
-                  若付款成功但未收到通行碼，請於 24 小時內聯繫
+                  若付款成功但未收到通行碼，請聯繫
                   <a href="mailto:ciut0000@gmail.com" className="inline-flex min-h-[44px] items-center text-[#dcc08d] underline underline-offset-4 hover:text-moon">客服信箱</a>。
                 </p>
               </div>
