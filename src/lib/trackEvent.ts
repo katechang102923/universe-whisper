@@ -1,7 +1,7 @@
 "use client";
 
 import { sendGaEvent } from "@/lib/ga";
-import { captureUtmParams, currentAnalyticsUrl } from "@/lib/utm";
+import { captureUtmParams, currentAnalyticsUrl, readStoredUtmParams } from "@/lib/utm";
 
 /**
  * 漏斗事件（Firestore analytics + GA4 同步）。
@@ -57,5 +57,36 @@ export function trackEvent(
     }).catch(() => undefined);
   } catch {
     // analytics 為 best-effort，不影響使用者流程
+  }
+}
+
+/**
+ * 建立訂單時附帶的歸因資料：訂單文件保存 UTM/來源，
+ * 付款成功歸因不依賴返回網址是否仍帶 UTM。
+ */
+export function getAttributionPayload() {
+  try {
+    const utm = captureUtmParams();
+    const stored = readStoredUtmParams();
+    const merged = { ...stored, ...utm };
+    let sessionId = "";
+    try {
+      const raw = window.localStorage.getItem("uw_traffic_session");
+      sessionId = raw ? (JSON.parse(raw) as { sessionId?: string }).sessionId ?? "" : "";
+    } catch { sessionId = ""; }
+    return {
+      utmSource: merged.utm_source ?? null,
+      utmMedium: merged.utm_medium ?? null,
+      utmCampaign: merged.utm_campaign ?? null,
+      utmContent: merged.utm_content ?? null,
+      referrer: document.referrer || null,
+      anonymousId: window.localStorage.getItem("cosmic_anon_id") ?? null,
+      sessionId: sessionId || null,
+    };
+  } catch {
+    return {
+      utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null,
+      referrer: null, anonymousId: null, sessionId: null,
+    };
   }
 }

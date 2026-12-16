@@ -22,6 +22,8 @@ export type UtmParamName = (typeof UTM_PARAM_NAMES)[number];
 export type UtmParams = Partial<Record<UtmParamName, string>>;
 
 const UTM_STORAGE_KEY = "uw_utm_params";
+const UTM_LOCAL_KEY = "uw_utm_params_local";
+const UTM_LOCAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_UTM_LENGTH = 64;
 
 function cleanUtmValue(value: string | null): string {
@@ -44,18 +46,34 @@ export function parseUtmParams(rawUrl: string): UtmParams {
   return params;
 }
 
-/** 讀取本 session 已保存的 UTM（進站時 captureUtmParams 寫入）。 */
+function pickUtm(parsed: Record<string, unknown>): UtmParams {
+  const params: UtmParams = {};
+  for (const name of UTM_PARAM_NAMES) {
+    const value = typeof parsed[name] === "string" ? cleanUtmValue(parsed[name]) : "";
+    if (value) params[name] = value;
+  }
+  return params;
+}
+
+/**
+ * 讀取已保存的 UTM：sessionStorage 優先；無值時退回 localStorage 備援
+ * （跳轉綠界後返回、新分頁開啟時 sessionStorage 可能遺失，7 天內仍可歸因）。
+ */
 export function readStoredUtmParams(): UtmParams {
   try {
     const raw = window.sessionStorage.getItem(UTM_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const params: UtmParams = {};
-    for (const name of UTM_PARAM_NAMES) {
-      const value = typeof parsed[name] === "string" ? cleanUtmValue(parsed[name]) : "";
-      if (value) params[name] = value;
+    if (raw) {
+      const params = pickUtm(JSON.parse(raw) as Record<string, unknown>);
+      if (Object.keys(params).length) return params;
     }
-    return params;
+  } catch { /* 繼續嘗試 localStorage */ }
+  try {
+    const rawLocal = window.localStorage.getItem(UTM_LOCAL_KEY);
+    if (!rawLocal) return {};
+    const parsed = JSON.parse(rawLocal) as Record<string, unknown>;
+    const capturedAt = typeof parsed.capturedAt === "number" ? parsed.capturedAt : 0;
+    if (!capturedAt || Date.now() - capturedAt > UTM_LOCAL_TTL_MS) return {};
+    return pickUtm(parsed);
   } catch {
     return {};
   }
@@ -70,6 +88,12 @@ export function captureUtmParams(): UtmParams {
     const fromUrl = parseUtmParams(window.location.href);
     if (Object.keys(fromUrl).length > 0) {
       window.sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(fromUrl));
+      try {
+        window.localStorage.setItem(
+          UTM_LOCAL_KEY,
+          JSON.stringify({ ...fromUrl, capturedAt: Date.now() }),
+        );
+      } catch { /* localStorage 不可用時僅 session 歸因 */ }
       return fromUrl;
     }
   } catch {
