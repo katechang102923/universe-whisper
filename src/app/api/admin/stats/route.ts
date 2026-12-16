@@ -41,6 +41,9 @@ type DayMetrics = {
   popularFeatureStats: RawDayMetrics["popularFeatureStats"];
   paymentSourceStats: RawDayMetrics["paymentSourceStats"];
   utmContentStats: RawDayMetrics["utmContentStats"];
+  platformStats: RawDayMetrics["platformStats"];
+  funnelTarot: RawDayMetrics["funnelTarot"];
+  funnelAstro: RawDayMetrics["funnelAstro"];
 };
 
 type DayResult = {
@@ -118,6 +121,9 @@ function metricsFromRaw(raw: RawDayMetrics, date: string): DayMetrics {
     popularFeatureStats: raw.popularFeatureStats,
     paymentSourceStats: raw.paymentSourceStats,
     utmContentStats: raw.utmContentStats,
+    platformStats: raw.platformStats,
+    funnelTarot: raw.funnelTarot,
+    funnelAstro: raw.funnelAstro,
   };
 }
 
@@ -174,7 +180,8 @@ export async function GET(req: NextRequest) {
 
   try {
     // 主要數據來源：原始事件即時彙整（不讀 daily_admin_stats 快照）
-    const { byDate, diagnostics } = await computeRawStats(db, dates);
+    const includeTest = params.get("includeTest") === "1";
+    const { byDate, diagnostics } = await computeRawStats(db, dates, { includeTest });
 
     const totals = emptyTotals();
     const days: DayResult[] = dates.map((date) => {
@@ -216,6 +223,14 @@ export async function GET(req: NextRequest) {
           visitorToDraw: calcRatio(totals.tarotDrawSuccess, totals.visitors),
           drawToPaid: calcRatio(totals.paidSuccess, totals.tarotDrawSuccess),
           visitorToPaid: calcRatio(totals.paidSuccess, totals.visitors),
+        },
+        // 廣告分析預留：目前無廣告花費資料，顯示不適用（null）
+        adMetrics: {
+          adSpend: null,
+          costPerVisitor: null,
+          costPerOrder: null,
+          roas: null,
+          note: "尚無付費廣告花費，不適用",
         },
         astroConversionRates: {
           pageToGenerated: calcRatio(totals.astroProfileSuccess, totals.astroProfilePageViews),

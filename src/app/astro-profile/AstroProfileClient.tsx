@@ -31,7 +31,7 @@ import {
 import { PAID_CONSENT_VERSION } from "@/lib/paidConsents";
 import { readJsonResponse } from "@/lib/readJsonResponse";
 import { trackTripleZodiac } from "@/lib/trackTripleZodiac";
-import { trackEvent } from "@/lib/trackEvent";
+import { trackEvent, getAttributionPayload } from "@/lib/trackEvent";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -2019,6 +2019,7 @@ function UnlockGate({
         body: JSON.stringify({
           sessionId: sid,
           buyerEmail: email.trim() || undefined,
+          attribution: getAttributionPayload(),
           consents: {
             ...paymentConsents,
             consentVersion: PAID_CONSENT_VERSION,

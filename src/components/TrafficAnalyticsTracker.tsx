@@ -360,9 +360,14 @@ export function TrafficAnalyticsTracker() {
         // tarot_draw_complete 維持既有口徑（所有抽牌完成）；
         // free_draw 只計免費抽牌：請求 body 的 paidMode 為 true 時是付費抽牌，不計。
         let paidMode = false;
+        let spread = "";
         try {
           if (typeof init?.body === "string") {
-            paidMode = (JSON.parse(init.body) as { paidMode?: unknown }).paidMode === true;
+            const parsed = JSON.parse(init.body) as { paidMode?: unknown; mode?: unknown };
+            paidMode = parsed.paidMode === true;
+            // 單張/三張使用數依平台統計需要 spread（不含問題內容）
+            if (parsed.mode === "three_card") spread = "three";
+            else if (parsed.mode === "single_tarot" || parsed.mode === "single") spread = "single";
           }
         } catch {
           // body 非 JSON 時視為免費抽牌（與前端預設 paidMode=false 一致）
@@ -372,6 +377,7 @@ export function TrafficAnalyticsTracker() {
           sessionId: sessionIdRef.current,
           anonymousId: anonymousIdRef.current,
           path: currentPathRef.current,
+          ...(spread ? { spread } : {}),
         });
         if (!paidMode) {
           sendAnalytics({
@@ -380,6 +386,7 @@ export function TrafficAnalyticsTracker() {
             anonymousId: anonymousIdRef.current,
             path: currentPathRef.current,
             source: "tarot",
+            ...(spread ? { spread } : {}),
           });
         }
       }

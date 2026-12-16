@@ -21,6 +21,33 @@ import {
 
 export const runtime = "nodejs";
 
+import { classifyTraffic } from "@/lib/trafficSource";
+
+/** 清理前端傳入的歸因資料並分類來源（訂單建立時保存，付款歸因不依賴返回網址）。 */
+function sanitizeAttribution(raw: unknown, req: NextRequest) {
+  const a = (raw ?? {}) as Record<string, unknown>;
+  const clean = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : null);
+  const utmSource = clean(a.utmSource, 64);
+  const utmMedium = clean(a.utmMedium, 64);
+  const referrer = clean(a.referrer, 500);
+  const cls = classifyTraffic({
+    utmSource, utmMedium, referrer,
+    siteHost: req.headers.get("host") ?? undefined,
+  });
+  return {
+    utmSource,
+    utmMedium,
+    utmCampaign: clean(a.utmCampaign, 64),
+    utmContent: clean(a.utmContent, 64),
+    trafficPlatform: utmSource || referrer ? cls.platform : "未知來源",
+    trafficChannel: utmSource || referrer ? cls.channel : "unknown",
+    referrer,
+    anonymousId: clean(a.anonymousId, 160),
+    analyticsSessionId: clean(a.sessionId, 160),
+  };
+}
+
+
 // planId → RedeemPlan mapping (accepts both short and full key names)
 const PLAN_KEY_MAP: Record<string, RedeemPlan> = {
   single:    "single",
@@ -55,11 +82,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const { planId, buyerEmail, userId, consents } = body as {
+    const { planId, buyerEmail, userId, consents, attribution } = body as {
       planId?: string;
       buyerEmail?: string;
       userId?: string;
       consents?: PaidConsentPayload;
+      attribution?: unknown;
     };
 
     if (!planId || !PLAN_KEY_MAP[planId]) {
@@ -106,6 +134,7 @@ export async function POST(req: NextRequest) {
       },
       createdAt:        FieldValue.serverTimestamp(),
       isTest,
+      attribution:      sanitizeAttribution(attribution, req),
     });
 
     // ── 組 ECPay AioCheckOut 參數（用於簽章的 params 與 form submit 的完全一致）──

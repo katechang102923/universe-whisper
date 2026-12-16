@@ -6,6 +6,7 @@ import { getAdminDb } from "@/lib/firebaseAdmin";
 import { SESSION_COOKIE_NAME, verifyAdminSessionCookie } from "@/lib/verifyAdmin";
 import { getAdminUserIds } from "@/lib/rateLimit";
 import { isQuotaError } from "@/lib/apiErrors";
+import { classifyTraffic } from "@/lib/trafficSource";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,8 @@ const VALID_EVENT_TYPES = new Set([
   "generation_start",
   "generation_failed",
   "reading_delivered",
+  "astro_query",
+  "astro_free_complete",
 ]);
 
 function getIp(req: NextRequest) {
@@ -143,7 +146,14 @@ function makeEventId(event: Record<string, unknown>, now: Date) {
 function isLikelyTest(req: NextRequest, body: Record<string, unknown>) {
   if (body.isTest === true) return true;
   const host = req.headers.get("host") ?? "";
-  return host.includes("localhost") || host.includes("127.0.0.1");
+  if (host.includes("localhost") || host.includes("127.0.0.1")) return true;
+  // 自動化瀏覽器測試標記（QA 工具 UA），與真實營運數據區分
+  const ua = (req.headers.get("user-agent") ?? "").toLowerCase();
+  if (/headless|playwright|puppeteer|selenium|phantomjs/.test(ua)) return true;
+  // 明確 QA 標記的 UTM（驗收測試流量）
+  const utm = extractUtmParams(cleanString(body.url, 2000));
+  if (/^(qa|test)[-_]/i.test(utm.utm_campaign) || /^(qa|test)[-_]/i.test(utm.utm_content)) return true;
+  return false;
 }
 
 /** 判斷此請求是否來自管理員。
@@ -201,6 +211,22 @@ export async function POST(req: NextRequest) {
       utmMedium: utm.utm_medium || null,
       utmCampaign: utm.utm_campaign || null,
       utmContent: utm.utm_content || null,
+      // 來源分類在寫入時定版（UTM 優先，其次 referrer）；舊事件無此欄位，
+      // 後台彙總時以同一 classifyTraffic 邏輯即時分類，不回填歷史資料。
+      trafficPlatform: classifyTraffic({
+        utmSource: utm.utm_source,
+        utmMedium: utm.utm_medium,
+        referrer,
+        url: cleanString(body.url, 2000),
+        siteHost: req.headers.get("host") ?? undefined,
+      }).platform,
+      trafficChannel: classifyTraffic({
+        utmSource: utm.utm_source,
+        utmMedium: utm.utm_medium,
+        referrer,
+        url: cleanString(body.url, 2000),
+        siteHost: req.headers.get("host") ?? undefined,
+      }).channel,
       userAgent: userAgent.slice(0, 500),
       deviceType: getDeviceType(userAgent),
       isTest: isLikelyTest(req, body),
@@ -215,6 +241,8 @@ export async function POST(req: NextRequest) {
     // 只接受短字串，其餘欄位一律不存，避免任意 payload 寫入 Firestore。
     const source = cleanString(body.source, 64);
     if (source) event.source = source;
+    const spread = cleanString(body.spread, 16);
+    if (spread === "single" || spread === "three") event.spread = spread;
     if (eventType === "session_heartbeat") {
       event.activeSeconds = cleanSeconds(body.activeSeconds);
       event.pageActiveSeconds = cleanSeconds(body.pageActiveSeconds);

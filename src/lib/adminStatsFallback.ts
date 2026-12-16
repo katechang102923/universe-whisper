@@ -17,25 +17,24 @@
 import { getAdminUserIds } from "@/lib/rateLimit";
 import { getAdminEmailList } from "@/lib/verifyAdmin";
 import { PAYMENT_ORDERS_COLLECTION } from "@/lib/redeemCodes";
+import {
+  buildPlatformStats,
+  buildUtmPostStats,
+  buildFunnel,
+  type AnalyticsEventLike,
+  type OrderLike,
+  type PlatformStatsRow,
+  type UtmPostStatsRow,
+  type FunnelResult,
+} from "@/lib/analyticsAggregate";
+
+export type { PlatformStatsRow, UtmPostStatsRow, FunnelResult };
 
 export type RawBreakdownRow = { label: string; count: number; ratio: string };
 export type RawPaymentRow = { label: string; count: number; ratio: string; revenue: number };
 
-/** UTM 貼文明細：依 utm_source + utm_content（貼文編號）彙整社群導入與漏斗。 */
-export type RawUtmContentRow = {
-  utmSource: string;
-  utmMedium: string;
-  utmCampaign: string;
-  utmContent: string;
-  visitors: number;
-  sessions: number;
-  pageViews: number;
-  freeDraws: number;
-  astroProfilePageViews: number;
-  paywallClicks: number;
-  checkoutStarts: number;
-  paymentSuccess: number;
-};
+/** UTM 貼文明細（擴充版，含訂單歸因與社群數據未取得欄位）。 */
+export type RawUtmContentRow = UtmPostStatsRow;
 
 export type RawDayMetrics = {
   visitors: number;
@@ -61,6 +60,10 @@ export type RawDayMetrics = {
   popularFeatureStats: RawBreakdownRow[];
   paymentSourceStats: RawPaymentRow[];
   utmContentStats: RawUtmContentRow[];
+  /** 各平台完整指標（人數/造訪/事件/訂單分開） */
+  platformStats: PlatformStatsRow[];
+  funnelTarot: FunnelResult;
+  funnelAstro: FunnelResult;
 };
 
 /** 整段查詢區間的診斷數據（給後台「統計診斷」區塊）*/
@@ -75,6 +78,7 @@ export type RawStatsDiagnostics = {
   pendingOrders: number;
   paidOrders: number;
   excludedAdminTest: number;
+  includeTest: boolean;
   source: "raw_events";
 };
 
@@ -92,6 +96,10 @@ type AnalyticsEvent = {
   utmCampaign?: string | null;
   utmContent?: string | null;
   dateKey?: string;
+  trafficPlatform?: string | null;
+  trafficChannel?: string | null;
+  source?: string;
+  spread?: string | null;
   isTest?: boolean;
   isAdmin?: boolean;
 };
@@ -167,27 +175,6 @@ function isPublicPath(path: string): boolean {
   return Boolean(path) && !path.startsWith("/admin") && !path.startsWith("/api/");
 }
 
-function sourceFrom(referrer?: string, url?: string, utmSource?: string | null): string {
-  const source = (utmSource ?? "").toLowerCase();
-  // 新規則 utm_source=threads/instagram/facebook；舊格式 threads_20261216_1230 一併相容
-  if (source === "threads" || source.startsWith("threads_")) return "Threads";
-  if (["facebook", "fb", "meta", "fbad", "fbclid"].includes(source) || source.startsWith("facebook_")) return "Facebook";
-  if (["instagram", "ig", "igshid"].includes(source) || source.startsWith("instagram_")) return "Instagram";
-  if (source === "line") return "LINE";
-  if (source === "google") return "Google";
-
-  const ref = (referrer ?? "").toLowerCase();
-  const urlStr = (url ?? "").toLowerCase();
-  if (urlStr.includes("fbclid")) return "Facebook";
-  if (urlStr.includes("igshid")) return "Instagram";
-  if (!ref) return "直接進入";
-  if (ref.includes("facebook.com") || ref.includes("fb.com")) return "Facebook";
-  if (ref.includes("instagram.com")) return "Instagram";
-  if (ref.includes("threads.net")) return "Threads";
-  if (ref.includes("line.me") || ref.includes("liff.line.me")) return "LINE";
-  if (ref.includes("google.com")) return "Google";
-  return "其他";
-}
 
 // 頁面分類（顯示名稱依需求：四核心星座 / 今日星座）
 const FEATURE_LABELS = ["首頁", "塔羅抽牌", "四核心星座", "今日星座", "其他頁面"] as const;
@@ -241,101 +228,21 @@ function rowsFromCounts(counts: Map<string, number>, total: number, labels: read
     .sort((a, b) => b.count - a.count);
 }
 
-function buildVisitorSources(events: AnalyticsEvent[]): RawBreakdownRow[] {
-  const labels = ["Facebook", "Instagram", "Threads", "LINE", "Google", "直接進入", "其他"];
-  const sourceVisitors = new Map<string, Set<string>>();
-  for (const event of events) {
-    if (event.eventType !== "session_start" && event.eventType !== "page_view") continue;
-    const uid = visitorKey(event);
-    if (!uid) continue;
-    const source = sourceFrom(event.referrer, event.url, event.utmSource);
-    const current = sourceVisitors.get(source) ?? new Set<string>();
-    current.add(uid);
-    sourceVisitors.set(source, current);
-  }
-  const counts = new Map(labels.map((label) => [label, sourceVisitors.get(label)?.size ?? 0]));
-  const total = Array.from(new Set(events.map(visitorKey).filter(Boolean))).length;
-  return rowsFromCounts(counts, total, labels);
+function buildVisitorSources(events: AnalyticsEvent[], includeTest: boolean): RawBreakdownRow[] {
+  const rows = buildPlatformStats(events as AnalyticsEventLike[], [], { includeTest });
+  const total = rows.reduce((sum, r) => sum + r.visitors, 0);
+  return rows
+    .map((r) => ({ label: r.platform, count: r.visitors, ratio: calcRatio(r.visitors, total) }))
+    .sort((a, b) => b.count - a.count);
 }
 
-/**
- * UTM 貼文明細：只計帶 utm_source 或 utm_content 的事件，
- * 依 utm_source + utm_medium + utm_campaign + utm_content 分組。
- * 訪客去重、session 去重；漏斗事件因前端統一附帶 UTM 可直接歸因。
- */
+/** UTM 貼文明細：沿用 PR #22 分組，擴充訂單歸因與平台層級標示。 */
 export function buildUtmContentStats(
-  events: Array<
-    Pick<
-      AnalyticsEvent,
-      | "eventType"
-      | "sessionId"
-      | "anonymousId"
-      | "lineUserId"
-      | "ipHash"
-      | "path"
-      | "url"
-      | "utmSource"
-      | "utmMedium"
-      | "utmCampaign"
-      | "utmContent"
-      | "isTest"
-    >
-  >,
+  events: AnalyticsEvent[],
+  orders: OrderLike[] = [],
+  includeTest = false,
 ): RawUtmContentRow[] {
-  type Acc = Omit<RawUtmContentRow, "visitors" | "sessions"> & {
-    visitorSet: Set<string>;
-    sessionSet: Set<string>;
-  };
-  const groups = new Map<string, Acc>();
-
-  for (const event of events) {
-    const utmSource = (event.utmSource ?? "").trim();
-    const utmContent = (event.utmContent ?? "").trim();
-    if (!utmSource && !utmContent) continue;
-    const utmMedium = (event.utmMedium ?? "").trim();
-    const utmCampaign = (event.utmCampaign ?? "").trim();
-    const key = [utmSource, utmMedium, utmCampaign, utmContent].join("|");
-    const row =
-      groups.get(key) ??
-      ({
-        utmSource,
-        utmMedium,
-        utmCampaign,
-        utmContent,
-        pageViews: 0,
-        freeDraws: 0,
-        astroProfilePageViews: 0,
-        paywallClicks: 0,
-        checkoutStarts: 0,
-        paymentSuccess: 0,
-        visitorSet: new Set<string>(),
-        sessionSet: new Set<string>(),
-      } satisfies Acc);
-    groups.set(key, row);
-
-    const uid = visitorKey(event);
-    if (uid && (event.eventType === "session_start" || event.eventType === "page_view")) {
-      row.visitorSet.add(uid);
-    }
-    if (event.sessionId && event.eventType === "session_start") row.sessionSet.add(event.sessionId);
-    if (event.eventType === "page_view") {
-      row.pageViews += 1;
-      if (featureFromPath(event.path ?? event.url) === "四核心星座") row.astroProfilePageViews += 1;
-    }
-    if (event.eventType === "free_draw") row.freeDraws += 1;
-    if (event.eventType === "paywall_click") row.paywallClicks += 1;
-    if (event.eventType === "checkout_start") row.checkoutStarts += 1;
-    if (event.eventType === "payment_success" && !event.isTest) row.paymentSuccess += 1;
-  }
-
-  return Array.from(groups.values())
-    .map(({ visitorSet, sessionSet, ...row }) => ({
-      ...row,
-      visitors: visitorSet.size,
-      sessions: sessionSet.size,
-    }))
-    .sort((a, b) => b.visitors - a.visitors || b.pageViews - a.pageViews)
-    .slice(0, 50);
+  return buildUtmPostStats(events as AnalyticsEventLike[], orders, { includeTest });
 }
 
 function buildFeatureRanking(events: AnalyticsEvent[]): RawBreakdownRow[] {
@@ -369,6 +276,9 @@ function emptyDay(): RawDayMetrics {
     astroProfileAttempts: 0, astroProfilePaidSuccess: 0, astroProfileSuccess: 0, astroProfileRevenue: 0,
     hasRawData: false,
     sourceStats: [], popularFeatureStats: [], paymentSourceStats: [], utmContentStats: [],
+    platformStats: [],
+    funnelTarot: { product: "tarot", steps: [] },
+    funnelAstro: { product: "astro", steps: [] },
   };
 }
 
@@ -384,6 +294,7 @@ function emptyDiagnostics(): RawStatsDiagnostics {
     pendingOrders: 0,
     paidOrders: 0,
     excludedAdminTest: 0,
+    includeTest: false,
     source: "raw_events",
   };
 }
@@ -395,9 +306,12 @@ function emptyDiagnostics(): RawStatsDiagnostics {
 export async function computeRawStats(
   db: FirebaseFirestore.Firestore,
   dates: string[],
+  opts: { includeTest?: boolean } = {},
 ): Promise<{ byDate: Map<string, RawDayMetrics>; diagnostics: RawStatsDiagnostics }> {
+  const includeTest = opts.includeTest === true;
   const result = new Map<string, RawDayMetrics>();
   const diagnostics = emptyDiagnostics();
+  diagnostics.includeTest = includeTest;
   const wanted = new Set(dates);
   if (!dates.length) return { byDate: result, diagnostics };
 
@@ -427,8 +341,8 @@ export async function computeRawStats(
     diagnostics.analyticsEventsRead = analyticsSnap.docs.length;
     for (const doc of analyticsSnap.docs) {
       const event = doc.data() as AnalyticsEvent;
-      if (event.isAdmin === true || event.isTest === true) { diagnostics.excludedAdminTest += 1; continue; }
-      if (event.lineUserId && adminLineIds.has(event.lineUserId)) { diagnostics.excludedAdminTest += 1; continue; }
+      if (!includeTest && (event.isAdmin === true || event.isTest === true)) { diagnostics.excludedAdminTest += 1; continue; }
+      if (!includeTest && event.lineUserId && adminLineIds.has(event.lineUserId)) { diagnostics.excludedAdminTest += 1; continue; }
       if (!isPublicPath(normalizePath(event.path))) continue;
       const dateKey = typeof event.dateKey === "string" ? event.dateKey : "";
       if (!wanted.has(dateKey)) continue;
@@ -446,7 +360,7 @@ export async function computeRawStats(
     diagnostics.tripleZodiacEventsRead = zodiacEventSnap.docs.length;
     for (const doc of zodiacEventSnap.docs) {
       const ev = doc.data() as { eventType?: string; dateKey?: string; isAdmin?: boolean; isTest?: boolean };
-      if (ev.isAdmin === true || ev.isTest === true) { diagnostics.excludedAdminTest += 1; continue; }
+      if (!includeTest && (ev.isAdmin === true || ev.isTest === true)) { diagnostics.excludedAdminTest += 1; continue; }
       if (ev.eventType !== "triple_zodiac_free_success") continue;
       const dateKey = typeof ev.dateKey === "string" ? ev.dateKey : "";
       if (!wanted.has(dateKey)) continue;
@@ -486,11 +400,41 @@ export async function computeRawStats(
     agg.paymentRows.set(label, row);
   };
 
+  const orderLikes: OrderLike[] = [];
+  const toOrderLike = (
+    order: Record<string, unknown>,
+    productKind: "tarot" | "astro",
+    docId: string,
+  ): OrderLike => {
+    const attr = (order.attribution ?? {}) as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+    return {
+      id: docId,
+      merchantTradeNo: str(order.merchantTradeNo) ?? undefined,
+      status: str(order.status) ?? undefined,
+      amount: resolveAmount(order),
+      productKind,
+      utmSource: str(attr.utmSource) ?? str(order.utmSource),
+      utmMedium: str(attr.utmMedium) ?? str(order.utmMedium),
+      utmCampaign: str(attr.utmCampaign) ?? str(order.utmCampaign),
+      utmContent: str(attr.utmContent) ?? str(order.utmContent),
+      trafficPlatform: str(attr.trafficPlatform),
+      trafficChannel: str(attr.trafficChannel),
+      referrer: str(attr.referrer),
+      redeemCodeId: str(order.redeemCodeId),
+      isTest: Boolean(order.isTest),
+      isTestPayment: Boolean(order.isTestPayment),
+      createdDay: taipeiDayKey(resolveTs(order.createdAt)),
+      paidDay: taipeiDayKey(resolveTs(order.paidAt) ?? resolveTs(order.paymentDate) ?? resolveTs(order.createdAt)),
+    };
+  };
+
   if (orderSnap) {
     for (const doc of orderSnap.docs) {
       const order = doc.data() as { status?: string; buyerEmail?: string } & Record<string, unknown>;
-      if (isTestOrder(order)) { diagnostics.excludedAdminTest += 1; continue; }
-      if (order.buyerEmail && adminEmails.has(String(order.buyerEmail).toLowerCase())) { diagnostics.excludedAdminTest += 1; continue; }
+      if (!includeTest && isTestOrder(order)) { diagnostics.excludedAdminTest += 1; continue; }
+      if (!includeTest && order.buyerEmail && adminEmails.has(String(order.buyerEmail).toLowerCase())) { diagnostics.excludedAdminTest += 1; continue; }
+      orderLikes.push(toOrderLike(order, "tarot", doc.id));
 
       const paid = isPaidStatus(order.status);
       const createdDay = taipeiDayKey(resolveTs(order.createdAt));
@@ -527,8 +471,9 @@ export async function computeRawStats(
   if (astroOrderSnap) {
     for (const doc of astroOrderSnap.docs) {
       const order = doc.data() as { status?: string; buyerEmail?: string } & Record<string, unknown>;
-      if (isTestOrder(order)) { diagnostics.excludedAdminTest += 1; continue; }
-      if (order.buyerEmail && adminEmails.has(String(order.buyerEmail).toLowerCase())) { diagnostics.excludedAdminTest += 1; continue; }
+      if (!includeTest && isTestOrder(order)) { diagnostics.excludedAdminTest += 1; continue; }
+      if (!includeTest && order.buyerEmail && adminEmails.has(String(order.buyerEmail).toLowerCase())) { diagnostics.excludedAdminTest += 1; continue; }
+      orderLikes.push(toOrderLike(order, "astro", doc.id));
 
       const paid = isPaidStatus(order.status);
       const createdDay = taipeiDayKey(resolveTs(order.createdAt));
@@ -589,9 +534,14 @@ export async function computeRawStats(
     metrics.visitors = visitors.size;
     metrics.pageViews = pageViews;
     metrics.astroProfilePageViews = astroPageViews;
-    metrics.sourceStats = buildVisitorSources(events);
+    const dayOrders = orderLikes.filter((o) => o.paidDay === date || o.createdDay === date);
+    const paidDayOrders = orderLikes.filter((o) => o.paidDay === date);
+    metrics.sourceStats = buildVisitorSources(events, includeTest);
     metrics.popularFeatureStats = buildFeatureRanking(events);
-    metrics.utmContentStats = buildUtmContentStats(events);
+    metrics.utmContentStats = buildUtmContentStats(events, paidDayOrders, includeTest);
+    metrics.platformStats = buildPlatformStats(events as AnalyticsEventLike[], paidDayOrders, { includeTest });
+    metrics.funnelTarot = buildFunnel(events as AnalyticsEventLike[], dayOrders, { product: "tarot", includeTest });
+    metrics.funnelAstro = buildFunnel(events as AnalyticsEventLike[], dayOrders, { product: "astro", includeTest });
 
     const free = freeByDate.get(date) ?? { single: 0, three: 0 };
     metrics.tarotSingleSuccess = free.single;

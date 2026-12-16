@@ -26,6 +26,35 @@ export function trackTripleZodiac(eventType: TripleZodiacEventType, extra: Track
   try {
     if (typeof window === "undefined") return;
 
+    // 同步鏡射到 analytics_events，讓後台平台/貼文漏斗能計四核心查詢與免費完成
+    // （帶 UTM 分析 URL；不含出生資料）。best-effort，失敗不影響原事件。
+    if (eventType === "triple_zodiac_started" || eventType === "triple_zodiac_free_success") {
+      try {
+        void import("@/lib/utm").then(({ currentAnalyticsUrl }) => {
+          let sessionId = "";
+          try {
+            const raw = window.localStorage.getItem("uw_traffic_session");
+            sessionId = raw ? (JSON.parse(raw) as { sessionId?: string }).sessionId ?? "" : "";
+          } catch { sessionId = ""; }
+          void fetch("/api/analytics/events", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              eventType: eventType === "triple_zodiac_started" ? "astro_query" : "astro_free_complete",
+              path: "/astro-profile",
+              source: "astro_profile",
+              anonymousId: window.localStorage.getItem("cosmic_anon_id") ?? "",
+              sessionId,
+              url: currentAnalyticsUrl(),
+              referrer: "",
+              userAgent: navigator.userAgent,
+            }),
+            keepalive: true,
+          }).catch(() => undefined);
+        }).catch(() => undefined);
+      } catch { /* 鏡射失敗忽略 */ }
+    }
+
     const payload = JSON.stringify({
       eventType,
       sessionId: extra.sessionId ?? null,

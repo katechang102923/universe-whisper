@@ -15,15 +15,35 @@ type UtmContentRow = {
   utmMedium: string;
   utmCampaign: string;
   utmContent: string;
+  platform?: string;
+  attributionLevel?: "post" | "platform";
+  publishedAt?: string | null;
+  socialViews?: number | null;
+  socialLikes?: number | null;
+  socialComments?: number | null;
+  socialShares?: number | null;
+  socialSaves?: number | null;
   visitors: number;
   sessions: number;
   pageViews: number;
   freeDraws: number;
+  astroQueries?: number;
   astroProfilePageViews: number;
   paywallClicks: number;
   checkoutStarts: number;
   paymentSuccess: number;
+  paidOrders?: number;
+  revenue?: number;
 };
+type PlatformRow = {
+  platform: string; visitors: number; sessions: number; pageViews: number;
+  freeDraws: number; singleDraws: number; threeDraws: number;
+  astroQueries: number; astroFreeComplete: number; drawStarts: number;
+  paywallClicks: number; checkoutStarts: number;
+  paidOrders: number; deliveredOrders: number; revenue: number;
+  drawConversionRate: string; paymentConversionRate: string;
+};
+type FunnelData = { product: string; steps: { key: string; label: string; count: number; rateFromPrev: string }[] };
 type ConversionRates = { visitorToDraw: string; drawToPaid: string; visitorToPaid: string };
 
 type DayMetrics = {
@@ -48,6 +68,9 @@ type DayMetrics = {
   popularFeatureStats: BreakdownRow[];
   paymentSourceStats: PaymentBreakdownRow[];
   utmContentStats?: UtmContentRow[];
+  platformStats?: PlatformRow[];
+  funnelTarot?: FunnelData;
+  funnelAstro?: FunnelData;
 };
 
 type DayResult = { date: string; isToday: boolean; hasRawData: boolean; metrics: DayMetrics | null };
@@ -86,6 +109,7 @@ type Diagnostics = {
   pendingOrders: number;
   paidOrders: number;
   excludedAdminTest: number;
+  includeTest?: boolean;
   source: string;
 };
 
@@ -248,7 +272,7 @@ function PaymentTable({ rows }: { rows: PaymentBreakdownRow[] }) {
 
 function UtmContentTable({ rows }: { rows: UtmContentRow[] }) {
   if (!rows.length) return <EmptyBox text="此區間沒有 UTM 導入資料" />;
-  const headers = ["貼文編號 (utm_content)", "來源", "活動", "訪客", "免費抽牌", "四核心瀏覽", "付費點擊", "結帳啟動", "付款成功"];
+  const headers = ["貼文編號 (utm_content)", "平台", "歸因層級", "發布時間", "社群瀏覽/按讚/留言/分享/收藏", "導入訪客", "完成抽牌", "四核心查詢", "付費點擊", "結帳啟動", "成功訂單", "營收"];
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-midnight/50">
       <div className="overflow-x-auto">
@@ -267,14 +291,17 @@ function UtmContentTable({ rows }: { rows: UtmContentRow[] }) {
                 className="border-b border-white/6 last:border-b-0"
               >
                 <td className="whitespace-nowrap px-4 py-3 font-medium text-moon">{row.utmContent || "（無編號）"}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.utmSource || "—"}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.utmCampaign || "—"}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.platform || row.utmSource || "—"}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.attributionLevel === "post" ? "單篇貼文" : "平台層級"}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.publishedAt ?? "未取得"}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">未取得</td>
                 <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.visitors}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.freeDraws}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.astroProfilePageViews}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.astroQueries ?? 0}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.paywallClicks}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.checkoutStarts}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.paymentSuccess}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{row.paidOrders ?? 0}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-moon/75">{formatMoney(row.revenue ?? 0)}</td>
               </tr>
             ))}
           </tbody>
@@ -382,6 +409,10 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [hasQueried, setHasQueried] = useState(false);
+  const [includeTest, setIncludeTest] = useState(false);
+  const [funnelProduct, setFunnelProduct] = useState<"tarot" | "astro">("tarot");
+  const [funnelPlatform, setFunnelPlatform] = useState<string>("all");
+  const [funnelPost, setFunnelPost] = useState<string>("all");
 
   // 保存 / Email 備份（僅後台管理員）
   const [email, setEmail] = useState(props.defaultEmail ?? "");
@@ -390,7 +421,7 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
   const [emailStatus, setEmailStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [emailMsg, setEmailMsg] = useState("");
 
-  const runQuery = useCallback(async (start: string, end: string) => {
+  const runQuery = useCallback(async (start: string, end: string, withTest = includeTest) => {
     setError("");
     // 每次新查詢都重置保存 / 寄送狀態
     setSaveStatus("idle"); setSaveMsg("");
@@ -409,7 +440,7 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
     setLoading(true);
     setHasQueried(true);
     try {
-      const res = await fetch(`/api/admin/stats?start=${encodeURIComponent(lo)}&end=${encodeURIComponent(hi)}`);
+      const res = await fetch(`/api/admin/stats?start=${encodeURIComponent(lo)}&end=${encodeURIComponent(hi)}${withTest ? "&includeTest=1" : ""}`);
       const json = await readJsonResponse<StatsApiResponse>(res, { ok: false });
       if (!json.ok) {
         setError(json.error ?? "讀取統計資料失敗");
@@ -423,7 +454,7 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [includeTest]);
 
   const onQuery = () => {
     if (mode === "single") void runQuery(singleDate, singleDate);
@@ -475,6 +506,9 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
           cur.sessions += row.sessions;
           cur.pageViews += row.pageViews;
           cur.freeDraws += row.freeDraws;
+          cur.astroQueries = (cur.astroQueries ?? 0) + (row.astroQueries ?? 0);
+          cur.paidOrders = (cur.paidOrders ?? 0) + (row.paidOrders ?? 0);
+          cur.revenue = (cur.revenue ?? 0) + (row.revenue ?? 0);
           cur.astroProfilePageViews += row.astroProfilePageViews;
           cur.paywallClicks += row.paywallClicks;
           cur.checkoutStarts += row.checkoutStarts;
@@ -483,6 +517,76 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
       }
     }
     return Array.from(rows.values()).sort((a, b) => b.visitors - a.visitors || b.pageViews - a.pageViews);
+  })();
+
+  const mergedPlatforms = (() => {
+    const rows = new Map<string, PlatformRow>();
+    for (const m of withMetrics) {
+      for (const r of m.platformStats ?? []) {
+        const cur = rows.get(r.platform);
+        if (!cur) rows.set(r.platform, { ...r });
+        else {
+          cur.visitors += r.visitors; cur.sessions += r.sessions; cur.pageViews += r.pageViews;
+          cur.freeDraws += r.freeDraws; cur.singleDraws += r.singleDraws; cur.threeDraws += r.threeDraws;
+          cur.astroQueries += r.astroQueries; cur.astroFreeComplete += r.astroFreeComplete;
+          cur.drawStarts += r.drawStarts; cur.paywallClicks += r.paywallClicks;
+          cur.checkoutStarts += r.checkoutStarts; cur.paidOrders += r.paidOrders;
+          cur.deliveredOrders += r.deliveredOrders; cur.revenue += r.revenue;
+        }
+      }
+    }
+    const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 1000) / 10}%` : "0%");
+    return Array.from(rows.values())
+      .map((r) => ({
+        ...r,
+        drawConversionRate: pct(r.freeDraws + r.astroQueries, r.visitors),
+        paymentConversionRate: pct(r.paidOrders, r.visitors),
+      }))
+      .sort((a, b) => b.visitors - a.visitors);
+  })();
+
+  // 漏斗：依產品/平台/貼文篩選（平台與貼文以彙總列組裝，人數/事件/訂單分開標示）
+  const funnelSteps = (() => {
+    const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 1000) / 10}%` : "0%");
+    let vals: [string, number][];
+    if (funnelPost !== "all") {
+      const r = mergedUtmContent.find((x) => x.utmContent === funnelPost);
+      vals = [
+        ["網站訪客（人）", r?.visitors ?? 0],
+        ["開始抽牌／四核心查詢", (r?.freeDraws ?? 0) + (r?.astroQueries ?? 0)],
+        ["完成免費體驗", (r?.freeDraws ?? 0) + (r?.astroQueries ?? 0)],
+        ["付費按鈕點擊", r?.paywallClicks ?? 0],
+        ["綠界結帳啟動", r?.checkoutStarts ?? 0],
+        ["成功付款（訂單）", r?.paidOrders ?? 0],
+        ["成功交付（訂單）", r?.paidOrders ?? 0],
+      ];
+    } else if (funnelPlatform !== "all") {
+      const r = mergedPlatforms.find((x) => x.platform === funnelPlatform);
+      const tarot = funnelProduct === "tarot";
+      vals = [
+        ["網站訪客（人）", r?.visitors ?? 0],
+        [tarot ? "開始抽牌" : "開始四核心查詢", tarot ? r?.drawStarts ?? 0 : r?.astroQueries ?? 0],
+        ["完成免費體驗", tarot ? r?.freeDraws ?? 0 : r?.astroFreeComplete ?? 0],
+        ["付費按鈕點擊", r?.paywallClicks ?? 0],
+        ["綠界結帳啟動", r?.checkoutStarts ?? 0],
+        ["成功付款（訂單）", r?.paidOrders ?? 0],
+        ["成功交付（訂單）", r?.deliveredOrders ?? 0],
+      ];
+    } else {
+      const merged = new Map<string, { label: string; count: number }>();
+      for (const m of withMetrics) {
+        const f = funnelProduct === "tarot" ? m.funnelTarot : m.funnelAstro;
+        for (const step of f?.steps ?? []) {
+          const cur = merged.get(step.key) ?? { label: step.label, count: 0 };
+          cur.count += step.count;
+          merged.set(step.key, cur);
+        }
+      }
+      vals = Array.from(merged.values()).map((v) => [v.label, v.count] as [string, number]);
+    }
+    return vals.map(([label, count], i) => ({
+      label, count, rate: i === 0 ? "—" : pct(count, vals[i - 1][1]),
+    }));
   })();
 
   // 組裝保存 / Email 用的統計結果（與畫面一致）
@@ -650,8 +754,16 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
             className="rounded-full border border-white/12 bg-white/6 px-4 py-1.5 text-xs text-moon/75 transition hover:bg-white/12">今日</button>
           <button type="button" onClick={() => quick(addDays(today, -7), yesterday)}
             className="rounded-full border border-white/12 bg-white/6 px-4 py-1.5 text-xs text-moon/75 transition hover:bg-white/12">最近 7 天</button>
+          <button type="button" onClick={() => quick(addDays(today, -14), yesterday)}
+            className="rounded-full border border-white/12 bg-white/6 px-4 py-1.5 text-xs text-moon/75 transition hover:bg-white/12">最近 14 天</button>
+          <button type="button" onClick={() => quick(addDays(today, -30), yesterday)}
+            className="rounded-full border border-white/12 bg-white/6 px-4 py-1.5 text-xs text-moon/75 transition hover:bg-white/12">最近 30 天</button>
           <button type="button" onClick={() => quick(monthStart, monthStart > yesterday ? monthStart : yesterday)}
             className="rounded-full border border-white/12 bg-white/6 px-4 py-1.5 text-xs text-moon/75 transition hover:bg-white/12">本月</button>
+          <label className="ml-2 inline-flex cursor-pointer items-center gap-2 text-xs text-moon/65">
+            <input type="checkbox" checked={includeTest} onChange={(e) => setIncludeTest(e.target.checked)} />
+            包含測試資料（預設只顯示真實營運）
+          </label>
         </div>
       </section>
 
@@ -798,6 +910,76 @@ export function StatsOverviewClient(props: UsageOverviewProps) {
               <UtmContentTable rows={mergedUtmContent} />
             </Panel>
           ) : null}
+
+          {mergedPlatforms.length ? (
+            <Panel title="9. 各平台轉換" subtitle="人數（不重複訪客）／造訪（session）／事件／訂單分開計；未知來源不強制歸類">
+              <div className="overflow-hidden rounded-2xl border border-white/10 bg-midnight/50">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-max text-sm">
+                    <thead>
+                      <tr className="border-b border-white/8 text-left">
+                        {["平台", "訪客(人)", "造訪", "免費抽牌", "單張", "三張", "四核心查詢", "付費點擊", "結帳啟動", "成功付款(訂單)", "成功交付", "營收", "抽牌轉換率", "付款轉換率"].map((h) => (
+                          <th key={h} className="whitespace-nowrap px-4 py-3 text-xs font-medium uppercase tracking-wider text-moon/42">{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {mergedPlatforms.map((r) => (
+                        <tr key={r.platform} className="border-b border-white/6 last:border-b-0">
+                          <td className="whitespace-nowrap px-4 py-3 font-medium text-moon">{r.platform}</td>
+                          {[r.visitors, r.sessions, r.freeDraws, r.singleDraws, r.threeDraws, r.astroQueries, r.paywallClicks, r.checkoutStarts, r.paidOrders, r.deliveredOrders].map((v, i) => (
+                            <td key={i} className="whitespace-nowrap px-4 py-3 text-moon/75">{v}</td>
+                          ))}
+                          <td className="whitespace-nowrap px-4 py-3 text-moon/75">{formatMoney(r.revenue)}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-moon/75">{r.drawConversionRate}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-moon/75">{r.paymentConversionRate}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </Panel>
+          ) : null}
+
+          <Panel title="10. 轉換漏斗" subtitle="可依產品／平台／貼文篩選；付款與交付以訂單計（去重）">
+            <div className="mb-4 flex flex-wrap gap-3 text-sm">
+              <select value={funnelProduct} onChange={(e) => setFunnelProduct(e.target.value as "tarot" | "astro")}
+                className="rounded-xl border border-white/12 bg-midnight/60 px-3 py-2 text-moon">
+                <option value="tarot">塔羅</option>
+                <option value="astro">四核心</option>
+              </select>
+              <select value={funnelPlatform} onChange={(e) => { setFunnelPlatform(e.target.value); setFunnelPost("all"); }}
+                className="rounded-xl border border-white/12 bg-midnight/60 px-3 py-2 text-moon">
+                <option value="all">全部平台</option>
+                {mergedPlatforms.map((r) => <option key={r.platform} value={r.platform}>{r.platform}</option>)}
+              </select>
+              <select value={funnelPost} onChange={(e) => setFunnelPost(e.target.value)}
+                className="rounded-xl border border-white/12 bg-midnight/60 px-3 py-2 text-moon">
+                <option value="all">全部貼文</option>
+                {mergedUtmContent.filter((r) => r.utmContent).map((r) => (
+                  <option key={r.utmContent} value={r.utmContent}>{r.utmContent}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              {funnelSteps.map((step) => (
+                <div key={step.label} className="flex items-center justify-between rounded-xl border border-white/8 bg-midnight/50 px-4 py-2.5 text-sm">
+                  <span className="text-moon/70">{step.label}</span>
+                  <span className="font-mono text-moon/90">{step.count} <span className="text-moon/45">({step.rate})</span></span>
+                </div>
+              ))}
+            </div>
+          </Panel>
+
+          <Panel title="11. 廣告分析（預留）" subtitle="目前無付費廣告花費">
+            <SummaryCards cards={[
+              { label: "廣告花費", value: "不適用" },
+              { label: "每位訪客成本", value: "不適用" },
+              { label: "每筆訂單取得成本", value: "不適用" },
+              { label: "ROAS", value: "不適用" },
+            ]} />
+          </Panel>
 
           {data.diagnostics ? <DiagnosticsPanel diag={data.diagnostics} /> : null}
         </>
