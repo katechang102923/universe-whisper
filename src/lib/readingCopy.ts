@@ -74,11 +74,16 @@ function meaningKeyOf(topic?: ReadingCopyTopic): "love" | "work" | "life" {
 function topicMeaningOf(
   card: ReadingCopyCard,
   topic?: ReadingCopyTopic,
+  question?: string,
 ): string {
   if (topic === "財運") {
     // 免費版開頭已報關鍵字，這裡去掉重複的關鍵字段，只留牌組角度一句，
     // 行動句交給結尾觀察點，避免現金流／固定支出在三句裡重複三次。
-    const finance = getFinanceMeaning(card, "finance_general")
+    // 有填問題時依問題子語境（投資／支出／一般）選句，沒填走一般財運。
+    const finance = getFinanceMeaning(
+      card,
+      question?.trim() ? getFinanceQuestionKind(question) : "finance_general",
+    )
       .replace(/關鍵字「[^」]*」落在這裡，/, "");
     return sentencesOf(finance)[0] ?? finance;
   }
@@ -307,7 +312,19 @@ function closingOf(card: ReadingCopyCard, topic: ReadingCopyTopic): string {
   const entry = CLOSING_OBSERVATION[topic][suitKeyOf(card)];
   const template = card.orientation === "reversed" ? entry.down : entry.up;
   const kw = keywordsOf(card)[0] ?? "這件事";
-  return `${template.replace("{kw}", kw)}。`;
+  // 明確標出「下一步」，讓免費解讀最後一句是可執行的具體行動而非氛圍句。
+  return `下一步可以先這樣做：${template.replace("{kw}", kw)}。`;
+}
+
+/**
+ * 使用者有填問題才呼應原文（截斷避免整段貼上）；沒填就不假裝知道問題。
+ * 只複述問題、不替第三者讀心、不保證結果。
+ */
+function questionEchoOf(question?: string): string {
+  const q = clean(question).replace(/[。！？?]+$/u, "");
+  if (!q) return "";
+  const shown = q.length > 36 ? `${q.slice(0, 36)}…` : q;
+  return `你問的是「${shown}」。牌面看的是你在這件事裡的位置與下一步，不替任何人讀心、也不保證結果——`;
 }
 
 // ── 免費解讀組裝 ────────────────────────────────────────────────────────────
@@ -315,16 +332,19 @@ function closingOf(card: ReadingCopyCard, topic: ReadingCopyTopic): string {
 export function buildFreeSummary(
   cards: ReadingCopyCard[],
   topic?: ReadingCopyTopic,
+  question?: string,
 ): { message: string; reminder: string } {
   if (!cards.length) return { message: "", reminder: "" };
   const resolvedTopic: ReadingCopyTopic = topic ?? "生活";
+  const echo = questionEchoOf(question);
 
   if (cards.length > 1) {
     const [past, present, future] = cards.slice(0, 3);
     const positionLabels = ["過去", "現在", "接下來"];
     const lines = cards.slice(0, 3).map((card, i) => {
-      const first = sentencesOf(topicMeaningOf(card, resolvedTopic))[0] ?? "";
-      const kw = keywordsOf(card)[0];
+      const first =
+        sentencesOf(topicMeaningOf(card, resolvedTopic, question))[0] ?? "";
+      const kw = keywordsOf(card).join("、");
       const kwPart = kw ? `（關鍵字：${kw}）` : "";
       return `${positionLabels[i] ?? card.position ?? ""}是${card.name}${card.orientationLabel}${kwPart}${first ? `，${first}` : "。"}`;
     });
@@ -336,7 +356,7 @@ export function buildFreeSummary(
         : future && future.orientation === "reversed"
           ? `整組看下來，現在的${present.name}正位站得住，比較需要留意的是接下來${future.name}逆位：方向沒錯，但推進的速度和方式要調整，別一次用力過頭。`
           : `整組看下來，過去的${past.name}是背景，現在的${present.name}是推動點；「${presentKw}」這一環顧好，接下來${future?.name ?? ""}的方向就比較接得上。`;
-    const message = `${lines.join("")}${synthesis}${closingOf(present, resolvedTopic)}`;
+    const message = `${echo}${lines.join("")}${synthesis}${closingOf(present, resolvedTopic)}`;
     return {
       message,
       reminder:
@@ -350,7 +370,7 @@ export function buildFreeSummary(
     main.orientation === "reversed"
       ? `${main.name}逆位，關鍵字落在「${keywords.join("、") || "停頓"}」。逆位不是壞消息，比較像這股力量現在卡住，或用錯了方向。`
       : `${main.name}正位，關鍵字是「${keywords.join("、") || "方向"}」，這張牌的狀態現在是順著走的。`;
-  const topicBody = sentencesOf(topicMeaningOf(main, resolvedTopic))
+  const topicBody = sentencesOf(topicMeaningOf(main, resolvedTopic, question))
     .slice(0, 2)
     .join("");
   const baseSentence =
@@ -362,9 +382,10 @@ export function buildFreeSummary(
   const closing = closingOf(main, resolvedTopic);
   const withBase =
     baseSentence && !topicBody.includes(baseSentence)
-      ? `${lead}${baseSentence}${topicBody}${closing}`
-      : `${lead}${topicBody}${closing}`;
-  const message = withBase.length > 200 ? `${lead}${topicBody}${closing}` : withBase;
+      ? `${echo}${lead}${baseSentence}${topicBody}${closing}`
+      : `${echo}${lead}${topicBody}${closing}`;
+  const message =
+    withBase.length > 240 ? `${echo}${lead}${topicBody}${closing}` : withBase;
   return {
     message,
     reminder:

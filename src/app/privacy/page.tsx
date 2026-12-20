@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description: "了解宇宙偷偷話可能收集的資料、使用目的與使用者權利。",
   alternates: { canonical: "/privacy" },
   openGraph: {
+    images: [{ url: "/images/brand/og-cover.jpg", width: 1200, height: 630, alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信" }],
     title: "隱私政策 | 宇宙偷偷話 Universe Whisper",
     description: "了解宇宙偷偷話的資料收集、使用目的與使用者權利。",
   },

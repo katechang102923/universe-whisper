@@ -354,7 +354,8 @@ export function buildOpsSummary(
     }),
     notes: [
       "統計定義與管理後台相同（computeRawStats 原始事件彙整）；訪客為各日去重加總，跨日同訪客重複計。",
-      "預設排除 QA/管理員測試資料（includeTest=1 可包含）。",
+      "預設排除 QA/管理員測試資料（includeTest=1 可包含）。後台診斷的 excludedAdminTest 為事件層級筆數（含每分鐘 session_heartbeat、triple_zodiac 事件與訂單），不是訪客人數，不可與 visitors 直接相減解讀。",
+      "platforms 各平台 visitors 為平台內去重，同一訪客跨平台會重複計，平台加總可能大於 totals.visitors（全站去重）。",
       "posts 社群瀏覽/按讚/留言/分享/收藏無平台授權串接，null = 未取得，不得視為 0。",
       "attributionLevel=platform 為平台層級歸因（如 bio 連結），非單篇貼文。",
     ],

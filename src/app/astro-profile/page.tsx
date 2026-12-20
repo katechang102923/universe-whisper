@@ -11,6 +11,7 @@ export const metadata: Metadata = {
     "輸入出生日期、時間與城市，免費查詢你的太陽星座、月亮星座、上升星座與金星星座，了解核心個性、情感需求與外在氣質。",
   alternates: { canonical: "/astro-profile" },
   openGraph: {
+    images: [{ url: "/images/brand/og-cover.jpg", width: 1200, height: 630, alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信" }],
     title: "四核心星座查詢｜免費算太陽、月亮、上升與金星星座",
     description: "輸入出生日期、時間與城市，免費查詢你的太陽、月亮、上升與金星四核心星座。",
   },

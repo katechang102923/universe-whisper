@@ -1,12 +1,15 @@
 // 後台流量來源/社群轉換分析驗收（mock 資料，不碰 Firestore）
 // 執行：node scripts/test-traffic-analytics.mjs
 import assert from "node:assert";
-import { classifyTraffic, attributionLevelOf } from "../src/lib/trafficSource.ts";
+import { classifyTraffic, attributionLevelOf, isTestTraffic } from "../src/lib/trafficSource.ts";
 import {
   buildPlatformStats,
   buildUtmPostStats,
   buildFunnel,
   dedupeOrders,
+  isTestEvent,
+  isTestOrderLike,
+  platformOfEvent,
 } from "../src/lib/analyticsAggregate.ts";
 
 let passed = 0;
@@ -138,6 +141,152 @@ check("漏斗塔羅/四核心分開、平台篩選", () => {
   assert.equal(a.paid, 1);
   const post = buildFunnel(events, orders, { utmContent: "20261216_1230_tarot01" });
   assert.equal(Object.fromEntries(post.steps.map((s) => [s.key, s.count])).paid, 1);
+});
+
+// 4. 流量救援查核：正式訪客不得被 QA 排除（保守排除，寧可少排不可誤排）
+const PROD_HOST = "universe-whisper.vercel.app";
+const REAL_UAS = {
+  // iPhone Safari
+  iphoneSafari:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1",
+  // Threads App 內建瀏覽器（Barcelona）
+  threadsInApp:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Barcelona 360.0.0.0.0",
+  // Instagram App 內建瀏覽器
+  igInApp:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 360.0.0.0.0",
+  // LINE App 內建瀏覽器
+  lineInApp:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Line/14.20.0",
+  // Android Chrome
+  androidChrome:
+    "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  // Facebook App 內建瀏覽器
+  fbInApp:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/490.0.0.0.0]",
+};
+
+check("正式訪客 UA 不被排除（社群 in-app / iPhone Safari / Android）", () => {
+  for (const [name, userAgent] of Object.entries(REAL_UAS)) {
+    assert.equal(
+      isTestTraffic({ host: PROD_HOST, userAgent }),
+      false,
+      `${name} 不應被判為測試流量`,
+    );
+    // 帶正式社群 UTM 也不排除
+    assert.equal(
+      isTestTraffic({
+        host: PROD_HOST,
+        userAgent,
+        utmSource: "threads",
+        utmCampaign: "launch_202612",
+        utmContent: "20261216_1230_tarot01",
+      }),
+      false,
+      `${name} 帶正式 UTM 不應被排除`,
+    );
+  }
+});
+
+check("直接進站／Google referrer 訪客不被排除且正確分類", () => {
+  // 無 UTM、無 referrer（直接輸入網址、書籤、社群 App 內建瀏覽器常見）
+  assert.equal(isTestTraffic({ host: PROD_HOST, userAgent: REAL_UAS.lineInApp }), false);
+  assert.equal(classifyTraffic({}).platform, "直接進站");
+  assert.equal(classifyTraffic({ referrer: "" }).channel, "direct");
+  // Google 搜尋進站
+  assert.equal(
+    isTestTraffic({ host: PROD_HOST, userAgent: REAL_UAS.iphoneSafari, utmSource: "google" }),
+    false,
+  );
+  assert.equal(classifyTraffic({ referrer: "https://www.google.com.tw/search?q=塔羅" }).platform, "Google搜尋");
+  // 正式活動 campaign 含 test 字串不誤排（A/B 測試活動）
+  assert.equal(
+    isTestTraffic({ host: PROD_HOST, userAgent: REAL_UAS.iphoneSafari, utmCampaign: "test_launch" }),
+    false,
+  );
+  assert.equal(
+    isTestTraffic({ host: PROD_HOST, userAgent: REAL_UAS.iphoneSafari, utmCampaign: "testimonial_202612" }),
+    false,
+  );
+  assert.equal(
+    isTestTraffic({ host: PROD_HOST, userAgent: REAL_UAS.iphoneSafari, utmContent: "latest_post" }),
+    false,
+  );
+});
+
+check("明確 QA 訊號仍排除", () => {
+  assert.equal(isTestTraffic({ bodyIsTest: true, host: PROD_HOST, userAgent: REAL_UAS.iphoneSafari }), true);
+  assert.equal(isTestTraffic({ host: "localhost:3000", userAgent: REAL_UAS.iphoneSafari }), true);
+  assert.equal(isTestTraffic({ host: "127.0.0.1:3000", userAgent: REAL_UAS.iphoneSafari }), true);
+  assert.equal(
+    isTestTraffic({
+      host: PROD_HOST,
+      userAgent:
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36",
+    }),
+    true,
+  );
+  assert.equal(isTestTraffic({ host: PROD_HOST, userAgent: "Playwright/1.49" }), true);
+  assert.equal(isTestTraffic({ host: PROD_HOST, utmSource: "qa", utmCampaign: "launch_202612" }), true);
+  assert.equal(isTestTraffic({ host: PROD_HOST, utmCampaign: "qa_20261216" }), true);
+  assert.equal(isTestTraffic({ host: PROD_HOST, utmContent: "test-e2e-check" }), true);
+  // host 子字串不誤判：正式網域含 localhost 字樣時不排除（精確比對）
+  assert.equal(isTestTraffic({ host: "localhost.example.com", userAgent: REAL_UAS.iphoneSafari }), false);
+});
+
+check("彙總層只排除 isTest/isAdmin 明確標記", () => {
+  assert.equal(isTestEvent({ isTest: true }), true);
+  assert.equal(isTestEvent({ isAdmin: true }), true);
+  assert.equal(isTestEvent({}), false);
+  assert.equal(isTestEvent({ isTest: false, isAdmin: false }), false);
+  // 字串 "false" 不得誤排正式訂單（Boolean("false") === true 的舊 bug）
+  assert.equal(isTestOrderLike({ isTest: "false" }), false);
+  assert.equal(isTestOrderLike({ isTest: true }), true);
+  // 直接進站 + 社群 in-app（無 UTM/referrer）訪客計入平台統計
+  const realEvents = [
+    { eventType: "session_start", sessionId: "r1", anonymousId: "ra1", path: "/" },
+    { eventType: "page_view", sessionId: "r1", anonymousId: "ra1", path: "/" },
+    { eventType: "page_view", sessionId: "r2", anonymousId: "ra2", path: "/tarot", referrer: "https://www.google.com.tw/search" },
+    { eventType: "session_start", sessionId: "r2", anonymousId: "ra2", path: "/tarot", referrer: "https://www.google.com.tw/search" },
+  ];
+  const rows = buildPlatformStats(realEvents, []);
+  assert.equal(rows.find((r) => r.platform === "直接進站").visitors, 1);
+  assert.equal(rows.find((r) => r.platform === "Google搜尋").visitors, 1);
+});
+
+check("UTM 完整性：網域型 source、自訂 source 退回 referrer、點擊識別碼", () => {
+  assert.equal(classifyTraffic({ utmSource: "threads.net" }).platform, "Threads");
+  assert.equal(classifyTraffic({ utmSource: "instagram.com" }).platform, "Instagram");
+  assert.equal(classifyTraffic({ utmSource: "line.me" }).platform, "LINE");
+  assert.equal(classifyTraffic({ utmSource: "google.com.tw" }).platform, "Google搜尋");
+  assert.equal(classifyTraffic({ utmSource: "online" }).platform, "未知來源"); // 不因含 line 誤判
+  // 自訂 utm_source + 已知 referrer：以 referrer 歸因，不落未知
+  assert.equal(
+    classifyTraffic({ utmSource: "partner-x", referrer: "https://www.google.com/search" }).platform,
+    "Google搜尋",
+  );
+  assert.equal(classifyTraffic({ utmSource: "partner-x" }).platform, "未知來源");
+  // 點擊識別碼以 query 參數名為準
+  assert.equal(
+    classifyTraffic({ url: "https://universe-whisper.vercel.app/tarot?fbclid=abc" }).platform,
+    "Facebook",
+  );
+  assert.equal(
+    classifyTraffic({ url: "https://universe-whisper.vercel.app/tarot?utm_content=fbclid=abc" }).platform,
+    "直接進站",
+  );
+  // 搜尋 host label 比對：仿冒網域不誤判 Google
+  assert.equal(classifyTraffic({ referrer: "https://fakegoogle.com/" }).platform, "其他網站推薦");
+  assert.equal(classifyTraffic({ referrer: "https://google.evil.example/" }).platform, "其他網站推薦");
+  // 歷史事件定版未知但帶 UTM 證據：彙總時重算歸因
+  assert.equal(
+    platformOfEvent({ trafficPlatform: "未知來源", utmSource: "threads", utmMedium: "organic_social" }),
+    "Threads",
+  );
+  assert.equal(
+    platformOfEvent({ trafficPlatform: "Threads", utmSource: "instagram" }),
+    "Threads", // 已知平台不被覆蓋
+  );
 });
 
 console.log(`\nAll ${passed} checks passed.`);

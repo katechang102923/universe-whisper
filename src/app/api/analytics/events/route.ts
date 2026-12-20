@@ -6,7 +6,7 @@ import { getAdminDb } from "@/lib/firebaseAdmin";
 import { SESSION_COOKIE_NAME, verifyAdminSessionCookie } from "@/lib/verifyAdmin";
 import { getAdminUserIds } from "@/lib/rateLimit";
 import { isQuotaError } from "@/lib/apiErrors";
-import { classifyTraffic } from "@/lib/trafficSource";
+import { classifyTraffic, isTestTraffic, normalizeHost } from "@/lib/trafficSource";
 
 export const runtime = "nodejs";
 
@@ -72,7 +72,8 @@ function normalizePath(path: unknown) {
 }
 
 function isAdminPath(path: string) {
-  return path.startsWith("/admin") || path.startsWith("/api/admin") || path.startsWith("/api/");
+  // 精確邊界：/admin 本身或 /admin/ 之下，避免誤擋 /administrator 等公開頁
+  return path === "/admin" || path.startsWith("/admin/") || path.startsWith("/api/");
 }
 
 function getDeviceType(userAgent: string) {
@@ -143,17 +144,38 @@ function makeEventId(event: Record<string, unknown>, now: Date) {
     .digest("hex");
 }
 
-function isLikelyTest(req: NextRequest, body: Record<string, unknown>) {
-  if (body.isTest === true) return true;
-  const host = req.headers.get("host") ?? "";
-  if (host.includes("localhost") || host.includes("127.0.0.1")) return true;
-  // 自動化瀏覽器測試標記（QA 工具 UA），與真實營運數據區分
-  const ua = (req.headers.get("user-agent") ?? "").toLowerCase();
-  if (/headless|playwright|puppeteer|selenium|phantomjs/.test(ua)) return true;
-  // 明確 QA 標記的 UTM（驗收測試流量）
-  const utm = extractUtmParams(cleanString(body.url, 2000));
-  if (/^(qa|test)[-_]/i.test(utm.utm_campaign) || /^(qa|test)[-_]/i.test(utm.utm_content)) return true;
-  return false;
+/**
+ * QA／自動化測試判定：共用 trafficSource.isTestTraffic（保守排除，
+ * 寧可少排不可誤排真人；規則與理由見該函式註解，案例見
+ * scripts/test-traffic-analytics.mjs）。
+ */
+function isLikelyTest(
+  req: NextRequest,
+  body: Record<string, unknown>,
+  utm: Record<(typeof UTM_PARAM_NAMES)[number], string>,
+) {
+  return isTestTraffic({
+    bodyIsTest: body.isTest,
+    host: req.headers.get("host"),
+    userAgent: req.headers.get("user-agent"),
+    utmSource: utm.utm_source,
+    utmCampaign: utm.utm_campaign,
+    utmContent: utm.utm_content,
+  });
+}
+
+/**
+ * referrer 只保留 origin + pathname（去掉 query/hash，避免外部站
+ * query 內的 token 被寫進 analytics_events；分類只需 host）。
+ */
+function sanitizeReferrer(raw: string): string {
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    return `${url.origin}${url.pathname}`.slice(0, 500);
+  } catch {
+    return "";
+  }
 }
 
 /** 判斷此請求是否來自管理員。
@@ -192,8 +214,38 @@ export async function POST(req: NextRequest) {
     const { dateKey, monthKey } = getTaipeiDateParts(now);
     const ip = getIp(req);
     const userAgent = req.headers.get("user-agent") ?? "";
-    const referrer = cleanString(body.referrer, 500) || req.headers.get("referer") || "";
+    // referrer 以前端 document.referrer 為準。不可用 fetch 自帶的 Referer
+    // header 備援：它永遠是本站頁面本身，會把無 UTM、無 referrer 的
+    // 直接／社群 App 內建瀏覽器訪客誤判為「未知來源」（而非直接進站）。
+    // 僅在 header referer 為外部站時才採用（例如非瀏覽器 client）。
+    const siteHost = normalizeHost(req.headers.get("host"));
+    const headerReferrer = req.headers.get("referer") ?? "";
+    let headerReferrerHost = "";
+    try {
+      headerReferrerHost = normalizeHost(new URL(headerReferrer).hostname);
+    } catch {
+      headerReferrerHost = "";
+    }
+    const referrer = sanitizeReferrer(
+      cleanString(body.referrer, 500) ||
+        (headerReferrerHost && headerReferrerHost !== siteHost ? headerReferrer : ""),
+    );
     const utm = extractUtmParams(cleanString(body.url, 2000));
+    // UTM 備援：url 缺參數時接受 body 的 utmSource 等欄位（其他 client），
+    // 仍只取四個參數、各截斷 64 字。
+    if (!utm.utm_source) utm.utm_source = cleanString(body.utmSource, 64);
+    if (!utm.utm_medium) utm.utm_medium = cleanString(body.utmMedium, 64);
+    if (!utm.utm_campaign) utm.utm_campaign = cleanString(body.utmCampaign, 64);
+    if (!utm.utm_content) utm.utm_content = cleanString(body.utmContent, 64);
+    // 來源分類在寫入時定版（UTM 優先，其次 referrer）；舊事件無此欄位，
+    // 後台彙總時以同一 classifyTraffic 邏輯即時分類，不回填歷史資料。
+    const traffic = classifyTraffic({
+      utmSource: utm.utm_source,
+      utmMedium: utm.utm_medium,
+      referrer,
+      url: cleanString(body.url, 2000),
+      siteHost: siteHost || undefined,
+    });
 
     const event: Record<string, unknown> = {
       eventType,
@@ -211,25 +263,11 @@ export async function POST(req: NextRequest) {
       utmMedium: utm.utm_medium || null,
       utmCampaign: utm.utm_campaign || null,
       utmContent: utm.utm_content || null,
-      // 來源分類在寫入時定版（UTM 優先，其次 referrer）；舊事件無此欄位，
-      // 後台彙總時以同一 classifyTraffic 邏輯即時分類，不回填歷史資料。
-      trafficPlatform: classifyTraffic({
-        utmSource: utm.utm_source,
-        utmMedium: utm.utm_medium,
-        referrer,
-        url: cleanString(body.url, 2000),
-        siteHost: req.headers.get("host") ?? undefined,
-      }).platform,
-      trafficChannel: classifyTraffic({
-        utmSource: utm.utm_source,
-        utmMedium: utm.utm_medium,
-        referrer,
-        url: cleanString(body.url, 2000),
-        siteHost: req.headers.get("host") ?? undefined,
-      }).channel,
+      trafficPlatform: traffic.platform,
+      trafficChannel: traffic.channel,
       userAgent: userAgent.slice(0, 500),
       deviceType: getDeviceType(userAgent),
-      isTest: isLikelyTest(req, body),
+      isTest: isLikelyTest(req, body, utm),
       isAdmin,   // true = 管理員操作，後台統計查詢時排除
     };
 

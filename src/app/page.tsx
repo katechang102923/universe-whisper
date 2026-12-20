@@ -26,10 +26,19 @@ export const metadata: Metadata = {
     description:
       "每日免費抽一張塔羅牌，查看感情、工作、財運與生活方向，也可以查看今日星座運勢與四核心星座解析。",
     url: "https://universe-whisper.vercel.app/",
+    images: [
+      {
+        url: "/images/brand/og-cover.jpg",
+        width: 1200,
+        height: 630,
+        alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信",
+      },
+    ],
   },
   twitter: {
     title: "宇宙偷偷話｜免費塔羅抽牌、每日運勢與四核心星座",
     description: "每日免費塔羅抽牌、三張牌占卜、今日星座運勢與四核心星座解析。",
+    images: ["/images/brand/og-cover.jpg"],
   },
 };
 
@@ -153,7 +162,7 @@ export default function Home() {
           className="hero-blend pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-[74%_center] lg:block"
         />
         <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#0d1226]/92 via-[#0d1226]/58 via-38% to-transparent to-62% lg:block" />
-        <div className="relative flex min-h-[72svh] flex-col justify-end px-5 pb-8 pt-24 sm:px-6 lg:block lg:min-h-0 lg:px-0 lg:pb-16 lg:pt-16">
+        <div className="relative flex min-h-[64svh] flex-col justify-end px-5 pb-8 pt-16 sm:px-6 lg:block lg:min-h-0 lg:px-0 lg:pb-16 lg:pt-16">
           <div className="relative min-w-0 lg:max-w-[46%]">
             <h1 className="font-display max-w-[11em] text-[2.45rem] font-semibold leading-[1.32] text-[#f2ead8] [text-shadow:0_2px_18px_rgba(6,8,24,0.65)] sm:text-6xl sm:leading-[1.3] lg:[text-shadow:none]">
               有些心事，
@@ -171,10 +180,10 @@ export default function Home() {
                 href="/tarot"
                 className="btn-primary min-h-[56px] w-full text-lg sm:w-auto sm:min-w-[320px]"
               >
-                抽一張屬於你的塔羅牌
+                免費抽一張塔羅牌
               </Link>
               <p className="mt-3 text-sm leading-7 text-[#f2ead8]/85 lg:text-[#f2ead8]/72">
-                每日免費一抽，不需註冊
+                每日免費一抽・不需註冊・不用填問題也能抽，翻牌就看基礎解讀
               </p>
             </div>
             <p className="mt-6 hidden max-w-[30em] border-t border-[#c9a86a]/25 pt-4 text-sm leading-7 text-[#f2ead8]/78 lg:block">

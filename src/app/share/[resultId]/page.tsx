@@ -65,7 +65,7 @@ export async function generateMetadata({
         description: "每日塔羅・星座運勢・宇宙給你的訊息",
         url: siteUrl,
         type: "website",
-        images: [{ url: ogImage, width: 800, height: 800 }],
+        images: [{ url: ogImage, width: 1536, height: 1024 }],
       },
     };
   }
@@ -87,7 +87,7 @@ export async function generateMetadata({
       url: shareUrl,
       type: "website",
       siteName: "宇宙偷偷話",
-      images: [{ url: ogImage, width: 800, height: 800 }],
+      images: [{ url: ogImage, width: 1536, height: 1024 }],
     },
     twitter: {
       card: "summary_large_image",

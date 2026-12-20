@@ -7,6 +7,7 @@ export const metadata: Metadata = {
     "對最近的金錢狀態感到不安，或想調整消費與規劃的心態時，可以免費抽一張財運塔羅牌，當作自我整理的參考。",
   alternates: { canonical: "/tarot/money" },
   openGraph: {
+    images: [{ url: "/images/brand/og-cover.jpg", width: 1200, height: 630, alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信" }],
     title: "財運塔羅抽牌｜免費線上抽一張牌",
     description: "面對金錢上的煩惱與選擇，免費抽一張財運塔羅牌，幫自己重新看待現在的狀態。",
   },

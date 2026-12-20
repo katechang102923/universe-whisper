@@ -7,6 +7,7 @@ export const metadata: Metadata = {
     "在意一段感情、想知道對方的想法或這段關係的方向時，可以免費抽一張感情塔羅牌，作為梳理心情與自我探索的參考。",
   alternates: { canonical: "/tarot/love" },
   openGraph: {
+    images: [{ url: "/images/brand/og-cover.jpg", width: 1200, height: 630, alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信" }],
     title: "感情塔羅抽牌｜免費線上抽一張牌",
     description: "為一段感情感到困惑時，免費抽一張感情塔羅牌，幫自己重新整理現在的心情與方向。",
   },

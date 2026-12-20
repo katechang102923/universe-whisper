@@ -367,6 +367,186 @@ function socialCell(v: number | null | undefined): string {
 return v === null || v === undefined? "未取得": fmt(v);
 }
 
+/** 比率 / 計數無法取得（null）一律標「未取得」，不填 0 / 0% */
+function rateCell(v: string | null | undefined): string {
+return v === null || v === undefined? "未取得": v;
+}
+function countCell(v: number | null | undefined): string {
+return v === null || v === undefined? "未取得": fmt(v);
+}
+
+function subTitle(title: string): string {
+return `<h3 style="font-size:13px;color:#2a2150;margin:16px 0 8px;">${esc(title)}</h3>`;
+}
+function noteLine(text: string): string {
+return `<p style="font-size:12px;color:#7a6fa0;margin:6px 0 0;">${esc(text)}</p>`;
+}
+
+const IMPROVEMENT_FILL_HINT =
+"填寫方式：Firestore 文件 admin_email_report_settings/daily 的 improvementNotes 欄位，每行一項「項目｜結果」，另填 improvementNotesDate（執行日期 YYYY-MM-DD）；自動寄送成功後系統會清空並標記寄出日期。";
+
+/** 營運改善區塊（HTML）：判讀層，數字沿用既有統計定義 */
+function improvementHtml(report: DailyReportData): string {
+const imp = report.improvement;
+const churnRows = (stages: typeof imp.churn.tarot) =>
+stages.map((s) => [
+s.label,
+fmt(s.count),
+countCell(s.dropFromPrev),
+rateCell(s.dropRate),
+rateCell(s.retentionRate),
+]);
+const notesHtml =
+imp.notes.status === "available"
+? `${noteLine(`執行日期：${imp.notes.date?? report.reportDate}`)}<ul style="margin:8px 0;padding-left:20px;">${imp.notes.items
+.map(
+(n) =>
+`<li style="font-size:13px;color:#1a1a2e;margin:4px 0;">${esc(n.item)} — 結果：${esc(n.result?? "未取得")}</li>`,
+)
+.join("")}</ul>`
+: `${kvTable([["前一天改善項目與結果", `未取得（${imp.notes.reason?? "尚未填寫改善項目"}）`]])}${noteLine(IMPROVEMENT_FILL_HINT)}`;
+
+return `${sectionTitle("營運改善")}
+${subTitle("真實訪客與來源")}
+${kvTable([
+["真實訪客（排除 QA／管理員測試）", report.hasRawData? fmt(imp.visitors.total): "未取得（查無原始資料）"],
+])}
+${dailyTable(
+["來源", "訪客", "占比"],
+imp.visitors.sources.map((s) => [s.platform, fmt(s.visitors), rateCell(s.share)]),
+)}
+${noteLine("占比分母為各平台訪客加總（同一訪客同日可歸入多個平台），與不重複訪客總數口徑不同。")}
+
+${subTitle("免費抽牌開始率與完成率")}
+${kvTable([
+["開始抽牌", countCell(imp.freeDraw.drawStarts)],
+["完成免費抽牌", countCell(imp.freeDraw.completed)],
+["開始率（開始／訪客）", rateCell(imp.freeDraw.startRate)],
+["完成率（完成／開始）", rateCell(imp.freeDraw.completionRate)],
+])}
+${imp.freeDraw.note? noteLine(imp.freeDraw.note): ""}
+
+${subTitle("使用者流失階段（塔羅漏斗）")}
+${dailyTable(["階段", "數量", "流失數", "流失率", "留存率"], churnRows(imp.churn.tarot))}
+${subTitle("使用者流失階段（四核心漏斗）")}
+${dailyTable(["階段", "數量", "流失數", "流失率", "留存率"], churnRows(imp.churn.astro))}
+${noteLine("四核心漏斗首階段為全站訪客，首段流失含未進入四核心者；最大流失階段以塔羅主漏斗判定。")}
+${kvTable([
+[
+"最大流失階段",
+imp.churn.biggestDrop
+? `${imp.churn.biggestDrop.product}：${imp.churn.biggestDrop.fromLabel} → ${imp.churn.biggestDrop.toLabel}，流失 ${fmt(imp.churn.biggestDrop.drop)}（${imp.churn.biggestDrop.dropRate}）`
+: "未取得",
+],
+])}
+${imp.churn.note? noteLine(imp.churn.note): ""}
+
+${subTitle("社群導流成效（各平台）")}
+${dailyTable(
+["平台", "訪客", "完成抽牌", "抽牌率", "成功付款", "付款率", "營收"],
+imp.social.platforms.map((r) => [
+r.platform,
+fmt(r.visitors),
+fmt(r.freeDraws),
+rateCell(r.drawRate),
+fmt(r.paidOrders),
+rateCell(r.paidRate),
+money(r.revenue),
+]),
+)}
+${subTitle("社群導流成效（各篇貼文）")}
+${dailyTable(
+["平台｜貼文編號", "社群瀏覽", "導入訪客", "完成抽牌", "抽牌率", "成功訂單", "營收"],
+imp.social.posts.map((r) => [
+`${r.platform}｜${r.utmContent || "（無編號）"}${r.attributionLevel === "platform"? "（平台層級）": ""}`,
+socialCell(r.socialViews),
+fmt(r.visitors),
+fmt(r.freeDraws),
+rateCell(r.drawRate),
+fmt(r.paidOrders),
+money(r.revenue),
+]),
+)}
+${noteLine("社群瀏覽／按讚／留言／分享無平台授權串接，標「未取得」；無 UTM 導流紀錄時貼文表為空。")}
+
+${subTitle("新訪客與回訪率")}
+${
+imp.retention
+? kvTable([
+[`新訪客（近 ${imp.retention.lookbackDays} 天內首次出現）`, `${fmt(imp.retention.newVisitors)}（${rateCell(imp.retention.newRate)}）`],
+[`回訪客（近 ${imp.retention.lookbackDays} 天內曾出現）`, `${fmt(imp.retention.returningVisitors)}（${rateCell(imp.retention.returningRate)}）`],
+])
+: kvTable([["新訪客與回訪率", "未取得（訪客歷史查詢未取得）"]])
+}
+${noteLine("以既有訪客識別判定（LINE／匿名 ID 優先）；無持久匿名 ID 者可能高估新訪客。")}
+
+${subTitle("付費轉換率")}
+${kvTable([
+["訪客→付費", rateCell(imp.paidConversion.visitorToPaid)],
+["免費抽牌完成→付費", rateCell(imp.paidConversion.freeDrawToPaid)],
+["付費點擊→結帳", rateCell(imp.paidConversion.paywallClickToCheckout)],
+["結帳→成功付款", rateCell(imp.paidConversion.checkoutToPaid)],
+])}
+
+${subTitle("前一天改善項目與結果")}
+${notesHtml}`;
+}
+
+/** 營運改善區塊（純文字版） */
+function improvementTextLines(report: DailyReportData): string[] {
+const imp = report.improvement;
+const churnLine = (label: string, stages: typeof imp.churn.tarot) =>
+stages.length
+? `${label}：${stages
+.map((s, i) =>
+i === 0
+? `${s.label} ${fmt(s.count)}`
+: `${s.label} ${fmt(s.count)}（流失 ${countCell(s.dropFromPrev)}，${rateCell(s.dropRate)}）`,
+)
+.join(" → ")}`
+: `${label}：未取得`;
+return [
+"營運改善",
+"真實訪客與來源",
+`真實訪客（排除 QA／管理員測試）：${report.hasRawData? fmt(imp.visitors.total): "未取得（查無原始資料）"}`,
+`訪客來源：${imp.visitors.sources.length? imp.visitors.sources.map((s) => `${s.platform} ${fmt(s.visitors)}（${rateCell(s.share)}）`).join("、"): "未取得"}`,
+"（占比分母為各平台訪客加總，同一訪客同日可歸入多個平台）",
+"免費抽牌開始率與完成率",
+`免費抽牌開始率：${rateCell(imp.freeDraw.startRate)}（開始 ${countCell(imp.freeDraw.drawStarts)}／訪客 ${fmt(imp.freeDraw.visitors)}）`,
+`免費抽牌完成率：${rateCell(imp.freeDraw.completionRate)}（完成 ${countCell(imp.freeDraw.completed)}／開始 ${countCell(imp.freeDraw.drawStarts)}）`,
+...(imp.freeDraw.note? [`（${imp.freeDraw.note}）`]: []),
+churnLine("使用者流失階段（塔羅）", imp.churn.tarot),
+churnLine("使用者流失階段（四核心）", imp.churn.astro),
+"（四核心漏斗首階段為全站訪客，首段流失含未進入四核心者；最大流失階段以塔羅主漏斗判定）",
+`最大流失階段：${imp.churn.biggestDrop? `${imp.churn.biggestDrop.product}：${imp.churn.biggestDrop.fromLabel} → ${imp.churn.biggestDrop.toLabel}，流失 ${fmt(imp.churn.biggestDrop.drop)}（${imp.churn.biggestDrop.dropRate}）`: "未取得"}`,
+...(imp.churn.note? [`（${imp.churn.note}）`]: []),
+"社群導流成效（各平台）｜平台 | 訪客 | 完成抽牌 | 抽牌率 | 成功付款 | 付款率 | 營收",
+...imp.social.platforms.map(
+(r) =>
+`${r.platform} | ${fmt(r.visitors)} | ${fmt(r.freeDraws)} | ${rateCell(r.drawRate)} | ${fmt(r.paidOrders)} | ${rateCell(r.paidRate)} | ${money(r.revenue)}`,
+),
+"社群導流成效（各篇貼文）｜平台｜貼文編號 | 社群瀏覽 | 導入訪客 | 完成抽牌 | 抽牌率 | 成功訂單 | 營收",
+...(imp.social.posts.length
+? imp.social.posts.map(
+(r) =>
+`${r.platform}｜${r.utmContent || "（無編號）"}${r.attributionLevel === "platform"? "（平台層級）": ""} | ${socialCell(r.socialViews)} | ${fmt(r.visitors)} | ${fmt(r.freeDraws)} | ${rateCell(r.drawRate)} | ${fmt(r.paidOrders)} | ${money(r.revenue)}`,
+)
+: ["無 UTM 導流紀錄"]),
+"社群瀏覽／按讚／留言／分享無平台授權串接，標「未取得」。",
+imp.retention
+? `新訪客與回訪率：新訪客 ${fmt(imp.retention.newVisitors)}（${rateCell(imp.retention.newRate)}）｜回訪客 ${fmt(imp.retention.returningVisitors)}（${rateCell(imp.retention.returningRate)}）（近 ${imp.retention.lookbackDays} 天內首次／曾出現）`
+: "新訪客與回訪率：未取得（訪客歷史查詢未取得）",
+`付費轉換率：訪客→付費 ${rateCell(imp.paidConversion.visitorToPaid)}｜免費抽牌完成→付費 ${rateCell(imp.paidConversion.freeDrawToPaid)}｜付費點擊→結帳 ${rateCell(imp.paidConversion.paywallClickToCheckout)}｜結帳→成功付款 ${rateCell(imp.paidConversion.checkoutToPaid)}`,
+"前一天改善項目與結果",
+...(imp.notes.status === "available"
+? [
+`執行日期：${imp.notes.date?? report.reportDate}`,
+...imp.notes.items.map((n) => `- ${n.item} — 結果：${n.result?? "未取得"}`),
+]
+: [`未取得（${imp.notes.reason?? "尚未填寫改善項目"}）`, IMPROVEMENT_FILL_HINT]),
+];
+}
+
 export function buildDailyReportEmailHtml(report: DailyReportData, isTest = false): string {
 const t = report.summary.totals;
 const prev = report.prevTotals;
@@ -451,6 +631,8 @@ report.productRevenue.length
 : [["各商品收入", "無成功付款紀錄"]],
 )}
 
+${improvementHtml(report)}
+
 ${sectionTitle("訪客來源與各平台轉換")}
 ${dailyTable(
 ["平台", "訪客", "造訪", "免費抽牌", "四核心", "付費點擊", "結帳啟動", "成功付款", "營收", "抽牌轉換率", "付款轉換率"],
@@ -521,6 +703,8 @@ const lines: string[] = [
 ...(report.productRevenue.length
 ? report.productRevenue.map((r) => `${r.label}：${fmt(r.count)} 筆 · ${money(r.revenue)}`)
 : ["無成功付款紀錄"]),
+"",
+...improvementTextLines(report),
 "",
 "訪客來源與各平台轉換｜平台 | 訪客 | 造訪 | 免費抽牌 | 四核心 | 付費點擊 | 結帳啟動 | 成功付款 | 營收 | 抽牌轉換率 | 付款轉換率",
 ...(platforms.length
