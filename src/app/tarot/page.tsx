@@ -10,6 +10,21 @@ export const metadata: Metadata = {
   openGraph: {
     title: "免費塔羅抽牌｜線上塔羅占卜、三張牌與每日一抽",
     description: "免費線上塔羅抽牌，每日可抽一張牌，也可以選擇三張牌占卜，查看感情、工作、財運與生活方向。",
+    url: "/tarot",
+    images: [
+      {
+        url: "/images/brand/og-cover.jpg",
+        width: 1200,
+        height: 630,
+        alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "免費塔羅抽牌｜線上塔羅占卜、三張牌與每日一抽",
+    description: "免費線上塔羅抽牌，每日可抽一張牌，也可以選擇三張牌占卜，查看感情、工作、財運與生活方向。",
+    images: ["/images/brand/og-cover.jpg"],
   },
 };
 
@@ -43,7 +58,7 @@ export default async function TarotPage({
             免費塔羅抽牌，<span className="gold-text">聽宇宙偷偷說</span>
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-8 text-moon/80">
-            每日免費抽牌一次（台灣時間午夜重置），先看牌面與基礎解讀；完整解讀 NT$49，抽完再決定是否解鎖。
+            每日免費抽牌一次（台灣時間午夜重置）：選主題或直接抽，翻牌就看牌面與基礎解讀，不需註冊、不用先填問題。
           </p>
         </header>
 

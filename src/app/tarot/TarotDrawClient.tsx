@@ -30,6 +30,11 @@ import {
   getShareTitle as getShareTitleCopy,
   type FinanceQuestionKind,
 } from "@/lib/readingCopy";
+import {
+  DEFAULT_DRAW_STYLE,
+  QUICK_DRAW_PRICE_LINE,
+  type DrawStyle,
+} from "@/lib/quickDrawFlow";
 
 type DrawStatus = "idle" | "drawing" | "selecting" | "revealing" | "revealed";
 type ReadingStatus = "idle" | "loading" | "done" | "error";
@@ -1277,8 +1282,12 @@ function ThreeCardReadingDisplay({
 }
 
 /** 免費基礎解讀（預寫牌義前端組裝，不呼叫 AI），文案邏輯在 lib/readingCopy。 */
-function buildFreeSummary(cards: TarotCardFaceData[], topic?: TarotTopicOption) {
-  return buildFreeSummaryCopy(cards, topic);
+function buildFreeSummary(
+  cards: TarotCardFaceData[],
+  topic?: TarotTopicOption,
+  question?: string,
+) {
+  return buildFreeSummaryCopy(cards, topic, question);
 }
 
 /** 分類標籤，用於分享圖 */
@@ -1607,6 +1616,8 @@ export function TarotDrawClient({
     initialSpread === "three" ? "three_card" : "single_tarot",
   );
   const [topic, setTopic] = useState<TarotTopicOption>(initialTopic ?? "愛情");
+  // 快速模式（預設）：選主題→免費抽牌→翻牌，2～3 次點擊；儀式模式保留原流程
+  const [drawStyle, setDrawStyle] = useState<DrawStyle>(DEFAULT_DRAW_STYLE);
   const [question, setQuestion] = useState("");
   const [selectedSpreadQuestion, setSelectedSpreadQuestion] = useState("");
   const [cards, setCards] = useState<TarotCardFaceData[]>([]);
@@ -1707,7 +1718,10 @@ export function TarotDrawClient({
   /** 狀態 B：次數用完且無有效通行碼 → 選牌區應鎖定 */
   const isBlockedState = isOutOfFreeDraws && !hasActivePass;
   const currentSpreadGroup = spreadQuestionGroups[topic];
-  const freeSummary = useMemo(() => buildFreeSummary(cards, topic), [cards, topic]);
+  const freeSummary = useMemo(
+    () => buildFreeSummary(cards, topic, question),
+    [cards, topic, question],
+  );
   const isSingleResult = mode === "single_tarot" && cards.length === 1;
   const storyCard = isSingleResult ? cards[0] : undefined;
   const storyCopy = useMemo(
@@ -2264,7 +2278,7 @@ export function TarotDrawClient({
     if (existingId) {
       resultId = existingId;
     } else {
-      const freshSummary = buildFreeSummary(targetCards, topic);
+      const freshSummary = buildFreeSummary(targetCards, topic, question);
       const createRes = await fetch("/api/results/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -3039,6 +3053,85 @@ export function TarotDrawClient({
   // Render
   // ?????????????????????????????????????????????????????????????????????????
 
+  function handleTopicChange(item: TarotTopicOption) {
+    setTopic(item);
+    setSelectedSpreadQuestion("");
+    setQuestion("");
+    setStatus("idle");
+    setCards([]);
+    resetReading();
+  }
+
+  const topicFieldset = (label: string, className?: string) => (
+    <fieldset className={className}>
+      <legend className="text-base font-semibold text-moon">{label}</legend>
+      <div className="mt-2.5 grid grid-cols-4 gap-2" role="group" aria-label="選擇主題">
+        {topics.map((item) => (
+          <button
+            key={item}
+            type="button"
+            aria-pressed={topic === item}
+            onClick={() => handleTopicChange(item)}
+            className={`min-h-[52px] min-w-0 rounded-[6px] border px-1 text-base font-bold transition active:scale-95 sm:text-lg ${
+              topic === item
+                ? "border-[#c9a86a] bg-[#c9a86a] text-[#241d33]"
+                : "border-[#c9a86a]/45 bg-[#121830] text-moon hover:border-[#c9a86a]/80"
+            }`}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+
+  // 抽牌入口與免費／付費規則：快速與儀式模式共用，價格只在這一處呈現，
+  // 不在抽牌前重複宣傳（只在 idle 時顯示，避免與抽牌動畫衝突）。
+  const drawEntry =
+    status !== "idle" ? null : isLoadingDraws ? (
+      <div className="mt-5 border-t border-[#c9a86a]/25 pt-4">
+        <p className="text-base text-moon/85">正在確認今日免費次數…</p>
+        <p className="mt-1 text-base leading-7 text-moon/75">
+          每日免費抽牌一次（台灣時間午夜重置），基礎解讀免費。
+        </p>
+      </div>
+    ) : isBlockedState ? (
+      <div className="mt-5 border-t border-[#c9a86a]/25 pt-4">
+        <p className="text-base font-semibold text-moon">今日免費次數已使用完畢</p>
+        <p className="mt-1 text-base leading-7 text-moon/80">
+          每日免費抽牌一次，明天台灣時間 00:00 重置。想今天繼續抽，可以在下方輸入通行碼或購買通行碼；完整解讀 NT$49，付款後自動解鎖。
+        </p>
+      </div>
+    ) : isOutOfFreeDraws && hasActivePass ? (
+      <div className="mt-5 border-t border-[#c9a86a]/25 pt-4">
+        <p className="text-base font-semibold text-moon">已啟用通行碼</p>
+        <p className="mt-1 text-base leading-7 text-moon/80">
+          今日免費次數已用完，這次用通行碼抽牌；解鎖完整解讀時扣除 1 次。
+        </p>
+        <button
+          type="button"
+          onClick={handleDrawButtonClick}
+          className="btn-primary mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          開始抽牌
+        </button>
+      </div>
+    ) : (
+      <div className="mt-5 border-t border-[#c9a86a]/25 pt-4">
+        <p className="text-base font-semibold text-moon">
+          今日免費抽牌{isAdmin ? "（管理員不限次數）" : `・還剩 ${drawsRemaining ?? 1} 次`}
+        </p>
+        <p className="mt-1 text-base leading-7 text-moon/80">{QUICK_DRAW_PRICE_LINE}</p>
+        <button
+          type="button"
+          onClick={handleFreeDrawButtonClick}
+          className="btn-primary mt-4 min-h-[56px] w-full text-lg disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {drawStyle === "quick" ? "免費抽牌，看基礎解讀" : "使用今日免費次數抽牌"}
+        </button>
+      </div>
+    );
+
   return (
     <div className="relative mt-5 min-w-0">
       {/* 操作區：桌機左操作（牌陣／主題／問題／抽牌）右品牌牌背儀式區；
@@ -3049,9 +3142,76 @@ export function TarotDrawClient({
       <section
         ref={operationSectionRef}
         aria-label="抽牌操作"
-        className="relative z-10 grid scroll-mt-24 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)] lg:items-start lg:gap-8"
+        className={`relative z-10 grid scroll-mt-24 gap-5 lg:items-start lg:gap-8 ${
+          drawStyle === "ritual"
+            ? "lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)]"
+            : "mx-auto w-full max-w-2xl"
+        }`}
       >
         <div className="order-2 min-w-0 lg:order-1">
+          {/* 快速／儀式模式切換：預設快速，2～3 次點擊看基礎解讀 */}
+          <div className="mb-5 grid grid-cols-2 gap-2" role="group" aria-label="選擇抽牌方式">
+            {(
+              [
+                { key: "quick", label: "快速抽牌", hint: "選主題或直接抽" },
+                { key: "ritual", label: "儀式抽牌", hint: "慢慢寫下問題再抽" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={drawStyle === item.key}
+                onClick={() => setDrawStyle(item.key)}
+                className={`min-h-[52px] min-w-0 rounded-[6px] border px-3 py-2 text-left transition active:scale-[0.98] ${
+                  drawStyle === item.key
+                    ? "border-[#c9a86a] bg-[#c9a86a] text-[#241d33]"
+                    : "border-[#c9a86a]/45 bg-[#121830] text-moon hover:border-[#c9a86a]/80"
+                }`}
+              >
+                <span className="font-display block text-base font-bold leading-snug">{item.label}</span>
+                <span className={`block text-sm leading-5 ${drawStyle === item.key ? "text-[#241d33]/85" : "text-moon/70"}`}>
+                  {item.hint}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {drawStyle === "quick" ? (
+            <>
+              {topicFieldset("想問哪一件事？不選也可以直接抽")}
+              {mode === "three_card" ? (
+                <p className="mt-3 text-sm leading-6 text-moon/75">
+                  三張牌：過去、現在、接下來。想改單張牌或慢慢寫問題，可切換上方「儀式抽牌」。
+                </p>
+              ) : null}
+              {drawEntry}
+              {/* 問題可填可不填：收合在按鈕下方，不擋首屏抽牌按鈕 */}
+              <details className="mt-3 border-b border-[#c9a86a]/25">
+                <summary className="flex min-h-[48px] cursor-pointer items-center justify-between gap-3 text-base font-medium text-moon/90">
+                  <span>想寫下問題再抽？（可跳過）</span>
+                  <span className="shrink-0 text-sm text-[#dcc08d]">展開</span>
+                </summary>
+                <div className="pb-4 pt-1">
+                  <label htmlFor="question-quick" className="sr-only">你的問題（可不填）</label>
+                  <textarea
+                    id="question-quick"
+                    rows={2}
+                    value={question}
+                    onChange={(event) => {
+                      setQuestion(event.target.value);
+                      setSelectedSpreadQuestion("");
+                    }}
+                    className="min-h-[72px] w-full resize-none rounded-[6px] border border-[#c9a86a]/50 bg-[#0d1226] p-4 text-base leading-7 text-moon outline-none transition placeholder:text-moon/60 focus:border-[#c9a86a]"
+                    placeholder={textareaPlaceholders[topic]}
+                  />
+                  <p className="mt-2 text-sm leading-6 text-moon/75">
+                    寫了問題，基礎解讀會呼應你的問題；不寫也可以，放在心裡直接抽。
+                  </p>
+                </div>
+              </details>
+            </>
+          ) : (
+            <>
           {/* 牌陣 */}
           <fieldset>
             <legend className="text-base font-semibold text-moon">牌陣</legend>
@@ -3077,34 +3237,7 @@ export function TarotDrawClient({
             </div>
           </fieldset>
 
-          {/* 主題 */}
-          <fieldset className="mt-5">
-            <legend className="text-base font-semibold text-moon">主題</legend>
-            <div className="mt-2.5 grid grid-cols-4 gap-2" role="group" aria-label="選擇主題">
-              {topics.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={topic === item}
-                  onClick={() => {
-                    setTopic(item);
-                    setSelectedSpreadQuestion("");
-                    setQuestion("");
-                    setStatus("idle");
-                    setCards([]);
-                    resetReading();
-                  }}
-                  className={`min-h-[52px] min-w-0 rounded-[6px] border px-1 text-base font-bold transition active:scale-95 sm:text-lg ${
-                    topic === item
-                      ? "border-[#c9a86a] bg-[#c9a86a] text-[#241d33]"
-                      : "border-[#c9a86a]/45 bg-[#121830] text-moon hover:border-[#c9a86a]/80"
-                  }`}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          {topicFieldset("主題", "mt-5")}
 
           {/* 問題 */}
           <div className="mt-5">
@@ -3171,58 +3304,14 @@ export function TarotDrawClient({
             </div>
           </details>
 
-          {/* 抽牌入口與免費 / 付費規則（只在 idle 時顯示，避免與抽牌動畫衝突） */}
-          {status === "idle" ? (
-            isLoadingDraws ? (
-              <div className="mt-5 border-t border-[#c9a86a]/25 pt-4">
-                <p className="text-base text-moon/85">正在確認今日免費次數…</p>
-                <p className="mt-1 text-base leading-7 text-moon/75">
-                  每日免費抽牌一次（台灣時間午夜重置），先看牌面與基礎解讀；完整解讀 NT$49，付款後自動解鎖。
-                </p>
-              </div>
-            ) : isBlockedState ? (
-              <div className="mt-5 border-t border-[#c9a86a]/25 pt-4">
-                <p className="text-base font-semibold text-moon">今日免費次數已使用完畢</p>
-                <p className="mt-1 text-base leading-7 text-moon/80">
-                  每日免費抽牌一次，明天台灣時間 00:00 重置。想今天繼續抽，可以在下方輸入通行碼或購買通行碼；完整解讀 NT$49，付款後自動解鎖。
-                </p>
-              </div>
-            ) : isOutOfFreeDraws && hasActivePass ? (
-              <div className="mt-5 border-t border-[#c9a86a]/25 pt-4">
-                <p className="text-base font-semibold text-moon">已啟用通行碼</p>
-                <p className="mt-1 text-base leading-7 text-moon/80">
-                  今日免費次數已用完，這次用通行碼抽牌；解鎖完整解讀時扣除 1 次。
-                </p>
-                <button
-                  type="button"
-                  onClick={handleDrawButtonClick}
-                  className="btn-primary mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  開始抽牌
-                </button>
-              </div>
-            ) : (
-              <div className="mt-5 border-t border-[#c9a86a]/25 pt-4">
-                <p className="text-base font-semibold text-moon">
-                  今日免費抽牌{isAdmin ? "（管理員不限次數）" : `・還剩 ${drawsRemaining ?? 1} 次`}
-                </p>
-                <p className="mt-1 text-base leading-7 text-moon/80">
-                  每日免費一次（台灣時間午夜重置），免費看牌面與基礎解讀；完整解讀 NT$49，付款後自動解鎖，不必另外輸入通行碼。
-                </p>
-                <button
-                  type="button"
-                  onClick={handleFreeDrawButtonClick}
-                  className="btn-primary mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  使用今日免費次數抽牌
-                </button>
-              </div>
-            )
-          ) : null}
+          {drawEntry}
+            </>
+          )}
         </div>
 
         {/* 品牌牌背儀式區：裝飾為主、不搶操作。手機為上方矮橫幅，
             桌機右欄縮窄且高度上限約 420px，抽牌按鈕在左欄一眼可見。 */}
+        {drawStyle === "ritual" ? (
         <aside aria-hidden="true" className="order-1 min-w-0 lg:order-2">
           <figure className="relative h-20 overflow-hidden rounded-[8px] ring-1 ring-[#c9a86a]/35 sm:h-28 lg:h-[420px] lg:max-h-[420px]">
             <NextImage
@@ -3238,6 +3327,7 @@ export function TarotDrawClient({
             </figcaption>
           </figure>
         </aside>
+        ) : null}
       </section>
       ) : null}
 
