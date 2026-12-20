@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description: "宇宙偷偷話內容僅供娛樂、自我探索與心靈陪伴參考，不構成專業建議。",
   alternates: { canonical: "/disclaimer" },
   openGraph: {
+    images: [{ url: "/images/brand/og-cover.jpg", width: 1200, height: 630, alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信" }],
     title: "娛樂聲明 | 宇宙偷偷話 Universe Whisper",
     description: "宇宙偷偷話內容僅供娛樂、自我探索與心靈陪伴參考，不構成專業建議。",
   },
