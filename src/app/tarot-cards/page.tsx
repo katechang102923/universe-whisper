@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   description: "認識大阿爾克那、小阿爾克那、四元素牌組、正位逆位與三張牌解讀方式。",
   alternates: { canonical: "/tarot-cards" },
   openGraph: {
+    images: [{ url: "/images/brand/og-cover.jpg", width: 1200, height: 630, alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信" }],
     title: "塔羅牌介紹 | 宇宙偷偷話 Universe Whisper",
     description: "認識塔羅牌結構、四元素牌組、常見牌義與娛樂自我探索聲明。",
   },
