@@ -11,6 +11,7 @@ export const metadata: Metadata = {
     "四核心星座指的是太陽、月亮、上升與金星星座。這篇用白話說明它們分別代表什麼，幫你不只看太陽星座，更完整地了解自己。",
   alternates: { canonical: "/astrology/four-core" },
   openGraph: {
+    images: [{ url: "/images/brand/og-cover.jpg", width: 1200, height: 630, alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信" }],
     title: "四核心星座是什麼｜太陽、月亮、上升、金星",
     description: "用白話說明太陽、月亮、上升與金星四核心星座分別代表什麼。",
   },
