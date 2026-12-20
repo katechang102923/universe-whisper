@@ -7,6 +7,7 @@ export const metadata: Metadata = {
     "在工作上遇到選擇、卡關或想轉換跑道時，可以免費抽一張工作塔羅牌，當作整理思緒與自我探索的參考。",
   alternates: { canonical: "/tarot/work" },
   openGraph: {
+    images: [{ url: "/images/brand/og-cover.jpg", width: 1200, height: 630, alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信" }],
     title: "工作塔羅抽牌｜免費線上抽一張牌",
     description: "面對工作上的選擇與卡關，免費抽一張工作塔羅牌，幫自己看清現在的方向。",
   },
