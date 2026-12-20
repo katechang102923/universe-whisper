@@ -7,6 +7,7 @@ export const metadata: Metadata = {
     "三張牌占卜用過去、現在、未來三個位置，幫你看清一件事情的整體脈絡，是免費的線上塔羅自我探索方式。",
   alternates: { canonical: "/tarot/three-card" },
   openGraph: {
+    images: [{ url: "/images/brand/og-cover.jpg", width: 1200, height: 630, alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信" }],
     title: "三張牌占卜｜免費線上塔羅抽三張",
     description: "用過去、現在、未來三張牌，免費線上看清一件事情的整體脈絡。",
   },
