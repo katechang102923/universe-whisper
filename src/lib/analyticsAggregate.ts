@@ -71,24 +71,49 @@ export function visitorKeyOf(
   return null;
 }
 
-export function platformOfEvent(e: AnalyticsEventLike): TrafficPlatform {
-  if (e.trafficPlatform && (TRAFFIC_PLATFORMS as string[]).includes(e.trafficPlatform)) {
-    return e.trafficPlatform as TrafficPlatform;
+/**
+ * 平台歸屬：寫入時定版的 trafficPlatform 原則上優先，但若定版結果是
+ * 「未知來源／直接進站」而事件本身帶有可辨識的 UTM/referrer 證據
+ * （例如舊版分類把自訂 utm_source 直接判未知），以即時重算的已知
+ * 平台為準，歷史事件不回填也能正確歸因。已知平台之間不互相覆蓋。
+ */
+function preferKnownPlatform(
+  stored: string | null | undefined,
+  recomputed: TrafficPlatform,
+): TrafficPlatform {
+  const storedKnown =
+    stored && (TRAFFIC_PLATFORMS as string[]).includes(stored)
+      ? (stored as TrafficPlatform)
+      : null;
+  if (!storedKnown) return recomputed;
+  if (
+    (storedKnown === "未知來源" || storedKnown === "直接進站") &&
+    recomputed !== "未知來源" &&
+    recomputed !== "直接進站"
+  ) {
+    return recomputed;
   }
-  return classifyTraffic({
-    utmSource: e.utmSource,
-    utmMedium: e.utmMedium,
-    referrer: e.referrer,
-    url: e.url,
-  }).platform;
+  return storedKnown;
+}
+
+export function platformOfEvent(e: AnalyticsEventLike): TrafficPlatform {
+  return preferKnownPlatform(
+    e.trafficPlatform,
+    classifyTraffic({
+      utmSource: e.utmSource,
+      utmMedium: e.utmMedium,
+      referrer: e.referrer,
+      url: e.url,
+    }).platform,
+  );
 }
 
 export function platformOfOrder(o: OrderLike): TrafficPlatform {
-  if (o.trafficPlatform && (TRAFFIC_PLATFORMS as string[]).includes(o.trafficPlatform)) {
-    return o.trafficPlatform as TrafficPlatform;
-  }
-  if (!o.utmSource && !o.referrer) return "未知來源"; // 舊訂單無來源欄位，不推測
-  return classifyTraffic({ utmSource: o.utmSource, utmMedium: o.utmMedium, referrer: o.referrer }).platform;
+  if (!o.trafficPlatform && !o.utmSource && !o.referrer) return "未知來源"; // 舊訂單無來源欄位，不推測
+  return preferKnownPlatform(
+    o.trafficPlatform,
+    classifyTraffic({ utmSource: o.utmSource, utmMedium: o.utmMedium, referrer: o.referrer }).platform,
+  );
 }
 
 const PAID_STATUSES = new Set(["paid", "success", "completed", "succeeded"]);
@@ -104,7 +129,8 @@ export function isTestEvent(e: AnalyticsEventLike): boolean {
   return e.isTest === true || e.isAdmin === true;
 }
 export function isTestOrderLike(o: OrderLike): boolean {
-  return Boolean(o.isTest) || Boolean(o.isTestPayment);
+  // 嚴格 === true：Boolean("false") 為 true，字串型別的舊資料會誤排正式訂單
+  return o.isTest === true || o.isTestPayment === true;
 }
 
 /** 訂單去重：同一 merchantTradeNo 只計一次。 */
