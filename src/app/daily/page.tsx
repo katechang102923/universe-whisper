@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   description: "選擇你的星座，查看今日愛情、工作、財運、人際運勢，每天一組全新預測。",
   alternates: { canonical: "/daily" },
   openGraph: {
+    images: [{ url: "/images/brand/og-cover.jpg", width: 1200, height: 630, alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信" }],
     title: "今日星座運勢 | 宇宙偷偷話 Universe Whisper",
     description: "選擇你的星座，查看今日愛情、工作、財運、人際運勢，每天一組全新預測。",
   },
