@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description: "使用宇宙偷偷話前，請閱讀服務範圍、付費規則、付款授權、退款政策與免責聲明。",
   alternates: { canonical: "/terms" },
   openGraph: {
+    images: [{ url: "/images/brand/og-cover.jpg", width: 1200, height: 630, alt: "宇宙偷偷話：深夜魔法小店櫥窗，星月、塔羅牌與封緘的信" }],
     title: "服務條款 | 宇宙偷偷話 Universe Whisper",
     description: "宇宙偷偷話服務範圍、付費規則、付款授權、退款政策與系統異常處理說明。",
   },
