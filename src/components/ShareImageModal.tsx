@@ -47,6 +47,7 @@ export function ShareImageModal({
     generateRef.current = generate;
   }, [generate]);
   const seqRef = useRef(0);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   const runGenerate = useCallback(async (tpl: ShareTemplateKey) => {
     const seq = ++seqRef.current;
@@ -95,11 +96,34 @@ export function ShareImageModal({
     }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // 開啟後焦點進入視窗，Tab 在視窗內循環，不跳到背景連結
+    const focusTimer = window.setTimeout(() => {
+      dialogRef.current
+        ?.querySelector<HTMLElement>('button:not([disabled]), [href], input, [tabindex]:not([tabindex="-1"])')
+        ?.focus();
+    }, 0);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => {
+      window.clearTimeout(focusTimer);
       document.body.style.overflow = prevOverflow;
       document.removeEventListener("keydown", onKey);
     };
@@ -147,6 +171,7 @@ export function ShareImageModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="flex max-h-[96dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[10px] border border-[#c9a86a]/35 bg-[#10162e] sm:rounded-[10px]"
         onClick={(e) => e.stopPropagation()}
       >
