@@ -8,15 +8,18 @@ import { trackEvent } from "@/lib/trackEvent";
 interface Props {
   resultId: string;
   onUnlocked: (fullText: string, remainingUses: number) => void;
+  /** 解鎖產生中通知父層停用其他付款／重抽入口 */
+  onBusyChange?: (busy: boolean) => void;
 }
 
-export default function RedeemCodeBlock({ resultId, onUnlocked }: Props) {
+export default function RedeemCodeBlock({ resultId, onUnlocked, onBusyChange }: Props) {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   async function handleRedeem() {
+    if (loading) return; // 防連點／Enter 重複送出，避免重複扣次
     const trimmed = code.trim().toUpperCase();
     if (!trimmed) {
       setError("請輸入通行碼");
@@ -25,6 +28,7 @@ export default function RedeemCodeBlock({ resultId, onUnlocked }: Props) {
 
     trackEvent("generation_start");
     setLoading(true);
+    onBusyChange?.(true);
     setError("");
     setSuccess("");
 
@@ -54,6 +58,7 @@ export default function RedeemCodeBlock({ resultId, onUnlocked }: Props) {
       setError(getRedeemErrorMessage("SERVER_ERROR"));
     } finally {
       setLoading(false);
+      onBusyChange?.(false);
     }
   }
 

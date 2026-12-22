@@ -5,6 +5,7 @@ import {
   EMPTY_PAID_CONSENTS,
   type PaidConsentFlags,
 } from "@/lib/paidConsents";
+import { REFUND_CONSENT_TEXT } from "@/lib/refundCopy";
 
 export type { PaidConsentFlags };
 export { EMPTY_PAID_CONSENTS, arePaidConsentsAccepted };
@@ -40,9 +41,7 @@ export function PaymentConsentChecklist({
           }
           className="consent-check mt-1"
         />
-        <span>
-          我已滿 18 歲（或經監護人同意），並理解本服務為付款後立即產生之個人化數位內容，產出後除系統錯誤、重複扣款或未成功提供內容外，不提供任意取消或退款。
-        </span>
+        <span>{REFUND_CONSENT_TEXT}</span>
       </label>
       <p className="mt-2 pl-8 text-sm leading-7 text-[#f2ead8]/75">
         付款前可先閱讀

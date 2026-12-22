@@ -327,6 +327,23 @@ function questionEchoOf(question?: string): string {
   return `你問的是「${shown}」。牌面看的是你在這件事裡的位置與下一步，不替任何人讀心、也不保證結果——`;
 }
 
+/**
+ * 與問題本身相關的小行動（2026-12-23 清單 08）：
+ * 從問題抓出使用者想做的事，給一個今天做得到的小步，
+ * 不用整理角落／回訊息等與問題無關的通用建議，也不用推測習慣。
+ */
+export function questionActionOf(question?: string): string {
+  const q = clean(question);
+  if (!q) return "";
+  const practice = q.match(/(?:練習|練|學|做|留(?:下)?時間(?:給|來)?|安排)([^，。？?、]{2,12})/u);
+  const activity = practice?.[1]?.replace(/(的時間|這週|可以|先|調整).*$/u, "").trim();
+  if (activity && activity.length >= 2) {
+    return `先給你一個跟這件事有關的小行動：今晚先留 15 分鐘給「${activity}」，只做最小的一步就好，做完就停，先讓這段時間真的發生一次。`;
+  }
+  const shown = q.length > 24 ? `${q.slice(0, 24)}…` : q;
+  return `先給你一個跟這件事有關的小行動：把「${shown}」縮小到今天 15 分鐘內做得完的一步，先做那一步，再看感覺要不要調整。`;
+}
+
 // ── 免費解讀組裝 ────────────────────────────────────────────────────────────
 
 export function buildFreeSummary(
@@ -356,7 +373,8 @@ export function buildFreeSummary(
         : future && future.orientation === "reversed"
           ? `整組看下來，現在的${present.name}正位站得住，比較需要留意的是接下來${future.name}逆位：方向沒錯，但推進的速度和方式要調整，別一次用力過頭。`
           : `整組看下來，過去的${past.name}是背景，現在的${present.name}是推動點；「${presentKw}」這一環顧好，接下來${future?.name ?? ""}的方向就比較接得上。`;
-    const message = `${echo}${lines.join("")}${synthesis}${closingOf(present, resolvedTopic)}`;
+    const action = questionActionOf(question);
+    const message = `${echo}${lines.join("")}${synthesis}${action}${closingOf(present, resolvedTopic)}`;
     return {
       message,
       reminder:
@@ -384,8 +402,11 @@ export function buildFreeSummary(
     baseSentence && !topicBody.includes(baseSentence)
       ? `${echo}${lead}${baseSentence}${topicBody}${closing}`
       : `${echo}${lead}${topicBody}${closing}`;
+  const action = questionActionOf(question);
   const message =
-    withBase.length > 240 ? `${echo}${lead}${topicBody}${closing}` : withBase;
+    withBase.length > 240
+      ? `${echo}${lead}${topicBody}${action}${closing}`
+      : `${withBase}${action}`;
   return {
     message,
     reminder:

@@ -30,6 +30,16 @@ import {
   getShareTitle as getShareTitleCopy,
   type FinanceQuestionKind,
 } from "@/lib/readingCopy";
+import { REFUND_SUMMARY } from "@/lib/refundCopy";
+import {
+  clearRecommendedToDraft,
+  editQuestion,
+  pickRecommended,
+  resolveRestoredSelection,
+  shouldSavePaidResult,
+  switchTopic,
+  type TopicDrafts,
+} from "@/lib/tarotSession";
 import {
   DEFAULT_DRAW_STYLE,
   QUICK_DRAW_PRICE_LINE,
@@ -1189,12 +1199,12 @@ function ThreeCardReadingDisplay({
                 <span className="block text-sm tracking-[0.08em] opacity-80">
                   第 {idx + 1} 張{card?.position ? `・${card.position}` : ""}
                 </span>
-                <span className="block truncate text-base font-semibold leading-snug sm:text-lg">
+                <span className="block break-words text-base font-semibold leading-snug sm:text-lg">
                   {card?.name ?? `第 ${idx + 1} 張牌`}
-                  {card?.orientationLabel ? (
-                    <span className="ml-1 text-sm font-medium">{card.orientationLabel}</span>
-                  ) : null}
                 </span>
+                {card?.orientationLabel ? (
+                  <span className="block text-sm font-medium leading-snug">{card.orientationLabel}</span>
+                ) : null}
               </button>
             ))}
           </div>
@@ -1620,6 +1630,14 @@ export function TarotDrawClient({
   const [drawStyle, setDrawStyle] = useState<DrawStyle>(DEFAULT_DRAW_STYLE);
   const [question, setQuestion] = useState("");
   const [selectedSpreadQuestion, setSelectedSpreadQuestion] = useState("");
+  // 各主題手寫草稿（推薦題與手寫分開保存，切換主題／模式不遺失）
+  const [topicDrafts, setTopicDrafts] = useState<TopicDrafts>({});
+  const [quickQuestionOpen, setQuickQuestionOpen] = useState(false);
+  // 通行碼解鎖產生中：停用其他付款／重抽入口，防連點重複送出
+  const [unlockBusy, setUnlockBusy] = useState(false);
+  const unlockBusyRef = useRef(false);
+  const fullLetterRef = useRef<HTMLDivElement | null>(null);
+  const shareButtonRef = useRef<HTMLButtonElement | null>(null);
   const [cards, setCards] = useState<TarotCardFaceData[]>([]);
   const [pendingCards, setPendingCards] = useState<TarotCardFaceData[]>([]);
   const [selectedCardIndex, setSelectedCardIndex] = useState<number | null>(null);
@@ -1630,7 +1648,7 @@ export function TarotDrawClient({
   // FB share unlock state
   const [fbShareUnlocked, setFbShareUnlocked] = useState(false);
   // 初始化時從 localStorage 讀取（lazy initializer，避免 effect 內 setState）
-  const [fbShareUnlockUsedToday, setFbShareUnlockUsedToday] = useState(() => hasUsedFbShareUnlockToday());
+  const [fbShareUnlockUsedToday, setFbShareUnlockUsedToday] = useState(false);
   const [fbSharePending, setFbSharePending] = useState(false);
   // Paid unlock state
   const [paidUnlocked, setPaidUnlocked] = useState(false);
@@ -1676,16 +1694,19 @@ export function TarotDrawClient({
   const [shareModalOpen, setShareModalOpen] = useState(false);
   // 最近一次付費結果（從 localStorage 載入；付費完成後存入）
   // lazy initializer：直接從 localStorage 讀取，避免 mount effect 內 setState
-  const [lastPaidResult, setLastPaidResult] = useState<LastPaidResult | null>(() => {
-    if (typeof window === "undefined") return null;
+  // 首輪渲染與伺服器一致（null），掛載後才載入 localStorage，避免 React #418
+  const [lastPaidResult, setLastPaidResult] = useState<LastPaidResult | null>(null);
+  useEffect(() => {
+    // 掛載後載入瀏覽器紀錄（hydration 一致性要求，刻意在 effect 內 setState）
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFbShareUnlockUsedToday(hasUsedFbShareUnlockToday());
     try {
       const raw = window.localStorage.getItem(PAID_RESULT_STORAGE_KEY);
-      if (!raw) return null;
+      if (!raw) return;
       const parsed = JSON.parse(raw) as LastPaidResult;
-      if (parsed.cards?.length && parsed.fullReading) return parsed;
+      if (parsed.cards?.length && parsed.fullReading) setLastPaidResult(parsed);
     } catch { /* ignore */ }
-    return null;
-  });
+  }, []);
   const [isRestoredResult, setIsRestoredResult] = useState(false);
   // 免費抽牌存取模式："free" = 已點擊免費抽牌按鈕，"code" = 通行碼啟用
   const [drawAccessMode, setDrawAccessMode] = useState<"free" | "code" | null>(null);
@@ -1967,7 +1988,8 @@ export function TarotDrawClient({
   useEffect(() => {
     if (!paidUnlocked || readingStatus !== "done" || !fullReading || !cards.length) return;
     const resultKey = cards.map((c) => (c.id ?? c.name ?? "")).join(",");
-    if (savedPaidResultKeyRef.current === resultKey) return;
+    // 回看還原不重存：沿用原始 createdAt/refId，不建立新紀錄
+    if (!shouldSavePaidResult({ isRestoredResult, savedKey: savedPaidResultKeyRef.current, resultKey })) return;
     savedPaidResultKeyRef.current = resultKey;
     const refId = `PAY-${Date.now().toString(36).toUpperCase()}`;
     const result: LastPaidResult = {
@@ -1982,7 +2004,7 @@ export function TarotDrawClient({
       setLastPaidResult(result);
     } catch { /* localStorage 滿了或私密模式，靜默跳過 */ }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paidUnlocked, readingStatus, fullReading, cards]);
+  }, [paidUnlocked, readingStatus, fullReading, cards, isRestoredResult]);
 
   // 當解讀完成但未解鎖時，預先建立 resultId，讓兌換碼區塊可用
   useEffect(() => {
@@ -2048,6 +2070,7 @@ export function TarotDrawClient({
 
   /** 結果頁「重新抽牌」：回到操作區（次數／通行碼狀態不變，依既有規則顯示）。 */
   function handleRedraw() {
+    if (unlockBusyRef.current || readingStatus === "loading") return;
     setStatus("idle");
     setCards([]);
     setIsRestoredResult(false);
@@ -2813,6 +2836,7 @@ export function TarotDrawClient({
   }
 
   function openPaidDrawModal() {
+    if (unlockBusyRef.current) return;
     setPaymentStatus("idle");
     setPaymentError("");
     setPaymentConsents(EMPTY_PAID_CONSENTS);
@@ -2952,7 +2976,13 @@ export function TarotDrawClient({
   /** 恢復上次付費結果（從 localStorage 重新載入） */
   function restoreLastPaidResult() {
     if (!lastPaidResult) return;
-    setQuestion(lastPaidResult.question);
+    // 主題／牌陣／問題以原紀錄為準，不被目前表單預選覆蓋；時間與識別碼不改
+    const restored = resolveRestoredSelection(lastPaidResult, lastPaidResult.cards.length, topic);
+    setTopic(restored.topic);
+    setMode(restored.mode);
+    onSpreadChange?.(restored.mode === "three_card" ? "three" : "single");
+    setSelectedSpreadQuestion("");
+    setQuestion(restored.question);
     setCards(lastPaidResult.cards);
     setFullReading(lastPaidResult.fullReading);
     setPaidUnlocked(true);
@@ -3028,21 +3058,40 @@ export function TarotDrawClient({
   // ??? Mode / topic helpers ?????????????????????????????????????????????????
 
   function handleModeChange(nextMode: (typeof modes)[number]["key"]) {
+    if (nextMode === mode) return;
     setMode(nextMode);
     onSpreadChange?.(nextMode === "three_card" ? "three" : "single");
     setStatus("idle");
     setCards([]);
     if (nextMode === "single_tarot") {
-      setQuestion((cur) => (cur === selectedSpreadQuestion ? "" : cur));
-      setSelectedSpreadQuestion("");
+      const next = clearRecommendedToDraft({
+        topic, question, selectedRecommended: selectedSpreadQuestion, drafts: topicDrafts,
+      });
+      setQuestion(next.question);
+      setSelectedSpreadQuestion(next.selectedRecommended);
+      setTopicDrafts(next.drafts);
     }
     resetReading();
   }
 
+  function handleQuestionEdit(value: string) {
+    const next = editQuestion(
+      { topic, question, selectedRecommended: selectedSpreadQuestion, drafts: topicDrafts },
+      value,
+    );
+    setQuestion(next.question);
+    setSelectedSpreadQuestion(next.selectedRecommended);
+    setTopicDrafts(next.drafts);
+  }
+
   function selectSpreadQuestion(spreadQuestion: string) {
-    setSelectedSpreadQuestion(spreadQuestion);
+    const next = pickRecommended(
+      { topic, question, selectedRecommended: selectedSpreadQuestion, drafts: topicDrafts },
+      spreadQuestion,
+    );
+    setSelectedSpreadQuestion(next.selectedRecommended);
     setMode("three_card");
-    setQuestion(spreadQuestion);
+    setQuestion(next.question);
     setStatus("idle");
     setCards([]);
     setSpreadQuestionsOpen(false);
@@ -3054,13 +3103,26 @@ export function TarotDrawClient({
   // ?????????????????????????????????????????????????????????????????????????
 
   function handleTopicChange(item: TarotTopicOption) {
-    setTopic(item);
-    setSelectedSpreadQuestion("");
-    setQuestion("");
+    // 點目前主題：保留原狀，手寫問題不消失
+    if (item === topic) return;
+    const next = switchTopic(
+      { topic, question, selectedRecommended: selectedSpreadQuestion, drafts: topicDrafts },
+      item,
+    );
+    setTopic(next.topic);
+    setSelectedSpreadQuestion(next.selectedRecommended);
+    setQuestion(next.question);
+    setTopicDrafts(next.drafts);
     setStatus("idle");
     setCards([]);
     resetReading();
   }
+
+  const currentQuestionPreview = question.trim() ? (
+    <p className="mt-3 border-l-2 border-[#c9a86a]/60 pl-3 text-base leading-7 text-moon/85" aria-live="polite">
+      本次問題（{topic}）：{question.trim()}
+    </p>
+  ) : null;
 
   const topicFieldset = (label: string, className?: string) => (
     <fieldset className={className}>
@@ -3184,12 +3246,13 @@ export function TarotDrawClient({
                   三張牌：過去、現在、接下來。想改單張牌或慢慢寫問題，可切換上方「儀式抽牌」。
                 </p>
               ) : null}
+              {currentQuestionPreview}
               {drawEntry}
               {/* 問題可填可不填：收合在按鈕下方，不擋首屏抽牌按鈕 */}
-              <details className="mt-3 border-b border-[#c9a86a]/25">
+              <details className="mt-3 border-b border-[#c9a86a]/25" open={quickQuestionOpen} onToggle={(event) => setQuickQuestionOpen(event.currentTarget.open)}>
                 <summary className="flex min-h-[48px] cursor-pointer items-center justify-between gap-3 text-base font-medium text-moon/90">
                   <span>想寫下問題再抽？（可跳過）</span>
-                  <span className="shrink-0 text-sm text-[#dcc08d]">展開</span>
+                  <span className="shrink-0 text-sm text-[#dcc08d]">{quickQuestionOpen ? "收合" : "展開"}</span>
                 </summary>
                 <div className="pb-4 pt-1">
                   <label htmlFor="question-quick" className="sr-only">你的問題（可不填）</label>
@@ -3197,10 +3260,7 @@ export function TarotDrawClient({
                     id="question-quick"
                     rows={2}
                     value={question}
-                    onChange={(event) => {
-                      setQuestion(event.target.value);
-                      setSelectedSpreadQuestion("");
-                    }}
+                    onChange={(event) => handleQuestionEdit(event.target.value)}
                     className="min-h-[72px] w-full resize-none rounded-[6px] border border-[#c9a86a]/50 bg-[#0d1226] p-4 text-base leading-7 text-moon outline-none transition placeholder:text-moon/60 focus:border-[#c9a86a]"
                     placeholder={textareaPlaceholders[topic]}
                   />
@@ -3253,10 +3313,7 @@ export function TarotDrawClient({
               id="question"
               rows={3}
               value={question}
-              onChange={(event) => {
-                setQuestion(event.target.value);
-                setSelectedSpreadQuestion("");
-              }}
+              onChange={(event) => handleQuestionEdit(event.target.value)}
               className="mt-2.5 min-h-[88px] w-full resize-none rounded-[6px] border border-[#c9a86a]/50 bg-[#0d1226] p-4 text-base leading-7 text-moon outline-none transition placeholder:text-moon/60 focus:border-[#c9a86a]"
               placeholder={textareaPlaceholders[topic]}
             />
@@ -3287,7 +3344,12 @@ export function TarotDrawClient({
                       if (mode === "three_card") {
                         selectSpreadQuestion(item);
                       } else {
-                        setQuestion(item);
+                        const next = pickRecommended(
+                          { topic, question, selectedRecommended: selectedSpreadQuestion, drafts: topicDrafts },
+                          item,
+                        );
+                        setQuestion(next.question);
+                        setSelectedSpreadQuestion(next.selectedRecommended);
                         setSpreadQuestionsOpen(false);
                       }
                     }}
@@ -3304,6 +3366,7 @@ export function TarotDrawClient({
             </div>
           </details>
 
+          {currentQuestionPreview}
           {drawEntry}
             </>
           )}
@@ -3457,6 +3520,7 @@ export function TarotDrawClient({
             </p>
             <button
               type="button"
+              disabled={unlockBusy || readingStatus === "loading"}
               onClick={handleRedraw}
               className="min-h-[44px] shrink-0 rounded-[6px] border border-[#c9a86a]/50 px-4 text-base font-medium text-moon transition hover:border-[#c9a86a] active:scale-[0.98]"
             >
@@ -3465,7 +3529,7 @@ export function TarotDrawClient({
           </div>
           {codeDeductResult !== null && (
             <p className="mb-4 border-l-2 border-aurora/60 pl-3 text-base text-aurora/90">
-              ✓ 解鎖成功，本通行碼剩餘 {codeDeductResult.remainingUses} 次。
+              ✓ 解鎖成功，本次扣除 1 次，本通行碼剩餘 {codeDeductResult.remainingUses} 次。
             </p>
           )}
           {codeDeductError && (
@@ -3528,8 +3592,8 @@ export function TarotDrawClient({
                         />
                       </div>
                       <figcaption className="mt-2 text-center">
-                        <span className="text-base font-semibold leading-snug text-moon sm:text-lg">{card.name}</span>
-                        <span className="ml-1.5 text-sm text-[#dcc08d]">{card.orientationLabel}</span>
+                        <span className="block break-words text-base font-semibold leading-snug text-moon sm:text-lg">{card.name}</span>
+                        <span className="block text-sm leading-snug text-[#dcc08d]">{card.orientationLabel}</span>
                         <span className="mt-0.5 block text-sm leading-5 text-moon/70">
                           {((card.orientation === "reversed"
                             ? card.reversedKeywords
@@ -3546,7 +3610,7 @@ export function TarotDrawClient({
 
             {/* 首屏右側（手機在牌下方）：精簡綜合結論，或免費基礎來信 */}
             {hasFullAccess ? (
-              <div className="letter-paper shadow-none">
+              <div ref={fullLetterRef} tabIndex={-1} className="letter-paper scroll-mt-24 shadow-none outline-none">
                 <p className="letter-eyebrow">完整解讀 · 綜合結論</p>
                 <h3 className="mt-2 text-xl font-semibold leading-[1.5] text-[#33241a]">
                   你的完整來信
@@ -3634,6 +3698,11 @@ export function TarotDrawClient({
           {/* 精簡付費入口：情緒標題＋三項重點＋一小段預覽＋NT$49＋按鈕＋付款說明 */}
           {!hasFullAccess ? (
             <div className="mt-8 border-t border-[#c9a86a]/30 pt-6" data-analytics="paywall">
+              {unlockBusy ? (
+                <p className="mb-4 border-l-2 border-[#c9a86a] pl-3 text-base leading-7 text-moon/90" role="status" aria-live="polite">
+                  正在撰寫你的完整來信，通常需要幾秒到十幾秒。完成前其他付款與重新抽牌入口會先停用，避免重複扣次；若失敗不會扣除次數，可直接再試一次。
+                </p>
+              ) : null}
               <p className="text-sm tracking-[0.18em] text-[#dcc08d]">完整來信 · NT$49</p>
               <h3 className="font-display mt-2 text-2xl font-semibold leading-relaxed text-moon">
                 {isSingleResult
@@ -3668,10 +3737,11 @@ export function TarotDrawClient({
               <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <button
                   type="button"
+                  disabled={unlockBusy}
                   onClick={() => { setSelectedPlan(PASS_PLANS[0]); openPaidDrawModal(); }}
-                  className="btn-primary w-full sm:w-auto sm:min-w-[300px]"
+                  className="btn-primary w-full sm:w-auto sm:min-w-[300px] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  解鎖完整來信 NT$49
+                  {unlockBusy ? "完整解讀撰寫中，請稍候…" : "解鎖完整來信 NT$49"}
                 </button>
                 <p className="text-sm leading-6 text-moon/70">
                   付款後自動解鎖本次結果，不需另外輸入通行碼。
@@ -3691,10 +3761,19 @@ export function TarotDrawClient({
                     <>
                       <RedeemCodeBlock
                         resultId={lineResultId}
-                        onUnlocked={(fullText, _remaining) => {
+                        onBusyChange={(busy) => {
+                          unlockBusyRef.current = busy;
+                          setUnlockBusy(busy);
+                        }}
+                        onUnlocked={(fullText, remaining) => {
                           setFullReading(fullText);
                           setPaidUnlocked(true);
                           setReadingStatus("done");
+                          setCodeDeductResult({ remainingUses: remaining });
+                          window.setTimeout(() => {
+                            fullLetterRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            fullLetterRef.current?.focus({ preventScroll: true });
+                          }, 120);
                         }}
                       />
                       <p className="mt-2 text-base text-moon/75">
@@ -3710,8 +3789,9 @@ export function TarotDrawClient({
                       <button
                         key={plan.key}
                         type="button"
+                        disabled={unlockBusy}
                         onClick={() => { setSelectedPlan(plan); openPaidDrawModal(); }}
-                        className="min-h-[72px] rounded-[6px] border border-[#c9a86a]/35 bg-[#0d1226]/55 p-4 text-left transition hover:border-[#c9a86a]/70 active:scale-[0.98]"
+                        className="min-h-[72px] disabled:cursor-not-allowed disabled:opacity-50 rounded-[6px] border border-[#c9a86a]/35 bg-[#0d1226]/55 p-4 text-left transition hover:border-[#c9a86a]/70 active:scale-[0.98]"
                       >
                         <p className="text-base text-[#d8bd70]">{plan.label}</p>
                         <p className="mt-0.5 text-lg font-bold text-moon">{plan.price} 元</p>
@@ -3730,6 +3810,7 @@ export function TarotDrawClient({
           <div className="relative mt-8 border-t border-white/10 pt-6">
             <div className="flex flex-wrap items-start gap-3">
               <button
+                ref={shareButtonRef}
                 type="button"
                 onClick={() => {
                   setShareModalOpen(true);
@@ -4044,7 +4125,7 @@ export function TarotDrawClient({
                 </div>
                 <p className="mt-4 text-base leading-6 text-moon/75 text-center px-2">
                   付款將前往綠界金流安全頁面完成刷卡，本站不會保存你的完整信用卡資料。<br />
-                  本服務為即時產生之數位內容，付款成功並取得通行碼後恕不退費。
+                  {REFUND_SUMMARY}
                   若付款成功但未收到通行碼，請聯繫
                   <a href="mailto:ciut0000@gmail.com" className="inline-flex min-h-[44px] items-center text-[#dcc08d] underline underline-offset-4 hover:text-moon">客服信箱</a>。
                 </p>
@@ -4057,7 +4138,7 @@ export function TarotDrawClient({
       {/* 統一分享彈窗：預覽即實際生成圖，iPhone 原生分享／長按儲存／下載原圖 */}
       <ShareImageModal
         open={shareModalOpen}
-        onClose={() => setShareModalOpen(false)}
+        onClose={() => { setShareModalOpen(false); window.setTimeout(() => shareButtonRef.current?.focus(), 0); }}
         title="製作分享圖"
         filename={isSingleResult ? "universe-whisper-story.png" : "universe-whisper-three-card.png"}
         generate={generateShareBlob}
