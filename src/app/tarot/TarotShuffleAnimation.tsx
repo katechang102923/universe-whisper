@@ -92,7 +92,7 @@ export function TarotShuffleAnimation({
       </button>
 
       {/* Header */}
-      <div className="relative z-10 mx-auto max-w-2xl pt-8 sm:pt-4">
+      <div className="relative z-10 mx-auto max-w-2xl px-2 pt-16 sm:pt-14">
         <p className="text-sm font-semibold tracking-[0.18em] text-[#dcc08d]">來自宇宙的秘密信件</p>
         <h3 aria-live="polite" className="font-display mt-3 text-2xl font-bold text-moon sm:text-3xl">{headingText}</h3>
         {stage === "drawing" && (
