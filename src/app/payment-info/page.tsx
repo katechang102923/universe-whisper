@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { PageNavActions } from "@/components/PageNavActions";
+import { REFUND_SUMMARY } from "@/lib/refundCopy";
 
 export const metadata: Metadata = {
   title: "付款說明 | Universe Whisper 宇宙塔羅",
@@ -113,6 +114,9 @@ export default function PaymentInfoPage() {
           <p>
             若付款後頁面尚未自動解鎖，請先不要重複付款：可回到付款結果頁按「重新同步付款狀態」，或使用付款成功後取得的通行碼在結果頁手動解鎖。同步或解鎖失敗時，請保留訂單編號再聯繫客服。
           </p>
+
+          <h3>退款摘要</h3>
+          <p>{REFUND_SUMMARY}</p>
 
           <h3>系統異常</h3>
           <p>
