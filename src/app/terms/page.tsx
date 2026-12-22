@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { PageNavActions } from "@/components/PageNavActions";
+import { REFUND_SUMMARY } from "@/lib/refundCopy";
 
 export const metadata: Metadata = {
   title: "服務條款",
@@ -27,7 +28,7 @@ const terms = [
 const refundItems = [
   {
     title: "數位內容與線上服務特性",
-    body: "本服務屬付款後立即產生或提供之個人化數位內容／線上服務。付款完成並開始產生或交付結果後，除系統異常、重複扣款、未成功提供內容或其他合理退款情形外，原則上不提供任意取消或退款。",
+    body: `本服務屬付款後立即產生或提供之個人化數位內容／線上服務。${REFUND_SUMMARY}`,
   },
   {
     title: "系統異常與合理退款",
