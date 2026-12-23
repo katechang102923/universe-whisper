@@ -1677,7 +1677,7 @@ export function TarotDrawClient({
   const [preDrawCodeError, setPreDrawCodeError] = useState("");
   // 待扣次數的通行碼（在 draw 成功後扣）
   const [preDrawCodePending, setPreDrawCodePending] = useState("");
-  const [codeDeductResult, setCodeDeductResult] = useState<{ remainingUses: number } | null>(null);
+  const [codeDeductResult, setCodeDeductResult] = useState<{ remainingUses: number; recovered?: boolean } | null>(null);
   const [codeDeductError, setCodeDeductError] = useState("");
   // LINE delivery state (preserved — kept for openLineConnect compatibility)
   const [lineDeliveryStatus, setLineDeliveryStatus] = useState<
@@ -3660,7 +3660,9 @@ export function TarotDrawClient({
                 </h3>
                 {codeDeductResult !== null && (
                   <p role="status" aria-live="polite" className="mt-2 border-l-2 border-[#7a5c2c]/60 pl-3 text-base leading-7 text-[#5c4630]">
-                    ✓ 解鎖成功，本次扣除 1 次，本通行碼剩餘 {codeDeductResult.remainingUses} 次。
+                    {codeDeductResult.recovered
+                      ? `✓ 已取回原來信，這次沒有再扣次。剩餘 ${codeDeductResult.remainingUses} 次。`
+                      : `✓ 解鎖成功，本次扣除 1 次，本通行碼剩餘 ${codeDeductResult.remainingUses} 次。`}
                   </p>
                 )}
                 {question.trim() ? (
@@ -3748,7 +3750,7 @@ export function TarotDrawClient({
             <div className="mt-8 border-t border-[#c9a86a]/30 pt-6" data-analytics="paywall">
               {unlockBusy ? (
                 <p className="mb-4 border-l-2 border-[#c9a86a] pl-3 text-base leading-7 text-moon/90" role="status" aria-live="polite">
-                  正在撰寫你的完整來信，通常需要幾秒到十幾秒。完成前其他付款與重新抽牌入口會先停用，避免重複扣次；若失敗不會扣除次數，可直接再試一次。
+                  正在撰寫你的完整來信，通常需要幾秒到十幾秒。完成前其他付款與重新抽牌入口會先停用，避免重複扣次；若連線中斷，還無法確認這次是否已扣次，請用同一組通行碼重試這一筆，系統會先確認是否已解鎖，不會重複扣次，暫時不用重新購買。
                 </p>
               ) : null}
               <p className="text-sm tracking-[0.18em] text-[#dcc08d]">完整來信 · NT$49</p>
@@ -3813,11 +3815,11 @@ export function TarotDrawClient({
                           unlockBusyRef.current = busy;
                           setUnlockBusy(busy);
                         }}
-                        onUnlocked={(fullText, remaining) => {
+                        onUnlocked={(fullText, remaining, recovered) => {
                           setFullReading(fullText);
                           setPaidUnlocked(true);
                           setReadingStatus("done");
-                          setCodeDeductResult({ remainingUses: remaining });
+                          setCodeDeductResult({ remainingUses: remaining, recovered });
                           window.setTimeout(() => {
                             fullLetterRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                             fullLetterRef.current?.focus({ preventScroll: true });
