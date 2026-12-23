@@ -89,7 +89,8 @@ check(
   (three.message.match(/關鍵字：/g) ?? []).length === 3,
   three.message,
 );
-check("三張牌含下一步", three.message.includes("下一步可以先這樣做："), three.message);
+// 有填問題時以問題小行動為唯一下一步（2026-12-23 清單 08），不再接通用 closing
+check("三張牌含下一步", three.message.includes("小行動：") && !three.message.includes("下一步可以先這樣做："), three.message);
 
 if (failures) {
   console.error(`\n${failures} quick-draw checks failed.`);

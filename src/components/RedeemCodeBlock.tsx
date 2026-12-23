@@ -7,7 +7,7 @@ import { trackEvent } from "@/lib/trackEvent";
 
 interface Props {
   resultId: string;
-  onUnlocked: (fullText: string, remainingUses: number) => void;
+  onUnlocked: (fullText: string, remainingUses: number, recovered?: boolean) => void;
   /** 解鎖產生中通知父層停用其他付款／重抽入口 */
   onBusyChange?: (busy: boolean) => void;
 }
@@ -17,6 +17,7 @@ export default function RedeemCodeBlock({ resultId, onUnlocked, onBusyChange }: 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [networkPending, setNetworkPending] = useState(false);
 
   async function handleRedeem() {
     if (loading) return; // 防連點／Enter 重複送出，避免重複扣次
@@ -31,6 +32,7 @@ export default function RedeemCodeBlock({ resultId, onUnlocked, onBusyChange }: 
     onBusyChange?.(true);
     setError("");
     setSuccess("");
+    setNetworkPending(false);
 
     try {
       const res = await fetch("/api/redeem/validate", {
@@ -40,7 +42,7 @@ export default function RedeemCodeBlock({ resultId, onUnlocked, onBusyChange }: 
       });
 
       const data = await readJsonResponse<
-        | { ok: true; remainingUses: number; fullText: string }
+        | { ok: true; recovered?: boolean; remainingUses: number; fullText: string }
         | { ok: false; errorCode: RedeemErrorCode }
       >(res, { ok: false, errorCode: "SERVER_ERROR" });
 
@@ -52,10 +54,18 @@ export default function RedeemCodeBlock({ resultId, onUnlocked, onBusyChange }: 
       }
 
       trackEvent("reading_delivered");
-      setSuccess(`解鎖成功，本通行碼剩餘 ${data.remainingUses} 次。`);
-      onUnlocked(data.fullText, data.remainingUses);
+      setSuccess(
+        data.recovered
+          ? `已取回原來信，這次沒有再扣次。剩餘 ${data.remainingUses} 次。`
+          : `解鎖成功，本通行碼剩餘 ${data.remainingUses} 次。`,
+      );
+      onUnlocked(data.fullText, data.remainingUses, Boolean(data.recovered));
     } catch {
-      setError(getRedeemErrorMessage("SERVER_ERROR"));
+      // 網路中斷時無法確認交易是否已完成：保留原 resultId 與通行碼供同筆重試，
+      // 不保證未扣次，也不叫使用者重新購買。
+      trackEvent("generation_failed");
+      setNetworkPending(true);
+      setError("連線中斷，還無法確認這次是否已扣次。請重試這一筆，暫時不用重新購買。");
     } finally {
       setLoading(false);
       onBusyChange?.(false);
@@ -108,9 +118,23 @@ export default function RedeemCodeBlock({ resultId, onUnlocked, onBusyChange }: 
       </div>
 
       {error && (
-        <p className="state-error mt-3" role="alert">
-          {error}。請確認通行碼是否正確、是否仍有剩餘次數，或稍後再試；失敗不會扣除次數。
-        </p>
+        <div className="state-error mt-3" role="alert">
+          <p>
+            {networkPending
+              ? error
+              : `${error}。請確認通行碼是否正確、是否仍有剩餘次數，或稍後再試；若剛才連線中斷，請用同一組通行碼重試這一筆，先確認是否已解鎖，暫時不用重新購買。`}
+          </p>
+          {networkPending && (
+            <button
+              type="button"
+              onClick={handleRedeem}
+              disabled={loading}
+              className="btn-primary mt-3 w-full sm:w-auto"
+            >
+              重試這一筆
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

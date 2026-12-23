@@ -8,6 +8,7 @@ import {
 } from "@/lib/redeemCodes";
 import { LINE_RESULTS_COLLECTION } from "@/lib/lineResults";
 import { DB_BUSY_MESSAGE, isQuotaError } from "@/lib/apiErrors";
+import { evaluateRedeem } from "@/lib/redeemRetry";
 
 export const runtime = "nodejs";
 
@@ -103,27 +104,24 @@ export async function POST(req: NextRequest) {
       codePre.expiresAt instanceof Date
         ? codePre.expiresAt
         : (codePre.expiresAt as import("firebase-admin/firestore").Timestamp).toDate();
-    if (codePre.status === "used_up" || codePre.remainingUses <= 0) {
-      return NextResponse.json({ ok: false, errorCode: "USED_UP" as RedeemErrorCode }, { status: 400 });
+    // 同筆重試（含最後一次解鎖後回應遺失）先於零餘額判斷取回原文；
+    // 停用／過期仍拒絕。判斷與交易內共用 evaluateRedeem。
+    const preDecision = evaluateRedeem(
+      { ...codePre, expiresAt: expiresPre },
+      resultPre,
+      resultId,
+    );
+    if (preDecision.action === "return_existing") {
+      return NextResponse.json({
+        ok: true,
+        recovered: true,
+        remainingUses: preDecision.remainingUses,
+        fullText: preDecision.fullText,
+      });
     }
-    if (codePre.status === "disabled") {
-      return NextResponse.json({ ok: false, errorCode: "DISABLED" as RedeemErrorCode }, { status: 400 });
-    }
-    if (codePre.status === "expired" || new Date() > expiresPre) {
-      return NextResponse.json({ ok: false, errorCode: "EXPIRED" as RedeemErrorCode }, { status: 400 });
-    }
-    if ((codePre.usedLogs ?? []).some((log) => log.resultId === resultId)) {
-      // 已解鎖過同一結果：直接回傳既有完整解讀，不重複扣次
-      const existing = (resultPre.fullText ?? "").replace(/\*\*/g, "").trim();
-      if (existing) {
-        return NextResponse.json({
-          ok: true,
-          remainingUses: codePre.remainingUses,
-          fullText: existing,
-        });
-      }
+    if (preDecision.action === "error") {
       return NextResponse.json(
-        { ok: false, errorCode: "ALREADY_USED" as RedeemErrorCode },
+        { ok: false, errorCode: preDecision.errorCode as RedeemErrorCode },
         { status: 400 },
       );
     }
@@ -141,7 +139,7 @@ export async function POST(req: NextRequest) {
     }
 
     type TxResult =
-      | { ok: true; remainingUses: number; fullText: string }
+      | { ok: true; recovered: boolean; remainingUses: number; fullText: string }
       | { ok: false; errorCode: RedeemErrorCode };
 
     const txResult: TxResult = await db.runTransaction(async (tx) => {
@@ -150,44 +148,41 @@ export async function POST(req: NextRequest) {
         return { ok: false, errorCode: "NOT_FOUND" as RedeemErrorCode };
       }
       const codeData = codeSnap.data() as RedeemCodeData;
-
-      if (codeData.status === "used_up") {
-        return { ok: false, errorCode: "USED_UP" as RedeemErrorCode };
-      }
-      if (codeData.status === "disabled") {
-        return { ok: false, errorCode: "DISABLED" as RedeemErrorCode };
-      }
-
-      const now = new Date();
       const expiresAt =
         codeData.expiresAt instanceof Date
           ? codeData.expiresAt
           : (codeData.expiresAt as import("firebase-admin/firestore").Timestamp).toDate();
 
-      if (codeData.status === "expired" || now > expiresAt) {
-        if (codeData.status !== "expired") {
-          tx.update(codeRef, { status: "expired" });
-        }
-        return { ok: false, errorCode: "EXPIRED" as RedeemErrorCode };
-      }
-
-      if (codeData.remainingUses <= 0) {
-        tx.update(codeRef, { status: "used_up" });
-        return { ok: false, errorCode: "USED_UP" as RedeemErrorCode };
-      }
-
-      const alreadyUsed = (codeData.usedLogs ?? []).some(
-        (log) => log.resultId === resultId,
-      );
-      if (alreadyUsed) {
-        return { ok: false, errorCode: "ALREADY_USED" as RedeemErrorCode };
-      }
-
-      const resultSnap = await tx.get(resultRef);
-      if (!resultSnap.exists) {
+      // 交易內重讀結果，與預檢共用同一判斷：同筆已解鎖直接取回
+      // （含餘額 0），不重新扣次；停用／過期／零餘額新結果仍拒絕。
+      const resultSnapEarly = await tx.get(resultRef);
+      if (!resultSnapEarly.exists) {
         return { ok: false, errorCode: "NOT_FOUND" as RedeemErrorCode };
       }
-      const resultData = resultSnap.data() as ResultData;
+      const decision = evaluateRedeem(
+        { ...codeData, expiresAt },
+        resultSnapEarly.data() as ResultData,
+        resultId,
+      );
+      if (decision.action === "return_existing") {
+        return {
+          ok: true,
+          recovered: true,
+          remainingUses: decision.remainingUses,
+          fullText: decision.fullText,
+        };
+      }
+      if (decision.action === "error") {
+        if (decision.errorCode === "EXPIRED" && codeData.status !== "expired") {
+          tx.update(codeRef, { status: "expired" });
+        }
+        if (decision.errorCode === "USED_UP" && codeData.status !== "used_up") {
+          tx.update(codeRef, { status: "used_up" });
+        }
+        return { ok: false, errorCode: decision.errorCode as RedeemErrorCode };
+      }
+
+      const resultData = resultSnapEarly.data() as ResultData;
       const finalText =
         (resultData.fullText ?? "").replace(/\*\*/g, "").trim() || generatedText;
 
@@ -218,7 +213,7 @@ export async function POST(req: NextRequest) {
 
       tx.update(resultRef, { unlocked: true, fullText: finalText });
 
-      return { ok: true, remainingUses: newRemainingUses, fullText: finalText };
+      return { ok: true, recovered: false, remainingUses: newRemainingUses, fullText: finalText };
     });
 
     if (!txResult.ok) {
@@ -230,6 +225,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      recovered: txResult.recovered,
       remainingUses: txResult.remainingUses,
       fullText: txResult.fullText,
     });
