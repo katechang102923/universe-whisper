@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash, randomUUID } from "crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebaseAdmin";
 import {
@@ -8,9 +9,19 @@ import {
 } from "@/lib/redeemCodes";
 import { LINE_RESULTS_COLLECTION } from "@/lib/lineResults";
 import { DB_BUSY_MESSAGE, isQuotaError } from "@/lib/apiErrors";
-import { evaluateRedeem } from "@/lib/redeemRetry";
+import {
+  evaluateClaim,
+  evaluateRedeem,
+  generateOnceWithClaim,
+  type RedeemClaimRecord,
+} from "@/lib/redeemRetry";
 
 export const runtime = "nodejs";
+
+/** 同筆解鎖處理中 claim（跨執行個體共用，防並行重複生成） */
+const REDEEM_CLAIMS_COLLECTION = "redeemClaims";
+/** claim 租約：生成逾時未完成可被接手復原，避免卡死 */
+const CLAIM_LEASE_MS = 120_000;
 
 type ResultData = {
   question?: string;
@@ -127,15 +138,93 @@ export async function POST(req: NextRequest) {
     }
 
     // ── 完整解讀付費後才生成（舊結果已有 fullText 則直接使用）────────────────
+    // 同筆並行防護：生成前先建立處理中 claim，後到請求等候查回原結果，
+    // 只生成一次、只扣一次；生成不在交易函式內（避免重跑重複呼叫）。
     let generatedText = (resultPre.fullText ?? "").replace(/\*\*/g, "").trim();
+    let claimRef: FirebaseFirestore.DocumentReference | null = null;
+    let claimOwner = "";
     if (!generatedText) {
-      generatedText = await generateFullText(req, resultPre);
-      if (!generatedText) {
+      claimOwner = randomUUID();
+      const claimId = createHash("sha256")
+        .update(`${normalizedCode}:${resultId}`)
+        .digest("hex");
+      claimRef = db.collection(REDEEM_CLAIMS_COLLECTION).doc(claimId);
+      const owner = claimOwner;
+      const ref = claimRef;
+
+      const checkExisting = async () => {
+        const [cSnap, rSnap] = await Promise.all([codeRef.get(), resultRef.get()]);
+        if (!cSnap.exists || !rSnap.exists) {
+          return { kind: "error" as const, errorCode: "NOT_FOUND" };
+        }
+        const c = cSnap.data() as RedeemCodeData;
+        const exp =
+          c.expiresAt instanceof Date
+            ? c.expiresAt
+            : (c.expiresAt as import("firebase-admin/firestore").Timestamp).toDate();
+        const d = evaluateRedeem({ ...c, expiresAt: exp }, rSnap.data() as ResultData, resultId);
+        if (d.action === "return_existing") {
+          return { kind: "existing" as const, fullText: d.fullText, remainingUses: d.remainingUses };
+        }
+        if (d.action === "error") return { kind: "error" as const, errorCode: d.errorCode };
+        return null;
+      };
+
+      const genResult = await generateOnceWithClaim({
+        tryAcquire: async () => {
+          return db.runTransaction(async (tx) => {
+            const snap = await tx.get(ref);
+            const existing = snap.exists
+              ? (snap.data() as RedeemClaimRecord)
+              : null;
+            const decision = evaluateClaim(existing, owner, Date.now());
+            if (decision === "acquire") {
+              tx.set(ref, {
+                owner,
+                status: "processing",
+                resultId,
+                expiresAtMs: Date.now() + CLAIM_LEASE_MS,
+                updatedAt: new Date(),
+              });
+              return "acquired" as const;
+            }
+            return decision;
+          });
+        },
+        checkExisting,
+        generate: () => generateFullText(req, resultPre),
+        release: async () => {
+          await db.runTransaction(async (tx) => {
+            const snap = await tx.get(ref);
+            if (snap.exists && (snap.data() as RedeemClaimRecord).owner === owner) {
+              tx.delete(ref);
+            }
+          });
+        },
+      });
+
+      if (genResult.kind === "existing") {
+        return NextResponse.json({
+          ok: true,
+          recovered: true,
+          remainingUses: genResult.remainingUses,
+          fullText: genResult.fullText,
+        });
+      }
+      if (genResult.kind === "error") {
         return NextResponse.json(
-          { ok: false, errorCode: "SERVER_ERROR" as RedeemErrorCode },
-          { status: 500 },
+          { ok: false, errorCode: genResult.errorCode as RedeemErrorCode },
+          { status: 400 },
         );
       }
+      if (genResult.kind !== "generated") {
+        // generation_failed（未扣次）或 timeout（同筆處理中，待前端同筆重試查核）
+        return NextResponse.json(
+          { ok: false, errorCode: "SERVER_ERROR" as RedeemErrorCode },
+          { status: genResult.kind === "timeout" ? 503 : 500 },
+        );
+      }
+      generatedText = genResult.fullText;
     }
 
     type TxResult =
@@ -143,6 +232,12 @@ export async function POST(req: NextRequest) {
       | { ok: false; errorCode: RedeemErrorCode };
 
     const txResult: TxResult = await db.runTransaction(async (tx) => {
+      const claimSnap = claimRef ? await tx.get(claimRef) : null;
+      const ownsClaim =
+        claimRef !== null &&
+        claimSnap !== null &&
+        claimSnap.exists &&
+        (claimSnap.data() as RedeemClaimRecord).owner === claimOwner;
       const codeSnap = await tx.get(codeRef);
       if (!codeSnap.exists) {
         return { ok: false, errorCode: "NOT_FOUND" as RedeemErrorCode };
@@ -165,6 +260,7 @@ export async function POST(req: NextRequest) {
         resultId,
       );
       if (decision.action === "return_existing") {
+        if (ownsClaim && claimRef) tx.delete(claimRef);
         return {
           ok: true,
           recovered: true,
@@ -173,6 +269,7 @@ export async function POST(req: NextRequest) {
         };
       }
       if (decision.action === "error") {
+        if (ownsClaim && claimRef) tx.delete(claimRef);
         if (decision.errorCode === "EXPIRED" && codeData.status !== "expired") {
           tx.update(codeRef, { status: "expired" });
         }
@@ -212,6 +309,14 @@ export async function POST(req: NextRequest) {
       });
 
       tx.update(resultRef, { unlocked: true, fullText: finalText });
+
+      if (ownsClaim && claimRef) {
+        tx.set(
+          claimRef,
+          { status: "done", updatedAt: new Date() },
+          { merge: true },
+        );
+      }
 
       return { ok: true, recovered: false, remainingUses: newRemainingUses, fullText: finalText };
     });
