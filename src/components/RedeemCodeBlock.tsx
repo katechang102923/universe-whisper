@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getRedeemErrorMessage, type RedeemErrorCode } from "@/lib/redeemCodes";
-import { readJsonResponse } from "@/lib/readJsonResponse";
+import { readJsonResponseStrict } from "@/lib/readJsonResponse";
+import { classifyRedeemOutcome, REDEEM_PENDING_MESSAGE } from "@/lib/redeemRetry";
 import { trackEvent } from "@/lib/trackEvent";
 
 interface Props {
@@ -18,6 +19,18 @@ export default function RedeemCodeBlock({ resultId, onUnlocked, onBusyChange }: 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [networkPending, setNetworkPending] = useState(false);
+  const pendingRef = useRef<HTMLDivElement | null>(null);
+  const retryButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  // 待確認提示出現時帶進視窗並移入焦點，避免手機上藏在畫面下方看不到
+  useEffect(() => {
+    if (!networkPending) return;
+    const timer = window.setTimeout(() => {
+      pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      retryButtonRef.current?.focus({ preventScroll: true });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [networkPending]);
 
   async function handleRedeem() {
     if (loading) return; // 防連點／Enter 重複送出，避免重複扣次
@@ -41,31 +54,46 @@ export default function RedeemCodeBlock({ resultId, onUnlocked, onBusyChange }: 
         body: JSON.stringify({ code: trimmed, resultId }),
       });
 
-      const data = await readJsonResponse<
-        | { ok: true; recovered?: boolean; remainingUses: number; fullText: string }
-        | { ok: false; errorCode: RedeemErrorCode }
-      >(res, { ok: false, errorCode: "SERVER_ERROR" });
+      // 回應傳到一半中斷（截斷 JSON）與未收到回應同屬「狀態待確認」，
+      // 統一顯示同筆重試，不走一般錯誤分支。
+      const parsed = await readJsonResponseStrict<{
+        ok: boolean;
+        recovered?: boolean;
+        remainingUses?: number;
+        fullText?: string;
+        errorCode?: string;
+      }>(res);
+      const outcome = classifyRedeemOutcome({
+        parseFailed: !parsed.ok,
+        httpOk: res.ok,
+        data: parsed.ok ? parsed.data : null,
+      });
 
-      if (!res.ok || !data.ok) {
+      if (outcome.kind === "uncertain") {
         trackEvent("generation_failed");
-        const errorCode = "errorCode" in data ? data.errorCode : "SERVER_ERROR";
-        setError(getRedeemErrorMessage(errorCode));
+        setNetworkPending(true);
+        setError(REDEEM_PENDING_MESSAGE);
+        return;
+      }
+      if (outcome.kind === "business_error") {
+        trackEvent("generation_failed");
+        setError(getRedeemErrorMessage(outcome.errorCode as RedeemErrorCode));
         return;
       }
 
       trackEvent("reading_delivered");
       setSuccess(
-        data.recovered
-          ? `已取回原來信，這次沒有再扣次。剩餘 ${data.remainingUses} 次。`
-          : `解鎖成功，本通行碼剩餘 ${data.remainingUses} 次。`,
+        outcome.recovered
+          ? `已取回原來信，這次沒有再扣次。剩餘 ${outcome.remainingUses} 次。`
+          : `解鎖成功，本通行碼剩餘 ${outcome.remainingUses} 次。`,
       );
-      onUnlocked(data.fullText, data.remainingUses, Boolean(data.recovered));
+      onUnlocked(outcome.fullText, outcome.remainingUses, outcome.recovered);
     } catch {
       // 網路中斷時無法確認交易是否已完成：保留原 resultId 與通行碼供同筆重試，
       // 不保證未扣次，也不叫使用者重新購買。
       trackEvent("generation_failed");
       setNetworkPending(true);
-      setError("連線中斷，還無法確認這次是否已扣次。請重試這一筆，暫時不用重新購買。");
+      setError(REDEEM_PENDING_MESSAGE);
     } finally {
       setLoading(false);
       onBusyChange?.(false);
@@ -118,7 +146,11 @@ export default function RedeemCodeBlock({ resultId, onUnlocked, onBusyChange }: 
       </div>
 
       {error && (
-        <div className="state-error mt-3" role="alert">
+        <div
+          ref={networkPending ? pendingRef : undefined}
+          className="state-error mt-3 scroll-mt-24"
+          role="alert"
+        >
           <p>
             {networkPending
               ? error
@@ -126,12 +158,13 @@ export default function RedeemCodeBlock({ resultId, onUnlocked, onBusyChange }: 
           </p>
           {networkPending && (
             <button
+              ref={retryButtonRef}
               type="button"
               onClick={handleRedeem}
               disabled={loading}
               className="btn-primary mt-3 w-full sm:w-auto"
             >
-              重試這一筆
+              {loading ? "確認中，請稍候…" : "重試這一筆"}
             </button>
           )}
         </div>
