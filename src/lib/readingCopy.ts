@@ -332,16 +332,46 @@ function questionEchoOf(question?: string): string {
  * 從問題抓出使用者想做的事，給一個今天做得到的小步，
  * 不用整理角落／回訊息等與問題無關的通用建議，也不用推測習慣。
  */
+const KNOWN_ACTIVITY_ACTIONS: Array<[RegExp, string]> = [
+  [/攝影|拍照/u, "今晚用手機拍同一件物品，試試順光和逆光各一張，選出最喜歡的那張就好。"],
+  [/同事|相處|人際/u, "明天先挑一位同事，主動打個招呼，再問一件工作上的小事，聊完就好，不用一次把關係修好。"],
+  [/插畫|畫畫|繪畫|速寫/u, "今晚先留 15 分鐘給插畫練習，只畫一小張速寫，畫完就停，先讓這段時間真的發生一次。"],
+  [/運動|健身|跑步|瑜伽/u, "今晚先動 15 分鐘就好，選最容易開始的那一種，做完就停，不用一次到位。"],
+  [/閱讀|看書|讀書/u, "今晚先讀 15 分鐘，停在一個段落結束的地方就好，先讓進度往前一小格。"],
+  [/寫作|寫日記|寫文章/u, "今晚先寫 15 分鐘，只寫最想說的那一段，寫完就停，不用修到完美。"],
+  [/英文|日文|語言/u, "今晚先練 15 分鐘，只挑一小段聽或說，練完就停，先累積一次真的開口。"],
+  [/音樂|吉他|鋼琴|唱歌/u, "今晚先練 15 分鐘，只練一小段最卡的地方，練完就停。"],
+  [/存錢|理財|記帳/u, "今晚先花 15 分鐘把最近一週的支出看一遍，挑一筆可以先停下來的就好。"],
+  [/睡|失眠|作息/u, "今晚先提前 15 分鐘放下手機，洗好澡、把燈調暗，讓身體先收到要休息的訊號。"],
+];
+
+/** 擷取完整活動詞組；斷詞或碎片（習攝影、才能…）一律拒絕，改給完整一步。 */
+function extractActivity(q: string): string {
+  const m = q.match(/(?:練習|學習|學|想做|開始做|留(?:下)?時間(?:給|來)?|安排時間(?:給|來)?)([^，。？?、]{2,10})/u);
+  if (!m) return "";
+  let activity = m[1]
+    .replace(/(的時間|這週|可以|先|調整|該從哪裡開始|從哪裡開始|怎麼辦).*$/u, "")
+    .replace(/^(習|才能|應該|怎麼|如何|什麼)/u, "")
+    .trim();
+  // 完整詞組檢查：太長、含疑問/助詞碎片、或以動詞碎片開頭都不採用
+  if (activity.length < 2 || activity.length > 8) return "";
+  if (/[？?]|才能|應該|怎麼|如何|什麼|可以|這週/u.test(activity)) return "";
+  return activity;
+}
+
 export function questionActionOf(question?: string): string {
   const q = clean(question);
   if (!q) return "";
-  const practice = q.match(/(?:練習|練|學|做|留(?:下)?時間(?:給|來)?|安排)([^，。？?、]{2,12})/u);
-  const activity = practice?.[1]?.replace(/(的時間|這週|可以|先|調整).*$/u, "").trim();
-  if (activity && activity.length >= 2) {
+  for (const [pattern, action] of KNOWN_ACTIVITY_ACTIONS) {
+    if (pattern.test(q)) {
+      return `先給你一個跟這件事有關的小行動：${action}`;
+    }
+  }
+  const activity = extractActivity(q);
+  if (activity) {
     return `先給你一個跟這件事有關的小行動：今晚先留 15 分鐘給「${activity}」，只做最小的一步就好，做完就停，先讓這段時間真的發生一次。`;
   }
-  const shown = q.length > 24 ? `${q.slice(0, 24)}…` : q;
-  return `先給你一個跟這件事有關的小行動：把「${shown}」縮小到今天 15 分鐘內做得完的一步，先做那一步，再看感覺要不要調整。`;
+  return "先給你一個跟這件事有關的小行動：今晚先花 15 分鐘，把你最在意的那一步寫下來，挑最小的一件先做，做完就停，再看感覺要不要調整。";
 }
 
 // ── 免費解讀組裝 ────────────────────────────────────────────────────────────
@@ -374,7 +404,7 @@ export function buildFreeSummary(
           ? `整組看下來，現在的${present.name}正位站得住，比較需要留意的是接下來${future.name}逆位：方向沒錯，但推進的速度和方式要調整，別一次用力過頭。`
           : `整組看下來，過去的${past.name}是背景，現在的${present.name}是推動點；「${presentKw}」這一環顧好，接下來${future?.name ?? ""}的方向就比較接得上。`;
     const action = questionActionOf(question);
-    const message = `${echo}${lines.join("")}${synthesis}${action}${closingOf(present, resolvedTopic)}`;
+    const message = `${echo}${lines.join("")}${synthesis}${action || closingOf(present, resolvedTopic)}`;
     return {
       message,
       reminder:
@@ -405,8 +435,10 @@ export function buildFreeSummary(
   const action = questionActionOf(question);
   const message =
     withBase.length > 240
-      ? `${echo}${lead}${topicBody}${action}${closing}`
-      : `${withBase}${action}`;
+      ? `${echo}${lead}${topicBody}${action || closing}`
+      : action
+        ? `${echo}${lead}${baseSentence && !topicBody.includes(baseSentence) ? baseSentence : ""}${topicBody}${action}`
+        : withBase;
   return {
     message,
     reminder:

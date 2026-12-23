@@ -78,29 +78,56 @@ export interface StoredPaidResultLike {
   topic: string;
   createdAt: number;
   refId: string;
+  /** 原始完整解讀（含「本次問題焦點」段落），舊紀錄核對主題用 */
+  fullReading?: string;
 }
 
 export interface RestoredSelection {
+  /** 內部狀態用主題（解讀組裝）；顯示標題請用 topicLabel */
   topic: TarotTopic;
+  /** 結果標題顯示的主題；無法確定時為 null，只顯示「三張牌結果」 */
+  topicLabel: TarotTopic | null;
+  /** 紀錄主題與原始解讀衝突／無法確定時為 true，時間標「儲存時間」 */
+  topicConflict: boolean;
+  timeLabel: "儲存時間" | "";
   mode: "single_tarot" | "three_card";
   question: string;
   createdAt: number;
   refId: string;
 }
 
+/** 從原始解讀「本次問題焦點」段落開頭解析主題（原始結果優先於紀錄欄位）。 */
+export function parseReadingFocusTopic(fullReading?: string): TarotTopic | null {
+  if (!fullReading) return null;
+  const m = fullReading.match(/本次問題焦點[^\n]*\n+\s*([^\n]{1,40})/u);
+  if (!m) return null;
+  const head = m[1].trim();
+  for (const topic of TAROT_TOPICS) {
+    if (head === topic || head.startsWith(`${topic}・`) || head.startsWith(`${topic}：`) || head.startsWith(`${topic}:`) || head.startsWith(`${topic} `) || head.startsWith(`${topic}、`)) {
+      return topic;
+    }
+  }
+  return null;
+}
+
 /**
- * 回看還原：主題／牌陣／問題／原始時間／識別碼一律以原紀錄為準，
- * 不受目前表單預選主題影響。舊紀錄 topic 不在清單內時退回目前主題，
- * mode 以牌數推斷（相容既有付費紀錄）。
+ * 回看還原：牌陣／問題／原始時間／識別碼以原紀錄為準，不受目前表單影響。
+ * 主題：原始解讀「本次問題焦點」與紀錄 topic 衝突時優先原始解讀，
+ * 時間標「儲存時間」（舊版回看可能已改寫）；兩者皆無法確定時
+ * topicLabel 為 null（標題只顯示牌陣結果），不用表單補猜。
  */
 export function resolveRestoredSelection(
   record: StoredPaidResultLike,
   cardCount: number,
   fallbackTopic: TarotTopic,
 ): RestoredSelection {
-  const topic = (TAROT_TOPICS as readonly string[]).includes(record.topic)
+  const recordTopic = (TAROT_TOPICS as readonly string[]).includes(record.topic)
     ? (record.topic as TarotTopic)
-    : fallbackTopic;
+    : null;
+  const focusTopic = parseReadingFocusTopic(record.fullReading);
+  const conflict = Boolean(recordTopic && focusTopic && recordTopic !== focusTopic);
+  const topicLabel = focusTopic ?? recordTopic;
+  const uncertain = !topicLabel;
   const mode =
     record.mode === "three_card" || record.mode === "single_tarot"
       ? record.mode
@@ -108,12 +135,29 @@ export function resolveRestoredSelection(
         ? "three_card"
         : "single_tarot";
   return {
-    topic,
+    topic: topicLabel ?? fallbackTopic,
+    topicLabel,
+    topicConflict: conflict || uncertain,
+    timeLabel: conflict || uncertain ? "儲存時間" : "",
     mode,
     question: record.question ?? "",
     createdAt: record.createdAt,
     refId: record.refId,
   };
+}
+
+export interface FormSnapshot extends TopicSwitchState {
+  mode: "single_tarot" | "three_card";
+}
+
+/** 回看前保存表單狀態（主題／牌陣／問題／推薦題／各主題草稿），深拷貝草稿。 */
+export function captureFormSnapshot(state: FormSnapshot): FormSnapshot {
+  return { ...state, drafts: { ...state.drafts } };
+}
+
+/** 離開回看還原表單：回看內容不寫入草稿，新稿逐字保留。 */
+export function restoreFormSnapshot(snapshot: FormSnapshot): FormSnapshot {
+  return { ...snapshot, drafts: { ...snapshot.drafts } };
 }
 
 /**
