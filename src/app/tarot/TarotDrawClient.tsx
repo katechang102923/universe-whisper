@@ -20,7 +20,8 @@ import {
   type PaidConsentFlags,
 } from "@/components/PaymentConsentChecklist";
 import { PAID_CONSENT_VERSION } from "@/lib/paidConsents";
-import { readJsonResponse } from "@/lib/readJsonResponse";
+import { readJsonResponse, readJsonResponseStrict } from "@/lib/readJsonResponse";
+import { classifyRedeemOutcome, REDEEM_PENDING_MESSAGE } from "@/lib/redeemRetry";
 import { trackEvent, getAttributionPayload } from "@/lib/trackEvent";
 import { normalizePlainText } from "@/lib/textUtils";
 import {
@@ -1679,6 +1680,26 @@ export function TarotDrawClient({
   const [preDrawCodePending, setPreDrawCodePending] = useState("");
   const [codeDeductResult, setCodeDeductResult] = useState<{ remainingUses: number; recovered?: boolean } | null>(null);
   const [codeDeductError, setCodeDeductError] = useState("");
+  // 先啟用通行碼再抽牌：扣次送出後回應不明（斷線／截斷）時保留同筆資料重試，
+  // 不顯示「扣次失敗」、不重抽、不重新生成（2026-12-23 PR #34 複驗 P1）
+  const [codeDeductPending, setCodeDeductPending] = useState<{
+    code: string;
+    resultId: string | null;
+    cards: TarotCardFaceData[] | null;
+    reading: string;
+  } | null>(null);
+  const [codeDeductRetrying, setCodeDeductRetrying] = useState(false);
+  const codeDeductPendingRef = useRef<HTMLDivElement | null>(null);
+  const codeDeductRetryRef = useRef<HTMLButtonElement | null>(null);
+  // 待確認提示出現時帶進視窗並移入焦點，避免手機上藏在畫面下方
+  useEffect(() => {
+    if (!codeDeductPending) return;
+    const timer = window.setTimeout(() => {
+      codeDeductPendingRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      codeDeductRetryRef.current?.focus({ preventScroll: true });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [codeDeductPending]);
   // LINE delivery state (preserved — kept for openLineConnect compatibility)
   const [lineDeliveryStatus, setLineDeliveryStatus] = useState<
     "idle" | "creating" | "done" | "error"
@@ -1953,23 +1974,40 @@ export function TarotDrawClient({
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 code: codeParam.trim().toUpperCase(),
-                resultId: pending.resultId,
+                resultId: pending.resultId ?? null,
               }),
             });
-            const data = await readJsonResponse<{
+            const parsed = await readJsonResponseStrict<{
               ok: boolean;
               remainingUses?: number;
               fullText?: string;
+              recovered?: boolean;
               errorCode?: string;
-            }>(res, { ok: false });
-            if (data.ok && data.fullText) {
+            }>(res);
+            const outcome = classifyRedeemOutcome({
+              parseFailed: !parsed.ok,
+              httpOk: res.ok,
+              data: parsed.ok ? parsed.data : null,
+            });
+            if (outcome.kind === "success") {
               trackEvent("reading_delivered");
               window.localStorage.removeItem(TAROT_PENDING_PAYMENT_KEY);
-              setFullReading(data.fullText);
+              setFullReading(outcome.fullText);
               setPaidUnlocked(true);
               setReadingStatus("done");
+              setCodeDeductResult({ remainingUses: outcome.remainingUses, recovered: outcome.recovered });
+            } else if (outcome.kind === "uncertain") {
+              // 回應不明：保留同筆資料供重試查核，不需再次付款
+              trackEvent("generation_failed");
+              setReadingStatus("done");
+              setCodeDeductPending({
+                code: codeParam.trim().toUpperCase(),
+                resultId: pending.resultId ?? null,
+                cards: pending.cards ?? null,
+                reading: "",
+              });
+              setCodeDeductError(REDEEM_PENDING_MESSAGE);
             } else {
-              // 生成/解鎖失敗：保留暫存與通行碼，重新整理即可重試，不需再次付款
               trackEvent("generation_failed");
               setReadingStatus("done");
               setPreDrawCode(codeParam);
@@ -1978,8 +2016,13 @@ export function TarotDrawClient({
           } catch {
             trackEvent("generation_failed");
             setReadingStatus("done");
-            setPreDrawCode(codeParam);
-            setError("完整解讀生成暫時失敗，你已付款的內容不會消失。請重新整理頁面再試一次，不需再次付款；通行碼也已為你保留在下方。");
+            setCodeDeductPending({
+              code: codeParam.trim().toUpperCase(),
+              resultId: pending.resultId ?? null,
+              cards: pending.cards ?? null,
+              reading: "",
+            });
+            setCodeDeductError(REDEEM_PENDING_MESSAGE);
           }
         })();
       } else {
@@ -2070,6 +2113,8 @@ export function TarotDrawClient({
     setPreDrawCodePending("");
     setCodeDeductResult(null);
     setCodeDeductError("");
+    setCodeDeductPending(null);
+    setCodeDeductRetrying(false);
     setLineDeliveryStatus("idle");
     setLineDeliveryMessage("");
     setLineResultId("");
@@ -2080,7 +2125,8 @@ export function TarotDrawClient({
 
   /** 結果頁「重新抽牌」：回到操作區（次數／通行碼狀態不變，依既有規則顯示）。 */
   function handleRedraw() {
-    if (unlockBusyRef.current || readingStatus === "loading") return;
+    // 扣次待確認期間不重抽，避免同筆資料遺失或誤認未扣次
+    if (unlockBusyRef.current || readingStatus === "loading" || codeDeductPending) return;
     setStatus("idle");
     setCards([]);
     setIsRestoredResult(false);
@@ -2174,10 +2220,7 @@ export function TarotDrawClient({
         if (pendingCode) {
           preDrawCodeRef.current = "";
           setPreDrawCodePending("");
-          void consumeCodeAfterReading(pendingCode, targetCards, cached).catch((err: unknown) => {
-            console.error("[redeem] consumeCode error:", err instanceof Error ? err.message : err);
-            setCodeDeductError("通行碼扣次數失敗，請聯絡客服");
-          });
+          void consumeCodeAfterReading(pendingCode, targetCards, cached);
         }
         return; // ← no network request needed
       }
@@ -2241,10 +2284,7 @@ export function TarotDrawClient({
     if (pendingCode) {
       preDrawCodeRef.current = "";
       setPreDrawCodePending("");
-      void consumeCodeAfterReading(pendingCode, targetCards, reading).catch((err: unknown) => {
-        console.error("[redeem] consumeCode error:", err instanceof Error ? err.message : err);
-        setCodeDeductError("通行碼扣次數失敗，請聯絡客服");
-      });
+      void consumeCodeAfterReading(pendingCode, targetCards, reading);
     }
   }
 
@@ -2306,77 +2346,133 @@ export function TarotDrawClient({
 
 
   /**
-   * Called after a successful AI reading when a pre-draw code is pending.
-   * Creates the Firestore result record (with the fresh reading data) and
-   * then deducts one use from the code in a single reliable sequence.
-   * Uses explicit parameters to avoid stale-closure issues with React state.
+   * 先啟用通行碼再抽牌的扣次流程（新生成與快取命中共用）。
+   * 區分三種結果：成功（含同筆取回 recovered）、已明確拒絕（業務錯誤）、
+   * 送出後回應不明（斷線／回應截斷）——最後一種保留原通行碼＋原 resultId
+   * 供同筆重試查核，顯示待確認，不顯示「扣次失敗」、不重抽不重新生成。
    */
   async function consumeCodeAfterReading(
     code: string,
-    targetCards: TarotCardFaceData[],
+    targetCards: TarotCardFaceData[] | null,
     reading: string,
+    existingResultId?: string | null,
   ) {
-
-    // Step 1: Create result record with explicit fresh data (not stale state)
-    let resultId: string;
-    const existingId = lineResultId; // capture closure value
-    if (existingId) {
-      resultId = existingId;
-    } else {
-      const freshSummary = buildFreeSummary(targetCards, topic, question);
-      const createRes = await fetch("/api/results/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "tarot",
-          question,
-          cards: targetCards.map((c) => ({
-            ...c,
-            keywords:
-              c.orientation === "reversed"
-                ? (c.reversedKeywords ?? c.keywords)
-                : (c.uprightKeywords ?? c.keywords),
-          })),
-          shortText: freshSummary.message,
-          fullText: reading,
-          topic: toReadingTopic(topic),
-          mode,
-          readingPayload: buildReadingPayload(targetCards),
-          unlocked: true,
-        }),
-      });
-      const createData = (await createRes.json().catch(() => ({}))) as {
-        ok?: boolean; resultId?: string; error?: string;
-      };
-      if (!createRes.ok || !createData.ok || !createData.resultId) {
-        throw new Error(createData.error || "結果暫時無法建立，通行碼未扣除。");
+    // Step 1: 取得結果紀錄（重試時沿用原 resultId，不另建結果）
+    let resultId = existingResultId ?? "";
+    if (!resultId && targetCards) {
+      try {
+        const freshSummary = buildFreeSummary(targetCards, topic, question);
+        const createRes = await fetch("/api/results/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "tarot",
+            question,
+            cards: targetCards.map((c) => ({
+              ...c,
+              keywords:
+                c.orientation === "reversed"
+                  ? (c.reversedKeywords ?? c.keywords)
+                  : (c.uprightKeywords ?? c.keywords),
+            })),
+            shortText: freshSummary.message,
+            fullText: reading,
+            topic: toReadingTopic(topic),
+            mode,
+            readingPayload: buildReadingPayload(targetCards),
+            unlocked: true,
+          }),
+        });
+        const createParsed = await readJsonResponseStrict<{
+          ok?: boolean; resultId?: string; error?: string;
+        }>(createRes);
+        if (!createParsed.ok) {
+          // 建立結果回應不明：尚未送出扣次，重試整段安全（只會扣一次）
+          setCodeDeductPending({ code, resultId: null, cards: targetCards, reading });
+          setCodeDeductError(REDEEM_PENDING_MESSAGE);
+          return;
+        }
+        const createData = createParsed.data;
+        if (!createRes.ok || !createData.ok || !createData.resultId) {
+          // 已明確拒絕且尚未扣次
+          setCodeDeductPending(null);
+          setCodeDeductError(createData.error || "結果暫時無法建立，通行碼尚未扣除，請稍後再試。");
+          return;
+        }
+        resultId = createData.resultId;
+        setLineResultId(resultId);
+      } catch {
+        setCodeDeductPending({ code, resultId: null, cards: targetCards, reading });
+        setCodeDeductError(REDEEM_PENDING_MESSAGE);
+        return;
       }
-      resultId = createData.resultId;
-      setLineResultId(resultId);
+    }
+    if (!resultId) {
+      setCodeDeductPending({ code, resultId: null, cards: targetCards, reading });
+      setCodeDeductError(REDEEM_PENDING_MESSAGE);
+      return;
     }
 
-    // Step 2: Deduct one use via Firestore transaction
-    const validateRes = await fetch("/api/redeem/validate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, resultId }),
-    });
-    const validateData = (await validateRes.json().catch(() => ({}))) as {
-      ok: boolean; remainingUses?: number; errorCode?: string;
-    };
+    // Step 2: 扣次（同筆重試以原通行碼＋原 resultId 查核，取回不重扣）
+    try {
+      const validateRes = await fetch("/api/redeem/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, resultId }),
+      });
+      const parsed = await readJsonResponseStrict<{
+        ok: boolean; remainingUses?: number; fullText?: string;
+        recovered?: boolean; errorCode?: string;
+      }>(validateRes);
+      const outcome = classifyRedeemOutcome({
+        parseFailed: !parsed.ok,
+        httpOk: validateRes.ok,
+        data: parsed.ok ? parsed.data : null,
+      });
+      if (outcome.kind === "success") {
+        setCodeDeductPending(null);
+        setCodeDeductResult({ remainingUses: outcome.remainingUses, recovered: outcome.recovered });
+        setCodeDeductError("");
+        // 保留原信：取回時以伺服器原文為準（與已顯示來信同一份）
+        if (outcome.fullText) setFullReading(outcome.fullText);
+        setPaidUnlocked(true);
+        setReadingStatus("done");
+        return;
+      }
+      if (outcome.kind === "business_error") {
+        setCodeDeductPending(null);
+        const msgs: Record<string, string> = {
+          ALREADY_USED: "此通行碼已解鎖本次結果",
+          USED_UP: "此通行碼次數已用完",
+          EXPIRED: "此通行碼已過期",
+          DISABLED: "此通行碼已停用",
+          NOT_FOUND: "查無此通行碼",
+        };
+        setCodeDeductError(msgs[outcome.errorCode] ?? "通行碼無法使用，請聯絡客服");
+        console.warn("[redeem] deduction rejected:", outcome.errorCode);
+        return;
+      }
+      // 回應不明：交易可能已提交，保留同筆資料待重試查核
+      setCodeDeductPending({ code, resultId, cards: targetCards, reading });
+      setCodeDeductError(REDEEM_PENDING_MESSAGE);
+    } catch {
+      setCodeDeductPending({ code, resultId, cards: targetCards, reading });
+      setCodeDeductError(REDEEM_PENDING_MESSAGE);
+    }
+  }
 
-    if (validateData.ok) {
-      setCodeDeductResult({ remainingUses: validateData.remainingUses ?? 0 });
-      setCodeDeductError("");
-    } else {
-      const msgs: Record<string, string> = {
-        ALREADY_USED: "此通行碼已解鎖本次結果",
-        USED_UP: "此通行碼次數已用完",
-        EXPIRED: "此通行碼已過期",
-        NOT_FOUND: "查無此通行碼",
-      };
-      setCodeDeductError(msgs[validateData.errorCode ?? ""] ?? "通行碼扣次數失敗，請聯絡客服");
-      console.warn("[redeem] deduction failed:", validateData.errorCode);
+  async function retryCodeDeduct() {
+    if (!codeDeductPending || codeDeductRetrying) return;
+    setCodeDeductRetrying(true);
+    try {
+      await consumeCodeAfterReading(
+        codeDeductPending.code,
+        codeDeductPending.cards,
+        codeDeductPending.reading,
+        codeDeductPending.resultId,
+      );
+    } finally {
+      setCodeDeductRetrying(false);
     }
   }
   // ??? Draw flow ????????????????????????????????????????????????????????????
@@ -3568,7 +3664,7 @@ export function TarotDrawClient({
             </p>
             <button
               type="button"
-              disabled={unlockBusy || readingStatus === "loading"}
+              disabled={unlockBusy || readingStatus === "loading" || Boolean(codeDeductPending)}
               onClick={handleRedraw}
               className="min-h-[44px] shrink-0 rounded-[6px] border border-[#c9a86a]/50 px-4 text-base font-medium text-moon transition hover:border-[#c9a86a] active:scale-[0.98]"
             >
@@ -3576,9 +3672,24 @@ export function TarotDrawClient({
             </button>
           </div>
           {codeDeductError && (
-            <p className="mb-4 border-l-2 border-red-300/60 pl-3 text-base text-red-300/90">
-              {codeDeductError}
-            </p>
+            <div
+              ref={codeDeductPending ? codeDeductPendingRef : undefined}
+              role="alert"
+              className="mb-4 scroll-mt-24 border-l-2 border-red-300/60 pl-3 text-base text-red-300/90"
+            >
+              <p>{codeDeductError}</p>
+              {codeDeductPending && (
+                <button
+                  ref={codeDeductRetryRef}
+                  type="button"
+                  onClick={retryCodeDeduct}
+                  disabled={codeDeductRetrying}
+                  className="btn-primary mt-3 w-full sm:w-auto"
+                >
+                  {codeDeductRetrying ? "確認中，請稍候…" : "重試這一筆"}
+                </button>
+              )}
+            </div>
           )}
 
           {/* 結果首屏：牌＋精簡結論橫向平衡（桌機左右、手機上下緊湊）。
