@@ -32,12 +32,15 @@ import {
 } from "@/lib/readingCopy";
 import { REFUND_SUMMARY } from "@/lib/refundCopy";
 import {
+  captureFormSnapshot,
   clearRecommendedToDraft,
   editQuestion,
   pickRecommended,
   resolveRestoredSelection,
+  restoreFormSnapshot,
   shouldSavePaidResult,
   switchTopic,
+  type FormSnapshot,
   type TopicDrafts,
 } from "@/lib/tarotSession";
 import {
@@ -1708,6 +1711,13 @@ export function TarotDrawClient({
     } catch { /* ignore */ }
   }, []);
   const [isRestoredResult, setIsRestoredResult] = useState(false);
+  // 回看前表單快照：離開回看時還原，回看內容不蓋掉新草稿
+  const formSnapshotRef = useRef<FormSnapshot | null>(null);
+  const [restoredMeta, setRestoredMeta] = useState<{
+    topicLabel: string | null;
+    timeLabel: string;
+    createdAt: number;
+  } | null>(null);
   // 免費抽牌存取模式："free" = 已點擊免費抽牌按鈕，"code" = 通行碼啟用
   const [drawAccessMode, setDrawAccessMode] = useState<"free" | "code" | null>(null);
   const paymentTimerRef = useRef<number | null>(null);
@@ -2074,6 +2084,18 @@ export function TarotDrawClient({
     setStatus("idle");
     setCards([]);
     setIsRestoredResult(false);
+    setRestoredMeta(null);
+    // 離開回看：還原回看前的表單（主題／牌陣／問題／推薦題／草稿）
+    if (formSnapshotRef.current) {
+      const form = restoreFormSnapshot(formSnapshotRef.current);
+      formSnapshotRef.current = null;
+      setTopic(form.topic);
+      setMode(form.mode);
+      onSpreadChange?.(form.mode === "three_card" ? "three" : "single");
+      setQuestion(form.question);
+      setSelectedSpreadQuestion(form.selectedRecommended);
+      setTopicDrafts(form.drafts);
+    }
     setSpreadQuestionsOpen(false);
     setShareModalOpen(false);
     resetReading();
@@ -2976,8 +2998,17 @@ export function TarotDrawClient({
   /** 恢復上次付費結果（從 localStorage 重新載入） */
   function restoreLastPaidResult() {
     if (!lastPaidResult) return;
-    // 主題／牌陣／問題以原紀錄為準，不被目前表單預選覆蓋；時間與識別碼不改
+    // 回看前保存表單；回看用獨立結果資料，不寫入草稿
+    formSnapshotRef.current = captureFormSnapshot({
+      topic, mode, question, selectedRecommended: selectedSpreadQuestion, drafts: topicDrafts,
+    });
+    // 主題／牌陣／問題以原紀錄為準；舊紀錄衝突時優先原始解讀焦點
     const restored = resolveRestoredSelection(lastPaidResult, lastPaidResult.cards.length, topic);
+    setRestoredMeta({
+      topicLabel: restored.topicLabel,
+      timeLabel: restored.timeLabel,
+      createdAt: restored.createdAt,
+    });
     setTopic(restored.topic);
     setMode(restored.mode);
     onSpreadChange?.(restored.mode === "three_card" ? "three" : "single");
@@ -3075,6 +3106,7 @@ export function TarotDrawClient({
   }
 
   function handleQuestionEdit(value: string) {
+    if (isRestoredResult) return;
     const next = editQuestion(
       { topic, question, selectedRecommended: selectedSpreadQuestion, drafts: topicDrafts },
       value,
@@ -3103,6 +3135,8 @@ export function TarotDrawClient({
   // ?????????????????????????????????????????????????????????????????????????
 
   function handleTopicChange(item: TarotTopicOption) {
+    // 回看檢視中不切換主題，避免回看內容被存成草稿
+    if (isRestoredResult) return;
     // 點目前主題：保留原狀，手寫問題不消失
     if (item === topic) return;
     const next = switchTopic(
@@ -3406,6 +3440,9 @@ export function TarotDrawClient({
             恢復上次結果
           </button>
           <span className="text-base text-moon/75">
+            {resolveRestoredSelection(lastPaidResult, lastPaidResult.cards.length, topic).timeLabel
+              ? `${resolveRestoredSelection(lastPaidResult, lastPaidResult.cards.length, topic).timeLabel} `
+              : ""}
             {new Date(lastPaidResult.createdAt).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
           </span>
         </div>
@@ -3516,7 +3553,18 @@ export function TarotDrawClient({
           <div className="mb-4 flex items-center justify-between gap-3">
             <p className="text-sm tracking-[0.18em] text-[#dcc08d]">
               {isSingleResult ? "單張牌結果" : "三張牌結果"}
-              {topic ? <span className="ml-2 tracking-normal text-moon/70">・{topic}</span> : null}
+              {isRestoredResult
+                ? restoredMeta?.topicLabel
+                  ? <span className="ml-2 tracking-normal text-moon/70">・{restoredMeta.topicLabel}</span>
+                  : null
+                : topic
+                  ? <span className="ml-2 tracking-normal text-moon/70">・{topic}</span>
+                  : null}
+              {isRestoredResult && restoredMeta?.timeLabel ? (
+                <span className="ml-2 tracking-normal text-moon/70">
+                  {restoredMeta.timeLabel} {new Date(restoredMeta.createdAt).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                </span>
+              ) : null}
             </p>
             <button
               type="button"
@@ -3527,11 +3575,6 @@ export function TarotDrawClient({
               重新抽牌
             </button>
           </div>
-          {codeDeductResult !== null && (
-            <p className="mb-4 border-l-2 border-aurora/60 pl-3 text-base text-aurora/90">
-              ✓ 解鎖成功，本次扣除 1 次，本通行碼剩餘 {codeDeductResult.remainingUses} 次。
-            </p>
-          )}
           {codeDeductError && (
             <p className="mb-4 border-l-2 border-red-300/60 pl-3 text-base text-red-300/90">
               {codeDeductError}
@@ -3615,6 +3658,11 @@ export function TarotDrawClient({
                 <h3 className="mt-2 text-xl font-semibold leading-[1.5] text-[#33241a]">
                   你的完整來信
                 </h3>
+                {codeDeductResult !== null && (
+                  <p role="status" aria-live="polite" className="mt-2 border-l-2 border-[#7a5c2c]/60 pl-3 text-base leading-7 text-[#5c4630]">
+                    ✓ 解鎖成功，本次扣除 1 次，本通行碼剩餘 {codeDeductResult.remainingUses} 次。
+                  </p>
+                )}
                 {question.trim() ? (
                   <p className="letter-muted mt-2 line-clamp-2 text-base leading-[1.8]">
                     你問的是：{question.trim()}
